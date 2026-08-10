@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <!-- Minimal geometric penguin silhouette (placeholder, CC0-style) -->
+  <g>
+    <!-- flippers -->
+    <path d="M66 130 L46 176 L60 182 L72 148 Z" fill="#131c29"/>
+    <path d="M174 130 L194 176 L180 182 L168 148 Z" fill="#131c29"/>
+    <!-- body -->
+    <ellipse cx="120" cy="140" rx="56" ry="72" fill="#182233"/>
+    <!-- belly -->
+    <ellipse cx="120" cy="152" rx="36" ry="52" fill="#223047"/>
+    <!-- eyes -->
+    <circle cx="102" cy="92" r="6" fill="#8fd8ff"/>
+    <circle cx="138" cy="92" r="6" fill="#8fd8ff"/>
+    <!-- beak -->
+    <path d="M112 106 L128 106 L120 118 Z" fill="#f2b03d"/>
+    <!-- feet -->
+    <ellipse cx="100" cy="208" rx="16" ry="6" fill="#f2b03d"/>
+    <ellipse cx="140" cy="208" rx="16" ry="6" fill="#f2b03d"/>
+  </g>
+</svg>

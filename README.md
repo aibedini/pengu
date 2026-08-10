@@ -1,0 +1,36 @@
+# PENGU — MVP Phase 1
+
+Mobile-first dark icy neo-noir penguin battle PWA. Max 1,000 active players, nightly server-authoritative deterministic fights, double-entry ledger, BSC (testnet) USDT deposits, manual-review withdrawals.
+
+**Modular monolith.** No Kubernetes/Kafka/Redis/WebSockets. Next.js PWA + Go + PostgreSQL + Caddy + Docker Compose + Cloudflare.
+
+## Layout
+
+- `apps/web` — Next.js 15 PWA (design system, `/design-lab`, all game screens)
+- `apps/api` — Go API + night worker (`cmd/api`, `cmd/worker`, `internal/*`)
+- `packages/contracts` — `openapi.yaml`, the single API contract both sides implement
+- `migrations` — PostgreSQL schema (golang-migrate)
+- `deploy` — `docker-compose.yml`, `Caddyfile`, Dockerfiles
+- `scripts` — `backup.sh` (encrypted, offsite), `restore-test.sh`, `loadtest.js` (k6)
+
+## Dev quickstart
+
+```bash
+cp .env.example .env
+make db-up          # postgres:16 container
+make migrate-up     # apply migrations
+make dev-api        # Go API on :8080
+make dev-web        # Next.js on :3000 (design lab at /design-lab)
+make dev-worker     # night worker (23:55 lock, 00:00 matchmake/simulate/settle)
+```
+
+## Rules that matter
+
+- All balance changes go through the append-only double-entry ledger with an `Idempotency-Key`.
+- Voucher Coins: never withdrawable, never stakeable, never transferable.
+- Combat is server-authoritative and deterministic; the client only renders server replay events.
+- Deposit crediting validates chain/contract/sender/recipient/amount/finality server-side and is exactly-once.
+- Treasury signing key is NEVER on the app server; withdrawals are operator-approved.
+- No real USDT until BSC testnet passes end-to-end.
+
+See `.env.example` for all configuration.

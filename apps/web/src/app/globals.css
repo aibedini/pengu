@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * PENGU design tokens — icy neo-noir, dark-only.
+ * Single cold accent (ice), warm metallics reserved for currency/rarity.
+ * Components must consume these tokens via Tailwind classes
+ * (bg-background, text-ice, border-border, …) — never raw hex.
+ */
+@theme {
+  /* Surfaces */
+  --color-background: #05080e;
+  --color-surface: #0a0e16;
+  --color-surface-elevated: #111724;
+
+  /* Hairlines */
+  --color-border: #1b2434;
+  --color-border-strong: #2a3648;
+
+  /* Text */
+  --color-text-primary: #e9f0f8;
+  --color-text-muted: #8494ab;
+
+  /* The one cold accent */
+  --color-ice: #8fd8ff;
+  --color-ice-dim: #4a90b8;
+  --color-on-ice: #051018;
+
+  /* Currency */
+  --color-cash-coin: #f2b03d;
+  --color-voucher: #d9e7f5;
+
+  /* Semantics */
+  --color-combat: #f2555a;
+  --color-danger: #dc3a32;
+  --color-success: #37c08e;
+
+  /* Rarity scale */
+  --color-common: #7e8fa6;
+  --color-rare: #4fa8e0;
+  --color-epic: #9a86d8;
+  --color-legendary: #e8b04b;
+
+  /* Type */
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion — spring-like, no linear/ease-in-out */
+  --ease-out-expo: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-shimmer: shimmer 1.8s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+  --animate-glow-pulse: glow-pulse 2.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes glow-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-ice);
+    color: var(--color-on-ice);
+  }
+}
