@@ -571,7 +571,9 @@ components:
       required: [seq, type, actor, data]
       properties:
         seq: { type: integer }
-        type: { type: string, enum: [ATTACK, DEFEND, COUNTER, EFFECT, DAMAGE, HEAL, END] }
+        type:
+          type: string
+          enum: [ROUND, QUICK_ATTACK, HEAVY_ATTACK, ATTACK, BLOCK, DEFEND, DODGE, COUNTER, SPECIAL, EFFECT, FREEZE, BLEED, SHIELD, RAGE, STUN, DAMAGE, HEAL, END]
         actor: { type: string, enum: [PLAYER, OPPONENT, SYSTEM] }
         data:
           type: object

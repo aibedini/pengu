@@ -105,6 +105,7 @@ export interface BattleTodayResponse {
 }
 
 export type FightEventType =
+  | "ROUND"
   | "ATTACK"
   | "DEFEND"
   | "COUNTER"
@@ -264,6 +265,16 @@ export type WithdrawalStatus =
   | "CONFIRMED"
   | "REJECTED"
   | "CANCELLED";
+
+export interface Withdrawal {
+  id: string;
+  amountCoins: number;
+  amountUsdt: number;
+  feeUsdt: number;
+  status: WithdrawalStatus;
+  txHash: string | null;
+  createdAt: string;
+}
 
 export interface LeaderboardEntry {
   rank: number;

@@ -3,28 +3,26 @@ package httpapi
 import (
 	"net/http"
 	"strconv"
-
-	"pengu/internal/store"
 )
 
 type leaderboardEntry struct {
-	Rank          int    `json:"rank"`
-	Username      string `json:"username"`
-	Rating        int    `json:"rating"`
-	Level         int    `json:"level"`
-	Wins          int    `json:"wins"`
-	Losses        int    `json:"losses"`
-	Draws         int    `json:"draws"`
-	WinRate       int    `json:"winRate"`
-	Streak        int    `json:"streak"`
-	CombatRating  int    `json:"combatRating"`
+	Rank          int     `json:"rank"`
+	Username      string  `json:"username"`
+	Rating        int     `json:"rating"`
+	Level         int     `json:"level"`
+	Wins          int     `json:"wins"`
+	Losses        int     `json:"losses"`
+	Draws         int     `json:"draws"`
+	WinRate       int     `json:"winRate"`
+	Streak        int     `json:"streak"`
+	CombatRating  int     `json:"combatRating"`
 	LastFightID   *string `json:"lastFightId"`
-	IsCurrentUser bool   `json:"isCurrentUser,omitempty"`
+	IsCurrentUser bool    `json:"isCurrentUser,omitempty"`
 }
 
 type leaderboardResponse struct {
-	Entries  []leaderboardEntry `json:"entries"`
-	NextCursor *string          `json:"nextCursor"`
+	Entries    []leaderboardEntry `json:"entries"`
+	NextCursor *string            `json:"nextCursor"`
 }
 
 func (s *Server) handleLeaderboard(w http.ResponseWriter, r *http.Request) {
@@ -58,17 +56,17 @@ func (s *Server) handleLeaderboard(w http.ResponseWriter, r *http.Request) {
 			wr = (row.Wins * 100) / total
 		}
 		entries = append(entries, leaderboardEntry{
-			Rank:         row.Rank,
-			Username:     row.Username,
-			Rating:       row.Rating,
-			Level:        row.Level,
-			Wins:         row.Wins,
-			Losses:       row.Losses,
-			Draws:        row.Draws,
-			WinRate:      wr,
-			Streak:       row.Streak,
-			CombatRating: row.CombatRating,
-			LastFightID:  row.LastFightID,
+			Rank:          row.Rank,
+			Username:      row.Username,
+			Rating:        row.Rating,
+			Level:         row.Level,
+			Wins:          row.Wins,
+			Losses:        row.Losses,
+			Draws:         row.Draws,
+			WinRate:       wr,
+			Streak:        row.Streak,
+			CombatRating:  row.CombatRating,
+			LastFightID:   row.LastFightID,
 			IsCurrentUser: row.UserID == userID,
 		})
 	}
@@ -105,17 +103,17 @@ func (s *Server) handleLeaderboardMe(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, leaderboardEntry{
-		Rank:         row.Rank,
-		Username:     row.Username,
-		Rating:       row.Rating,
-		Level:        row.Level,
-		Wins:         row.Wins,
-		Losses:       row.Losses,
-		Draws:        row.Draws,
-		WinRate:      wr,
-		Streak:       row.Streak,
-		CombatRating: row.CombatRating,
-		LastFightID:  row.LastFightID,
+		Rank:          row.Rank,
+		Username:      row.Username,
+		Rating:        row.Rating,
+		Level:         row.Level,
+		Wins:          row.Wins,
+		Losses:        row.Losses,
+		Draws:         row.Draws,
+		WinRate:       wr,
+		Streak:        row.Streak,
+		CombatRating:  row.CombatRating,
+		LastFightID:   row.LastFightID,
 		IsCurrentUser: true,
 	})
 }

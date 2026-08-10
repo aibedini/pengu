@@ -159,16 +159,18 @@ func (s *Store) PlayersWithFightTonight(ctx context.Context, night string) (map[
 
 // CombatStats is a player's fully-resolved fighting state for one night.
 type CombatStats struct {
-	UserID       string
-	Level        int
-	MMR          int
-	CombatRating int
-	Power        int
-	Guard        int
-	Speed        int
-	Tactics      int
-	PrepPoints   int
-	HasEffect    bool
+	UserID            string
+	Level             int
+	MMR               int
+	CombatRating      int
+	Power             int
+	Guard             int
+	Speed             int
+	Tactics           int
+	PrepPoints        int
+	HasEffect         bool
+	TacticItemName    string
+	EquippedItemNames []string
 }
 
 // GetCombatStats resolves base stats + equipped item bonuses + prep points
@@ -200,7 +202,7 @@ func (s *Store) GetCombatStats(ctx context.Context, userID, prepDay string) (Com
 		}
 		if len(ids) > 0 {
 			rows, err := s.pool.Query(ctx,
-				`SELECT `+itemColumns+` FROM items i WHERE i.id = ANY($1)`, ids,
+				`SELECT `+itemColumns+` FROM items i WHERE i.id = ANY($1) ORDER BY i.slot, i.name`, ids,
 			)
 			if err != nil {
 				return CombatStats{}, fmt.Errorf("store: equipped items: %w", err)
@@ -217,6 +219,10 @@ func (s *Store) GetCombatStats(ctx context.Context, userID, prepDay string) (Com
 				cs.Guard += it.BaseGuard
 				cs.Speed += it.BaseSpeed
 				cs.Tactics += it.BaseTactics
+				cs.EquippedItemNames = append(cs.EquippedItemNames, it.Name)
+				if it.Slot == SlotTactic {
+					cs.TacticItemName = it.Name
+				}
 				if it.Effect != nil && *it.Effect != "" {
 					cs.HasEffect = true
 				}

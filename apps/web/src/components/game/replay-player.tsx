@@ -7,7 +7,7 @@ import {
   Sparkles, Swords, Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { FightActor, FightEvent, FightEventType } from "@/lib/types";
+import type { FightActor, FightEvent, FightEventType, PenguinLayer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PenguinRenderer } from "./penguin-renderer";
@@ -16,11 +16,17 @@ import { PenguinRenderer } from "./penguin-renderer";
 const SPEEDS = [1, 2, 5, 10, 30, 50] as const;
 type Speed = (typeof SPEEDS)[number];
 const BASE_STEP_MS = 1000;
+const REPLAY_LAYERS: PenguinLayer[] = [
+  { slot: "HEAD", assetUrl: null, itemName: null },
+  { slot: "BODY", assetUrl: null, itemName: null },
+  { slot: "GADGET", assetUrl: null, itemName: null },
+];
 function speedMs(s: Speed) { if (s >= 30) return 30; if (s >= 10) return 100; return BASE_STEP_MS / s; }
 type AnimTier = "full" | "short" | "batch" | "instant";
 function animTier(s: Speed): AnimTier { if (s <= 5) return "full"; if (s <= 10) return "short"; if (s <= 30) return "batch"; return "instant"; }
 
 const eventIcons: Record<FightEventType, typeof Swords> = {
+  ROUND: RotateCcw,
   ATTACK: Swords, HEAVY_ATTACK: Swords, QUICK_ATTACK: Swords,
   DEFEND: Shield, BLOCK: Shield, COUNTER: Zap, DODGE: Zap,
   EFFECT: Sparkles, DAMAGE: Heart, HEAL: Heart, SPECIAL: Sparkles,
@@ -34,7 +40,7 @@ function isKeyEvent(e: FightEvent): boolean {
 
 interface HpState { playerHp: number | null; opponentHp: number | null; playerMaxHp: number; opponentMaxHp: number; playerEnergy: number | null; opponentEnergy: number | null; }
 function hpFrom(events: FightEvent[], upto: number): HpState {
-  let s: HpState = { playerHp: null, opponentHp: null, playerMaxHp: 100, opponentMaxHp: 100, playerEnergy: null, opponentEnergy: null };
+  const s: HpState = { playerHp: null, opponentHp: null, playerMaxHp: 100, opponentMaxHp: 100, playerEnergy: null, opponentEnergy: null };
   for (let i = 0; i < upto && i < events.length; i++) {
     const d = events[i].data;
     if (typeof d.playerHp === "number") s.playerHp = d.playerHp;
@@ -85,12 +91,6 @@ export function ReplayPlayer({
   const rounds = React.useMemo(() => findRounds(events), [events]);
   const keyIndices = React.useMemo(() => events.reduce<number[]>((a, e, i) => { if (isKeyEvent(e)) a.push(i); return a; }, []), [events]);
 
-  const currentRoundIdx = React.useMemo(() => {
-    let idx = 0;
-    for (let i = rounds.length - 1; i >= 0; i--) { if (step > rounds[i].startIdx) { idx = i + 1; break; } }
-    return idx;
-  }, [rounds, step]);
-
   React.useEffect(() => {
     if (!playing || finished) return;
     const id = setTimeout(() => {
@@ -117,7 +117,7 @@ export function ReplayPlayer({
   }, [events, rounds]);
 
   const actorSide = (a: FightActor) => a === "PLAYER" ? "player" : a === "OPPONENT" ? "opponent" : "system";
-  const lungingSide = current && (current.type === "ATTACK" || current.type === "COUNTER" || current.type === "HEAVY_ATTACK" || current.type === "QUICK_ATTACK") ? actorSide(current.actor) : null;
+  const lungingSide = current && (current.type === "ATTACK" || current.type === "COUNTER" || current.type === "HEAVY_ATTACK" || current.type === "QUICK_ATTACK" || current.type === "SPECIAL") ? actorSide(current.actor) : null;
   const hitSide = current && (current.type === "ATTACK" || current.type === "DAMAGE" || current.type === "COUNTER" || current.type === "HEAVY_ATTACK") ? (current.actor === "PLAYER" ? "opponent" : current.actor === "OPPONENT" ? "player" : null) : null;
 
   function renderFighter(side: "player" | "opponent") {
@@ -129,7 +129,7 @@ export function ReplayPlayer({
     return (
       <div className="flex w-28 shrink-0 flex-col items-center gap-2">
         <div className={cn("transition-transform duration-200", isLunging && (tier === "full" ? "translate-x-2 scale-110" : "translate-x-1"), isHit && "animate-shake")}>
-          <PenguinRenderer layers={[{ slot: "HEAD" as any }, { slot: "BODY" as any }, { slot: "GADGET" as any }]} />
+          <PenguinRenderer layers={REPLAY_LAYERS} />
         </div>
         <div className="w-full">{hpVal !== null && <HpBar hp={hpVal} max={maxHp} tone={side === "player" ? "ice" : "combat"} />}</div>
         <p className="font-mono text-xs tabular-nums text-text-muted">{hpVal ?? "?"}/{maxHp}{energy !== null && <span className="ml-1 text-amber-400/80">⚡{energy}</span>}</p>

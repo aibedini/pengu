@@ -75,8 +75,6 @@ func (s *Server) Router() http.Handler {
 		r.Route("/dev", func(r chi.Router) {
 			r.Post("/run-fight", s.handleDevRunFight)
 		})
-			r.Post("/run-fight", s.handleDevRunFight)
-		})
 		r.Route("/battle", func(r chi.Router) {
 			r.With(s.requireAuth).Get("/today", s.handleBattleToday)
 			r.With(s.requireAuth).Get("/fights/{fightId}", s.handleFightDetail)

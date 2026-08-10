@@ -51,6 +51,8 @@ function EntryRow({ entry }: { entry: LeaderboardEntry }) {
         )}
       </div>
     </div>
+  );
+}
 
 export default function LeaderboardPage() {
   const router = useRouter();
@@ -157,8 +159,5 @@ export default function LeaderboardPage() {
         <p className="pb-2 text-center text-[10px] text-text-muted/60">You rank #{me.rank} overall</p>
       )}
     </main>
-  );
-}
-
   );
 }

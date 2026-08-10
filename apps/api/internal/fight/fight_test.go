@@ -74,8 +74,8 @@ func TestSimulateMirrorMatch(t *testing.T) {
 	default:
 		t.Fatalf("invalid result %q", o.Result)
 	}
-	// 30 rounds max: 2 attacks per round plus overhead events.
-	if len(o.Events) > MaxRounds*2*3+2 {
+	// 30 rounds max: a few events per round plus overhead events.
+	if len(o.Events) > MaxRounds*10+10 {
 		t.Fatalf("event log too long: %d", len(o.Events))
 	}
 }
@@ -129,5 +129,141 @@ func TestSeedStable(t *testing.T) {
 	}
 	if Seed("fight-1", ConfigVersion) == Seed("fight-2", ConfigVersion) {
 		t.Fatal("different fight ids produced the same seed")
+	}
+}
+
+// --- v1.1 engine tests ---
+
+func TestSimulateV11Deterministic(t *testing.T) {
+	a := combatant("a", 12, 8, 9, 7, true)
+	a.Stance = StanceAggressive
+	b := combatant("b", 11, 9, 8, 6, false)
+	b.Stance = StanceDefensive
+
+	o1 := Simulate(1234, a, b, 3, 1)
+	o2 := Simulate(1234, a, b, 3, 1)
+	j1, _ := json.Marshal(o1)
+	j2, _ := json.Marshal(o2)
+	if string(j1) != string(j2) {
+		t.Fatal("v1.1: same seed produced different events")
+	}
+	o3 := Simulate(1235, a, b, 3, 1)
+	j3, _ := json.Marshal(o3)
+	if string(j1) == string(j3) {
+		t.Fatal("v1.1: different seeds produced identical logs")
+	}
+}
+
+func TestSimulateV11Stances(t *testing.T) {
+	// Aggressive vs Defensive over many seeds: both win sometimes.
+	aggressive := combatant("agg", 12, 8, 9, 7, false)
+	aggressive.Stance = StanceAggressive
+	defensive := combatant("def", 12, 8, 9, 7, false)
+	defensive.Stance = StanceDefensive
+
+	aggWins, defWins := 0, 0
+	for seed := int64(0); seed < 100; seed++ {
+		o := Simulate(seed, aggressive, defensive, 0, 0)
+		switch o.Result {
+		case Win:
+			aggWins++
+		case Loss:
+			defWins++
+		}
+	}
+	t.Logf("aggressive wins=%d defensive wins=%d", aggWins, defWins)
+	if aggWins < 25 || defWins < 25 {
+		t.Fatalf("stances should be interactive: agg=%d def=%d", aggWins, defWins)
+	}
+}
+
+func TestSimulateV11EnergyEconomy(t *testing.T) {
+	// A strong fighter vs a weak tank: fight should end with bounded events
+	// and energy costs should never exceed available energy.
+	a := combatant("a", 20, 3, 10, 5, true)
+	b := combatant("b", 6, 6, 4, 2, false)
+	o := Simulate(555, a, b, 2, 0)
+
+	for _, e := range o.Events {
+		if cost, ok := e.Data["energyCost"].(int); ok && cost < 0 {
+			t.Fatalf("negative energy cost: %v", cost)
+		}
+		for _, key := range []string{"playerEnergy", "opponentEnergy"} {
+			if energy, ok := e.Data[key].(int); ok && (energy < 0 || energy > MaxEnergy) {
+				t.Fatalf("%s out of range in event %d: %d", key, e.Seq, energy)
+			}
+		}
+	}
+	if o.HPA <= 0 && o.HPB <= 0 {
+		t.Fatal("double KO is possible but unexpected here")
+	}
+}
+
+func TestV11LoadoutResolution(t *testing.T) {
+	build := combatant("tank", 6, 14, 5, 8, false)
+	if got := StanceForTactic("", build); got != StanceDefensive {
+		t.Fatalf("automatic stance = %q, want DEFENSIVE", got)
+	}
+	if got := StanceForTactic("Slipstream Feint", build); got != StanceAggressive {
+		t.Fatalf("tactic stance = %q, want AGGRESSIVE", got)
+	}
+	if got := SynergyForEquipment([]string{"Ice Lantern", "Frost Helm"}); got != "FROST" {
+		t.Fatalf("synergy = %q, want FROST", got)
+	}
+	if got := SynergyForEquipment([]string{"Frost Helm"}); got != "" {
+		t.Fatalf("partial equipment unexpectedly activated %q", got)
+	}
+}
+
+func TestV11BlockCanParryAndGrantShield(t *testing.T) {
+	aggressor := combatant("agg", 14, 7, 10, 6, false)
+	aggressor.Stance = StanceAggressive
+	defender := combatant("def", 10, 10, 8, 12, false)
+	defender.Stance = StanceDefensive
+
+	sawParry, sawShield := false, false
+	for seed := int64(0); seed < 100 && (!sawParry || !sawShield); seed++ {
+		for _, event := range Simulate(seed, aggressor, defender, 0, 0).Events {
+			if event.Type == "COUNTER" && event.Data["label"] == "block parry" {
+				sawParry = true
+			}
+			if event.Type == "SHIELD" {
+				sawShield = true
+			}
+		}
+	}
+	if !sawParry || !sawShield {
+		t.Fatalf("block mechanics not observed: parry=%v shield=%v", sawParry, sawShield)
+	}
+}
+
+func TestSimulateV11StatusEffects(t *testing.T) {
+	// Force synergy + effect procs: ensure new event types appear over many runs.
+	iceA := combatant("ice", 10, 8, 10, 6, true)
+	iceA.Synergy = "FROST"
+	plain := combatant("plain", 10, 8, 10, 6, false)
+
+	sawFreeze, sawBleed, sawRage := false, false, false
+	for seed := int64(0); seed < 50; seed++ {
+		o := Simulate(seed, iceA, plain, 0, 0)
+		for _, e := range o.Events {
+			switch e.Type {
+			case "FREEZE":
+				sawFreeze = true
+			case "BLEED":
+				sawBleed = true
+			case "RAGE":
+				sawRage = true
+			}
+		}
+	}
+	if !sawFreeze {
+		t.Fatal("FROST synergy never froze anyone in 50 runs")
+	}
+	if !sawBleed {
+		t.Fatal("item effect never applied bleed in 50 runs")
+	}
+	if !sawRage {
+		t.Fatal("rage never triggered in 50 runs")
 	}
 }

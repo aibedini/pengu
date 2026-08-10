@@ -173,7 +173,13 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 			continue
 		}
 		statsByUser[userID] = cs
-		if err := s.store.InsertSnapshot(ctx, nightStr, cs, map[string]any{}); err != nil {
+		resolved := combatantForFight(cs)
+		loadoutSnapshot := map[string]any{
+			"itemNames": cs.EquippedItemNames,
+			"stance":    resolved.Stance,
+			"synergy":   resolved.Synergy,
+		}
+		if err := s.store.InsertSnapshot(ctx, nightStr, cs, loadoutSnapshot); err != nil {
 			return err
 		}
 	}
@@ -224,6 +230,16 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 	return s.store.InsertAuditLog(ctx, nil, "night_run", "night", nightStr, stats)
 }
 
+func combatantForFight(cs store.CombatStats) fight.Combatant {
+	c := fight.Combatant{
+		UserID: cs.UserID, Power: cs.Power, Guard: cs.Guard,
+		Speed: cs.Speed, Tactics: cs.Tactics, HasEffect: cs.HasEffect,
+	}
+	c.Stance = fight.StanceForTactic(cs.TacticItemName, c)
+	c.Synergy = fight.SynergyForEquipment(cs.EquippedItemNames)
+	return c
+}
+
 // runFight creates, simulates and settles one fight.
 func (s *Service) runFight(ctx context.Context, night string, a, b store.CombatStats) error {
 	fightID, err := store.NewUUID()
@@ -232,8 +248,8 @@ func (s *Service) runFight(ctx context.Context, night string, a, b store.CombatS
 	}
 	seed := fight.Seed(fightID, fight.ConfigVersion)
 	outcome := fight.Simulate(seed,
-		fight.Combatant{UserID: a.UserID, Power: a.Power, Guard: a.Guard, Speed: a.Speed, Tactics: a.Tactics, HasEffect: a.HasEffect},
-		fight.Combatant{UserID: b.UserID, Power: b.Power, Guard: b.Guard, Speed: b.Speed, Tactics: b.Tactics, HasEffect: b.HasEffect},
+		combatantForFight(a),
+		combatantForFight(b),
 		a.PrepPoints, b.PrepPoints,
 	)
 
@@ -272,8 +288,8 @@ func (s *Service) runFight(ctx context.Context, night string, a, b store.CombatS
 // settleFight pays out from escrow, applies xp/rating deltas and stamps
 // the fight settled — all in one exactly-once transaction.
 func (s *Service) settleFight(ctx context.Context, night, fightID string, a, b store.CombatStats, o fight.Outcome) error {
-	combatantA := fight.Combatant{UserID: a.UserID, Power: a.Power, Guard: a.Guard, Speed: a.Speed, Tactics: a.Tactics, HasEffect: a.HasEffect}
-	combatantB := fight.Combatant{UserID: b.UserID, Power: b.Power, Guard: b.Guard, Speed: b.Speed, Tactics: b.Tactics, HasEffect: b.HasEffect}
+	combatantA := combatantForFight(a)
+	combatantB := combatantForFight(b)
 	explanationsA, recommendationA := fight.Explain(combatantA, combatantB, o)
 	explanationsB, recommendationB := fight.Explain(combatantB, combatantA, mirrorOutcome(o))
 

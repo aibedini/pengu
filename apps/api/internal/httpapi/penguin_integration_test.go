@@ -259,3 +259,49 @@ func TestPenguinSlice(t *testing.T) {
 		t.Fatalf("loadoutLocked after lock row: %v", body["loadoutLocked"])
 	}
 }
+
+func TestLeaderboardStreakQueries(t *testing.T) {
+	st := newTestStore(t)
+	c := newPenguinClient(t, st)
+	cookieA := c.signup("streak-a")
+	c.signup("streak-b")
+
+	for i, result := range []string{"LOSS", "WIN", "WIN"} {
+		opponentResult := "WIN"
+		if result == "WIN" {
+			opponentResult = "LOSS"
+		}
+		if _, err := st.ExecForTest(t.Context(),
+			`WITH created AS (
+			   INSERT INTO fights (night, config_version, seed, status, settled_at)
+			   VALUES (CURRENT_DATE - (3 - $1::int), 'leaderboard-test', $1, 'SETTLED', now() - ((2 - $1::int) * interval '1 minute'))
+			   RETURNING id
+			 )
+			 INSERT INTO fight_players (fight_id, user_id, side, result)
+			 SELECT created.id, u.id, 'PLAYER', $2 FROM created JOIN users u ON u.username = 'streak-a'
+			 UNION ALL
+			 SELECT created.id, u.id, 'OPPONENT', $3 FROM created JOIN users u ON u.username = 'streak-b'`,
+			i, result, opponentResult,
+		); err != nil {
+			t.Fatalf("insert leaderboard fight %d: %v", i, err)
+		}
+	}
+
+	status, body := c.do("GET", "/api/v1/leaderboard?period=streak", "", "", "")
+	if status != http.StatusOK {
+		t.Fatalf("GET streak leaderboard: %d %v", status, body)
+	}
+	entries := body["entries"].([]any)
+	if len(entries) == 0 {
+		t.Fatal("streak leaderboard is empty")
+	}
+	first := entries[0].(map[string]any)
+	if first["username"] != "streak-a" || first["streak"].(float64) != 2 {
+		t.Fatalf("unexpected streak leader: %v", first)
+	}
+
+	status, body = c.do("GET", "/api/v1/leaderboard/me?period=streak", "", cookieA, "")
+	if status != http.StatusOK || body["rank"].(float64) != 1 || body["streak"].(float64) != 2 {
+		t.Fatalf("GET my streak rank: %d %v", status, body)
+	}
+}
