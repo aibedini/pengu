@@ -68,7 +68,13 @@ func (s *Server) Router() http.Handler {
 		})
 		r.With(s.requireAuth).Get("/wallet", s.handleWallet)
 		r.With(s.requireAuth).Get("/home", s.handleHome)
+		r.Route("/leaderboard", func(r chi.Router) {
+			r.Get("/", s.handleLeaderboard)
+			r.With(s.requireAuth).Get("/me", s.handleLeaderboardMe)
+		})
 		r.Route("/dev", func(r chi.Router) {
+			r.Post("/run-fight", s.handleDevRunFight)
+		})
 			r.Post("/run-fight", s.handleDevRunFight)
 		})
 		r.Route("/battle", func(r chi.Router) {
