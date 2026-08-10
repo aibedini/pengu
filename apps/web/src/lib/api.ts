@@ -6,6 +6,8 @@ import type {
   Deposit,
   FightDetail,
   HomeResponse,
+  LeaderboardEntry,
+  LeaderboardResponse,
   LoadoutBody,
   MarketCatalog,
   MeResponse,
@@ -177,6 +179,23 @@ export function getBattleToday(): Promise<BattleTodayResponse> {
 
 export function getFight(fightId: string): Promise<FightDetail> {
   return request<FightDetail>(`/battle/fights/${encodeURIComponent(fightId)}`);
+}
+
+// --- Leaderboard ---
+
+export function getLeaderboard(
+  period: "global" | "weekly" | "streak" = "global",
+  limit = 50
+): Promise<LeaderboardResponse> {
+  return request<LeaderboardResponse>(
+    `/leaderboard?period=${period}&limit=${limit}`
+  );
+}
+
+export function getLeaderboardMe(
+  period: "global" | "weekly" | "streak" = "global"
+): Promise<LeaderboardEntry> {
+  return request<LeaderboardEntry>(`/leaderboard/me?period=${period}`);
 }
 
 // --- Dev ---

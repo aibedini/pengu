@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bird, Home, Store, Swords, Wallet } from "lucide-react";
+import { Bird, Home, Store, Swords, Trophy, Wallet } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,7 @@ const items = [
   { href: "/penguin", label: "Penguin", icon: Bird },
   { href: "/market", label: "Market", icon: Store },
   { href: "/battle", label: "Battle", icon: Swords },
+  { href: "/leaderboard", label: "Rank", icon: Trophy },
   { href: "/wallet", label: "Wallet", icon: Wallet },
 ] as const;
 
@@ -24,7 +25,7 @@ export function BottomNav() {
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
     >
-      <div className="mx-auto grid max-w-md grid-cols-5">
+      <div className="mx-auto grid max-w-md grid-cols-6">
         {items.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (

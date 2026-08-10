@@ -265,12 +265,24 @@ export type WithdrawalStatus =
   | "REJECTED"
   | "CANCELLED";
 
-export interface Withdrawal {
-  id: string;
-  amountCoins: number;
-  amountUsdt: number;
-  feeUsdt: number;
-  status: WithdrawalStatus;
-  txHash: string | null;
-  createdAt: string;
+export interface LeaderboardEntry {
+  rank: number;
+  username: string;
+  rating: number;
+  level: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRate: number;
+  streak: number;
+  combatRating: number;
+  lastFightId: string | null;
+  isCurrentUser?: boolean;
 }
+
+export interface LeaderboardResponse {
+  entries: LeaderboardEntry[];
+  nextCursor: string | null;
+}
+
+export type LeaderboardPeriod = "global" | "weekly" | "streak";
