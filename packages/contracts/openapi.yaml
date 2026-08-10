@@ -1,0 +1,665 @@
+openapi: 3.0.3
+info:
+  title: PENGU API
+  version: 0.1.0
+  description: |
+    Contract for the PENGU MVP. Both web (KIMI) and api (CODEX) implement against this file.
+    Rules: voucher coins are never withdrawable/stakeable; all money-changing POSTs accept an
+    Idempotency-Key header; the client never supplies combat outcomes.
+servers:
+  - url: http://localhost:8080/api/v1
+tags:
+  - name: auth
+  - name: admission
+  - name: game
+  - name: economy
+  - name: battle
+  - name: admin
+paths:
+  /auth/signup:
+    post:
+      tags: [auth]
+      summary: Register (enters waitlist or invited flow depending on capacity)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, minLength: 3, maxLength: 24 }
+                password: { type: string, minLength: 10 }
+                referralCode: { type: string, minLength: 6, maxLength: 16, description: optional; code of the referring user }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/login:
+    post:
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      security: [{ session: [] }]
+      responses: { '204': { description: Logged out } }
+  /auth/me:
+    get:
+      tags: [auth]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /admission/status:
+    get:
+      tags: [admission]
+      summary: Public capacity state for landing page
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [maxActivePlayers, activeCount, capacityFull]
+                properties:
+                  maxActivePlayers: { type: integer }
+                  activeCount: { type: integer }
+                  capacityFull: { type: boolean }
+  /admission/position:
+    get:
+      tags: [admission]
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, waitlistPosition, inviteExpiresAt]
+                properties:
+                  status: { $ref: '#/components/schemas/AdmissionStatus' }
+                  waitlistPosition: { type: integer, nullable: true }
+                  inviteExpiresAt: { type: string, format: date-time, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /activation:
+    post:
+      tags: [admission]
+      summary: Activate an INVITED account after a verified deposit. INVITED only.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [depositTxHash]
+              properties:
+                depositTxHash: { type: string, pattern: '^0x[a-fA-F0-9]{64}$' }
+      responses:
+        '200': { description: Activated, content: { application/json: { schema: { $ref: '#/components/schemas/ActivationResult' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: Deposit invalid, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /home:
+    get:
+      tags: [game]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/HomeResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /penguin:
+    get:
+      tags: [game]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PenguinResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /penguin/loadout:
+    put:
+      tags: [game]
+      summary: Change equipment loadout. Rejected after daily lock time.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                headItemId: { type: string, format: uuid, nullable: true }
+                bodyItemId: { type: string, format: uuid, nullable: true }
+                gadgetItemId: { type: string, format: uuid, nullable: true }
+                tacticItemId: { type: string, format: uuid, nullable: true }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PenguinResponse' } } } }
+        '409': { description: Loadout locked, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /market/catalog:
+    get:
+      tags: [game]
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Today's deterministic catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [refreshesAt, items]
+                properties:
+                  refreshesAt: { type: string, format: date-time }
+                  items: { type: array, items: { $ref: '#/components/schemas/MarketItem' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /market/purchase:
+    post:
+      tags: [economy]
+      summary: Buy a catalog item. Result is deterministic — the item shown is the item received.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemId, currency]
+              properties:
+                itemId: { type: string, format: uuid }
+                currency: { $ref: '#/components/schemas/Currency' }
+      responses:
+        '200': { description: Purchased, content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseResult' } } } }
+        '402': { description: Insufficient funds, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /battle/today:
+    get:
+      tags: [battle]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BattleTodayResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /battle/fights/{fightId}:
+    get:
+      tags: [battle]
+      security: [{ session: [] }]
+      parameters:
+        - { name: fightId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Fight detail incl. deterministic replay events, content: { application/json: { schema: { $ref: '#/components/schemas/FightDetail' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tasks:
+    get:
+      tags: [game]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [tasks, prepPoints, prepPointsCap], properties: { tasks: { type: array, items: { $ref: '#/components/schemas/DailyTaskState' } }, prepPoints: { type: integer }, prepPointsCap: { type: integer } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /tasks/{taskKey}/complete:
+    post:
+      tags: [game]
+      security: [{ session: [] }]
+      parameters:
+        - { name: taskKey, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DailyTaskState' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /wallet:
+    get:
+      tags: [economy]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: Balances + history. NEVER cached., content: { application/json: { schema: { $ref: '#/components/schemas/WalletResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /wallet/link:
+    post:
+      tags: [economy]
+      summary: Link a BSC wallet via signed-message ownership proof
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address, signature, nonce]
+              properties:
+                address: { type: string, pattern: '^0x[a-fA-F0-9]{40}$' }
+                signature: { type: string }
+                nonce: { type: string }
+      responses:
+        '200': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/LinkedWallet' } } } }
+        '422': { description: Bad signature, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /wallet/link/nonce:
+    post:
+      tags: [economy]
+      summary: Issue a one-time nonce for wallet-link signing
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [nonce, message], properties: { nonce: { type: string }, message: { type: string } } } } } }
+  /deposits:
+    post:
+      tags: [economy]
+      summary: Submit a deposit tx hash for independent backend verification
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [txHash]
+              properties:
+                txHash: { type: string, pattern: '^0x[a-fA-F0-9]{64}$' }
+      responses:
+        '202': { description: Verification pending, content: { application/json: { schema: { $ref: '#/components/schemas/Deposit' } } } }
+        '422': { description: Rejected, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /withdrawals:
+    post:
+      tags: [economy]
+      summary: Request a Cash Coin withdrawal (reserved immediately, fee shown)
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountCoins]
+              properties:
+                amountCoins: { type: integer, minimum: 100, description: multiples of 100 (100 coins = 1 USDT) }
+      responses:
+        '201': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/Withdrawal' } } } }
+        '402': { description: Insufficient funds, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /withdrawals/{withdrawalId}/cancel:
+    post:
+      tags: [economy]
+      security: [{ session: [] }]
+      parameters:
+        - { name: withdrawalId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { description: Cancelled, content: { application/json: { schema: { $ref: '#/components/schemas/Withdrawal' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/admissions/queue:
+    get:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [entries], properties: { entries: { type: array, items: { $ref: '#/components/schemas/AdmissionEntry' } } } } } } }
+  /admin/admissions/invite:
+    post:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [count]
+              properties:
+                count: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200': { description: Invited, content: { application/json: { schema: { type: object, required: [invited], properties: { invited: { type: integer } } } } } }
+  /admin/admissions/{userId}/cancel-invite:
+    post:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses: { '200': { description: OK } }
+  /admin/admissions/{userId}/suspend:
+    post:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses: { '200': { description: OK } }
+  /admin/withdrawals:
+    get:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [withdrawals], properties: { withdrawals: { type: array, items: { $ref: '#/components/schemas/Withdrawal' } } } } } } }
+  /admin/withdrawals/{withdrawalId}/decide:
+    post:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      parameters:
+        - { name: withdrawalId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [APPROVE, REJECT] }
+                reason: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Withdrawal' } } } }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: pengu_session }
+    adminSession: { type: apiKey, in: cookie, name: pengu_admin }
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 128 }
+  responses:
+    Unauthorized: { description: Unauthorized, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Forbidden, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Conflict, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    RateLimited: { description: Rate limited, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    AdmissionStatus: { type: string, enum: [WAITLISTED, INVITED, ACTIVE, SUSPENDED] }
+    Currency: { type: string, enum: [CASH_COINS, VOUCHER_COINS] }
+    Rarity: { type: string, enum: [COMMON, RARE, EPIC, LEGENDARY] }
+    EquipmentSlot: { type: string, enum: [HEAD, BODY, GADGET, TACTIC] }
+    AuthResponse:
+      type: object
+      required: [user, admissionStatus]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        admissionStatus: { $ref: '#/components/schemas/AdmissionStatus' }
+    User:
+      type: object
+      required: [id, username, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        createdAt: { type: string, format: date-time }
+    MeResponse:
+      type: object
+      required: [user, admissionStatus, walletLinked, referral]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        admissionStatus: { $ref: '#/components/schemas/AdmissionStatus' }
+        walletLinked: { type: boolean }
+        referral: { $ref: '#/components/schemas/ReferralInfo' }
+    ReferralInfo:
+      type: object
+      required: [code, referredCount, activatedCount, voucherEarned]
+      properties:
+        code: { type: string, description: the user's own referral code to share }
+        referredCount: { type: integer, description: signups with this code }
+        activatedCount: { type: integer, description: referred users who activated }
+        voucherEarned: { type: integer, description: total voucher coins earned from referrals }
+    ActivationResult:
+      type: object
+      required: [status, credited]
+      properties:
+        status: { $ref: '#/components/schemas/AdmissionStatus' }
+        credited:
+          type: object
+          required: [cashCoins, voucherCoins]
+          properties:
+            cashCoins: { type: integer }
+            voucherCoins: { type: integer }
+    Balances:
+      type: object
+      required: [cashCoins, voucherCoins, reservedCashCoins]
+      properties:
+        cashCoins: { type: integer }
+        voucherCoins: { type: integer }
+        reservedCashCoins: { type: integer, description: locked for tonight's fight / pending withdrawals }
+    PenguinLayer:
+      type: object
+      required: [slot, assetUrl, itemName]
+      properties:
+        slot: { $ref: '#/components/schemas/EquipmentSlot' }
+        assetUrl: { type: string, nullable: true, description: null => render graceful placeholder }
+        itemName: { type: string, nullable: true }
+    Stats:
+      type: object
+      required: [level, power, guard, speed, tactics, combatRating, xp]
+      properties:
+        level: { type: integer }
+        power: { type: integer }
+        guard: { type: integer }
+        speed: { type: integer }
+        tactics: { type: integer }
+        combatRating: { type: integer }
+        xp: { type: integer }
+    PenguinResponse:
+      type: object
+      required: [stats, layers, loadoutLocked, inventory]
+      properties:
+        stats: { $ref: '#/components/schemas/Stats' }
+        layers: { type: array, items: { $ref: '#/components/schemas/PenguinLayer' } }
+        loadoutLocked: { type: boolean }
+        inventory: { type: array, items: { $ref: '#/components/schemas/InventoryItem' } }
+    InventoryItem:
+      type: object
+      required: [id, itemId, name, slot, rarity, assetUrl, stats, effect, equipped]
+      properties:
+        id: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        name: { type: string }
+        slot: { $ref: '#/components/schemas/EquipmentSlot' }
+        rarity: { $ref: '#/components/schemas/Rarity' }
+        assetUrl: { type: string, nullable: true }
+        stats:
+          type: object
+          properties:
+            power: { type: integer }
+            guard: { type: integer }
+            speed: { type: integer }
+            tactics: { type: integer }
+        effect: { type: string, nullable: true }
+        equipped: { type: boolean }
+    MarketItem:
+      allOf:
+        - $ref: '#/components/schemas/InventoryItem'
+        - type: object
+          required: [price, currency, comparison]
+          properties:
+            price: { type: integer }
+            currency: { $ref: '#/components/schemas/Currency' }
+            comparison:
+              type: object
+              nullable: true
+              description: stat deltas vs currently equipped item in the same slot
+              properties:
+                power: { type: integer }
+                guard: { type: integer }
+                speed: { type: integer }
+                tactics: { type: integer }
+    PurchaseResult:
+      type: object
+      required: [item, balances]
+      properties:
+        item: { $ref: '#/components/schemas/InventoryItem' }
+        balances: { $ref: '#/components/schemas/Balances' }
+    HomeResponse:
+      type: object
+      required: [balances, stats, layers, fightCountdownSeconds, readiness, dailyPrep, marketRefreshSeconds, admissionStatus]
+      properties:
+        balances: { $ref: '#/components/schemas/Balances' }
+        stats: { $ref: '#/components/schemas/Stats' }
+        layers: { type: array, items: { $ref: '#/components/schemas/PenguinLayer' } }
+        fightCountdownSeconds: { type: integer, description: seconds until tonight's fight (00:00 game time) }
+        readiness: { type: string, enum: [READY, NEEDS_COINS, NEEDS_LOADOUT, LOCKED] }
+        dailyPrep:
+          type: object
+          required: [completed, total, prepPoints, prepPointsCap]
+          properties:
+            completed: { type: integer }
+            total: { type: integer }
+            prepPoints: { type: integer }
+            prepPointsCap: { type: integer }
+        marketRefreshSeconds: { type: integer }
+        admissionStatus: { $ref: '#/components/schemas/AdmissionStatus' }
+    BattleTodayResponse:
+      type: object
+      required: [phase, countdownSeconds, eligible, loadoutLocked, stakeCoins, opponentIntel, latestFight]
+      properties:
+        phase: { type: string, enum: [PREP, LOCKED, FIGHTING, SETTLED] }
+        countdownSeconds: { type: integer }
+        eligible: { type: boolean }
+        loadoutLocked: { type: boolean }
+        stakeCoins: { type: integer }
+        opponentIntel:
+          type: object
+          nullable: true
+          properties:
+            combatRatingBand: { type: string }
+            commonTactics: { type: array, items: { type: string } }
+            recentForm: { type: array, items: { type: string, enum: [W, L, D] } }
+        latestFight: { $ref: '#/components/schemas/FightSummary', nullable: true }
+    FightSummary:
+      type: object
+      required: [id, result, coinsDelta, xpDelta, ratingDelta, foughtAt]
+      properties:
+        id: { type: string, format: uuid }
+        result: { type: string, enum: [WIN, LOSS, DRAW] }
+        coinsDelta: { type: integer }
+        xpDelta: { type: integer }
+        ratingDelta: { type: integer }
+        foughtAt: { type: string, format: date-time }
+    FightEvent:
+      type: object
+      required: [seq, type, actor, data]
+      properties:
+        seq: { type: integer }
+        type: { type: string, enum: [ATTACK, DEFEND, COUNTER, EFFECT, DAMAGE, HEAL, END] }
+        actor: { type: string, enum: [PLAYER, OPPONENT, SYSTEM] }
+        data:
+          type: object
+          additionalProperties: true
+          properties:
+            amount: { type: integer }
+            label: { type: string }
+    FightDetail:
+      type: object
+      required: [summary, events, explanation, recommendation, configVersion]
+      properties:
+        summary: { $ref: '#/components/schemas/FightSummary' }
+        events: { type: array, items: { $ref: '#/components/schemas/FightEvent' } }
+        explanation: { type: array, items: { type: string }, description: why won/lost, counter interactions }
+        recommendation: { type: string, nullable: true }
+        configVersion: { type: string }
+    DailyTaskState:
+      type: object
+      required: [key, title, description, reward, completed, progress, target]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        description: { type: string }
+        reward:
+          type: object
+          properties:
+            xp: { type: integer }
+            voucherCoins: { type: integer }
+            prepPoints: { type: integer }
+        completed: { type: boolean }
+        progress: { type: integer }
+        target: { type: integer }
+    WalletResponse:
+      type: object
+      required: [balances, coinsPerUsdt, withdrawalFeeUsdt, linkedWallet, deposits, withdrawals, entries]
+      properties:
+        balances: { $ref: '#/components/schemas/Balances' }
+        coinsPerUsdt: { type: integer }
+        withdrawalFeeUsdt: { type: integer }
+        linkedWallet: { $ref: '#/components/schemas/LinkedWallet', nullable: true }
+        deposits: { type: array, items: { $ref: '#/components/schemas/Deposit' } }
+        withdrawals: { type: array, items: { $ref: '#/components/schemas/Withdrawal' } }
+        entries:
+          type: array
+          items:
+            type: object
+            required: [id, currency, amount, reason, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              currency: { $ref: '#/components/schemas/Currency' }
+              amount: { type: integer, description: signed }
+              reason: { type: string }
+              createdAt: { type: string, format: date-time }
+    LinkedWallet:
+      type: object
+      required: [address, linkedAt]
+      properties:
+        address: { type: string }
+        linkedAt: { type: string, format: date-time }
+    Deposit:
+      type: object
+      required: [id, txHash, amountUsdt, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        txHash: { type: string }
+        amountUsdt: { type: number, nullable: true }
+        status: { type: string, enum: [PENDING, CONFIRMING, CREDITED, REJECTED] }
+        rejectReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Withdrawal:
+      type: object
+      required: [id, amountCoins, amountUsdt, feeUsdt, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        amountCoins: { type: integer }
+        amountUsdt: { type: number }
+        feeUsdt: { type: number }
+        status: { type: string, enum: [REQUESTED, PENDING_REVIEW, APPROVED, BROADCAST, CONFIRMED, REJECTED, CANCELLED] }
+        txHash: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    AdmissionEntry:
+      type: object
+      required: [userId, username, status, position, invitedAt, inviteExpiresAt, activatedAt]
+      properties:
+        userId: { type: string, format: uuid }
+        username: { type: string }
+        status: { $ref: '#/components/schemas/AdmissionStatus' }
+        position: { type: integer, nullable: true }
+        invitedAt: { type: string, format: date-time, nullable: true }
+        inviteExpiresAt: { type: string, format: date-time, nullable: true }
+        activatedAt: { type: string, format: date-time, nullable: true }

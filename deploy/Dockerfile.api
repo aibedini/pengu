@@ -1,0 +1,17 @@
+# Go API / worker image. Builds both binaries; the compose service picks one via command.
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY apps/api/go.mod apps/api/go.sum* ./apps/api/
+RUN cd apps/api && go mod download
+COPY apps/api ./apps/api
+ARG BINARY=api
+RUN cd apps/api && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
+
+FROM alpine:3.21
+RUN adduser -D -u 10001 app && apk add --no-cache ca-certificates tzdata
+USER app
+COPY --from=build /out/api /app/api
+COPY --from=build /out/worker /app/worker
+EXPOSE 8080
+CMD ["/app/api"]

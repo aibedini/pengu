@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <!-- Nightmail Vest — torso layer (base viewBox aligned) -->
+  <g>
+    <path d="M84 128 Q120 112 156 128 L162 190 Q120 206 78 190 Z" fill="#1b2434" stroke="#9a86d8" stroke-width="3"/>
+    <path d="M84 128 Q120 112 156 128 L158 148 Q120 134 82 148 Z" fill="#9a86d8" opacity="0.35"/>
+    <line x1="120" y1="120" x2="120" y2="198" stroke="#9a86d8" stroke-width="2" opacity="0.6"/>
+    <circle cx="108" cy="146" r="3" fill="#9a86d8"/>
+    <circle cx="132" cy="146" r="3" fill="#9a86d8"/>
+  </g>
+</svg>

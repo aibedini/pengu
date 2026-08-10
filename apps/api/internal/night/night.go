@@ -1,0 +1,448 @@
+// Package night implements the PENGU night cycle: the 23:55 lock phase
+// (loadout locks + stake escrow) and the 00:00 run (snapshots,
+// matchmaking, deterministic simulation, settlement). Every step is
+// exactly-once via ledger idempotency keys, unique constraints, and the
+// fights.settled_at conditional update, so a night is safe to re-run.
+package night
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"pengu/internal/config"
+	"pengu/internal/fight"
+	"pengu/internal/ledger"
+	"pengu/internal/match"
+	"pengu/internal/store"
+)
+
+// XP rewards per fight outcome.
+const (
+	XPWin  = 25
+	XPLoss = 10
+	XPDraw = 15
+)
+
+// Service runs the night cycle.
+type Service struct {
+	cfg    config.Config
+	store  *store.Store
+	ledger *ledger.Service
+}
+
+// New builds a Service.
+func New(cfg config.Config, st *store.Store, lg *ledger.Service) *Service {
+	return &Service{cfg: cfg, store: st, ledger: lg}
+}
+
+func nightString(t time.Time) string { return t.Format("2006-01-02") }
+
+// prepDayFor returns the date whose prep points count for the given fight
+// night (the day before the 00:00 fight).
+func prepDayFor(night string) string {
+	d, err := time.Parse("2006-01-02", night)
+	if err != nil {
+		return night
+	}
+	return nightString(d.AddDate(0, 0, -1))
+}
+
+// LockPhase locks loadouts and escrows stakes for every eligible player
+// (ACTIVE admission + player_stats + cash >= stake) for the given night.
+// Per-player failures (e.g. insufficient funds) are skipped, not fatal.
+func (s *Service) LockPhase(ctx context.Context, night time.Time) (locked, skipped int, err error) {
+	players, err := s.store.ListActivePlayerIDs(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	return s.LockPlayers(ctx, night, players)
+}
+
+// LockPlayers locks only the supplied users. Production uses LockPhase;
+// development fixtures use this narrower entry point so unrelated active
+// accounts are never pulled into a fake bracket.
+func (s *Service) LockPlayers(ctx context.Context, night time.Time, players []string) (locked, skipped int, err error) {
+	nightStr := nightString(night)
+	stake := s.cfg.FightStakeCoins
+
+	for _, userID := range players {
+		ok, err := s.lockOne(ctx, userID, nightStr, stake)
+		if err != nil {
+			log.Printf("night: lock %s: %v", userID, err)
+			skipped++
+			continue
+		}
+		if ok {
+			locked++
+		} else {
+			skipped++
+		}
+	}
+	if err := s.store.MarkNightLocked(ctx, nightStr); err != nil {
+		return locked, skipped, err
+	}
+	return locked, skipped, nil
+}
+
+// lockOne locks one player's loadout and escrows their stake atomically.
+// Returns false when the player can't cover the stake.
+func (s *Service) lockOne(ctx context.Context, userID, night string, stake int64) (bool, error) {
+	bal, err := s.ledger.Balances(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	if bal.CashCoins < stake {
+		return false, nil
+	}
+
+	tx, err := s.store.BeginTx(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
+
+	acct, err := s.ledger.EnsureUserAccount(ctx, tx, userID, ledger.CurrencyCash)
+	if err != nil {
+		return false, err
+	}
+	// stake:{night}:{user_id} makes the escrow exactly-once per night.
+	posted, err := s.ledger.Post(ctx, tx, "stake:"+night+":"+userID, "fight_stake",
+		map[string]any{"user_id": userID, "night": night, "amount": stake},
+		[]ledger.Entry{
+			{AccountID: acct, Amount: -stake},
+			{AccountID: ledger.SystemEscrowCashID, Amount: stake},
+		},
+	)
+	if errors.Is(err, ledger.ErrInsufficientFunds) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err := s.store.InsertLoadoutLock(ctx, tx, userID, night); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	return !posted.Existing, nil
+}
+
+// RunNight executes the 00:00 pipeline for a fight night: snapshots,
+// matchmaking, simulation, settlement, refunds, audit. Safe to re-run:
+// already-fought players are excluded, settlement is exactly-once, and a
+// completed run short-circuits.
+func (s *Service) RunNight(ctx context.Context, night time.Time) error {
+	nightStr := nightString(night)
+
+	run, err := s.store.GetNightRun(ctx, nightStr)
+	if err == nil && run.CompletedAt != nil {
+		return nil // already done
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err := s.store.StartNightRun(ctx, nightStr); err != nil {
+		return err
+	}
+
+	locked, err := s.store.LockedPlayerIDs(ctx, nightStr)
+	if err != nil {
+		return err
+	}
+	fought, err := s.store.PlayersWithFightTonight(ctx, nightStr)
+	if err != nil {
+		return err
+	}
+
+	// Snapshot every locked player not already fought tonight.
+	prepDay := prepDayFor(nightStr)
+	statsByUser := map[string]store.CombatStats{}
+	for _, userID := range locked {
+		if fought[userID] {
+			continue
+		}
+		cs, err := s.store.GetCombatStats(ctx, userID, prepDay)
+		if err != nil {
+			log.Printf("night: combat stats %s: %v", userID, err)
+			continue
+		}
+		statsByUser[userID] = cs
+		if err := s.store.InsertSnapshot(ctx, nightStr, cs, map[string]any{}); err != nil {
+			return err
+		}
+	}
+
+	// Matchmake from the snapshots just written.
+	candidates := make([]match.Candidate, 0, len(statsByUser))
+	for _, cs := range statsByUser {
+		candidates = append(candidates, match.Candidate{
+			UserID: cs.UserID, MMR: cs.MMR, CombatRating: cs.CombatRating, Level: cs.Level,
+		})
+	}
+	recent := map[string]map[string]bool{}
+	for _, c := range candidates {
+		opp, err := s.store.RecentOpponents(ctx, c.UserID, nightStr, match.RecentNights)
+		if err != nil {
+			return err
+		}
+		recent[c.UserID] = opp
+	}
+	pairs, unmatched := match.Pair(candidates, recent)
+
+	// Simulate and settle each fight.
+	settled := 0
+	for _, p := range pairs {
+		if err := s.runFight(ctx, nightStr, statsByUser[p.A.UserID], statsByUser[p.B.UserID]); err != nil {
+			return fmt.Errorf("night: fight %s vs %s: %w", p.A.UserID, p.B.UserID, err)
+		}
+		settled++
+	}
+
+	// Refund unmatched players' stakes.
+	refunded := 0
+	for _, c := range unmatched {
+		if err := s.refundStake(ctx, nightStr, c.UserID); err != nil {
+			return fmt.Errorf("night: refund %s: %w", c.UserID, err)
+		}
+		refunded++
+	}
+
+	stats := map[string]any{
+		"locked":   len(locked),
+		"fights":   settled,
+		"refunded": refunded,
+	}
+	if err := s.store.CompleteNightRun(ctx, nightStr, stats); err != nil {
+		return err
+	}
+	return s.store.InsertAuditLog(ctx, nil, "night_run", "night", nightStr, stats)
+}
+
+// runFight creates, simulates and settles one fight.
+func (s *Service) runFight(ctx context.Context, night string, a, b store.CombatStats) error {
+	fightID, err := store.NewUUID()
+	if err != nil {
+		return err
+	}
+	seed := fight.Seed(fightID, fight.ConfigVersion)
+	outcome := fight.Simulate(seed,
+		fight.Combatant{UserID: a.UserID, Power: a.Power, Guard: a.Guard, Speed: a.Speed, Tactics: a.Tactics, HasEffect: a.HasEffect},
+		fight.Combatant{UserID: b.UserID, Power: b.Power, Guard: b.Guard, Speed: b.Speed, Tactics: b.Tactics, HasEffect: b.HasEffect},
+		a.PrepPoints, b.PrepPoints,
+	)
+
+	// Persist fight + participants + replay events.
+	tx, err := s.store.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	if _, err := s.store.CreateFight(ctx, tx, fightID, night, seed, fight.ConfigVersion); err != nil {
+		return err
+	}
+	if err := s.store.InsertFightPlayer(ctx, tx, fightID, a.UserID, "PLAYER"); err != nil {
+		return err
+	}
+	if err := s.store.InsertFightPlayer(ctx, tx, fightID, b.UserID, "OPPONENT"); err != nil {
+		return err
+	}
+	types := make([]string, len(outcome.Events))
+	actors := make([]string, len(outcome.Events))
+	data := make([]map[string]any, len(outcome.Events))
+	for i, e := range outcome.Events {
+		types[i], actors[i], data[i] = e.Type, e.Actor, e.Data
+	}
+	if err := s.store.InsertFightEvents(ctx, tx, fightID, types, actors, data); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+
+	return s.settleFight(ctx, night, fightID, a, b, outcome)
+}
+
+// settleFight pays out from escrow, applies xp/rating deltas and stamps
+// the fight settled — all in one exactly-once transaction.
+func (s *Service) settleFight(ctx context.Context, night, fightID string, a, b store.CombatStats, o fight.Outcome) error {
+	combatantA := fight.Combatant{UserID: a.UserID, Power: a.Power, Guard: a.Guard, Speed: a.Speed, Tactics: a.Tactics, HasEffect: a.HasEffect}
+	combatantB := fight.Combatant{UserID: b.UserID, Power: b.Power, Guard: b.Guard, Speed: b.Speed, Tactics: b.Tactics, HasEffect: b.HasEffect}
+	explanationsA, recommendationA := fight.Explain(combatantA, combatantB, o)
+	explanationsB, recommendationB := fight.Explain(combatantB, combatantA, mirrorOutcome(o))
+
+	tx, err := s.store.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	// Exactly-once: a fight that is already settled short-circuits here.
+	ok, err := s.store.MarkFightSettled(ctx, tx, fightID, explanationsA, recommendationA)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return nil
+	}
+
+	// Payouts from escrow (winner/loser or draw split).
+	stake := s.cfg.FightStakeCoins
+	var payoutA, payoutB int64
+	switch o.Result {
+	case fight.Win:
+		payoutA, payoutB = s.cfg.FightWinnerPayout, s.cfg.FightLoserPayout
+	case fight.Loss:
+		payoutA, payoutB = s.cfg.FightLoserPayout, s.cfg.FightWinnerPayout
+	default:
+		payoutA, payoutB = s.cfg.FightDrawPayout, s.cfg.FightDrawPayout
+	}
+	acctA, err := s.ledger.EnsureUserAccount(ctx, tx, a.UserID, ledger.CurrencyCash)
+	if err != nil {
+		return err
+	}
+	acctB, err := s.ledger.EnsureUserAccount(ctx, tx, b.UserID, ledger.CurrencyCash)
+	if err != nil {
+		return err
+	}
+	if _, err := s.ledger.Post(ctx, tx, "settle:"+fightID, "fight_settlement",
+		map[string]any{"fight_id": fightID, "night": night, "user_ids": []string{a.UserID, b.UserID}},
+		[]ledger.Entry{
+			{AccountID: acctA, Amount: payoutA},
+			{AccountID: acctB, Amount: payoutB},
+			{AccountID: ledger.SystemEscrowCashID, Amount: -(payoutA + payoutB)},
+		},
+	); err != nil {
+		return err
+	}
+
+	// Outcome deltas per side.
+	resultB := fight.Loss
+	switch o.Result {
+	case fight.Loss:
+		resultB = fight.Win
+	case fight.Draw:
+		resultB = fight.Draw
+	}
+	if err := s.applyOutcome(ctx, tx, fightID, a, b, o.Result, payoutA-stake, payoutB, resultB,
+		participantNarrative{explanationsA, recommendationA}, participantNarrative{explanationsB, recommendationB}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// applyOutcome writes per-player deltas, xp and Elo updates for both
+// sides. payoutB is passed through for B's coins delta.
+type participantNarrative struct {
+	explanation    []string
+	recommendation *string
+}
+
+func mirrorOutcome(o fight.Outcome) fight.Outcome {
+	mirrored := o
+	mirrored.HPA, mirrored.HPB = o.HPB, o.HPA
+	switch o.Result {
+	case fight.Win:
+		mirrored.Result = fight.Loss
+	case fight.Loss:
+		mirrored.Result = fight.Win
+	}
+	mirrored.Events = make([]fight.Event, len(o.Events))
+	for i, event := range o.Events {
+		mirrored.Events[i] = event
+		switch event.Actor {
+		case "PLAYER":
+			mirrored.Events[i].Actor = "OPPONENT"
+		case "OPPONENT":
+			mirrored.Events[i].Actor = "PLAYER"
+		}
+	}
+	return mirrored
+}
+
+func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, fightID string, a, b store.CombatStats, resultA string, netA, payoutB int64, resultB string, narrativeA, narrativeB participantNarrative) error {
+	stake := s.cfg.FightStakeCoins
+	mmrA, err := s.store.GetRating(ctx, a.UserID)
+	if err != nil {
+		return err
+	}
+	mmrB, err := s.store.GetRating(ctx, b.UserID)
+	if err != nil {
+		return err
+	}
+
+	type side struct {
+		cs        store.CombatStats
+		result    string
+		net       int64
+		score     float64
+		narrative participantNarrative
+	}
+	scoreA := map[string]float64{fight.Win: 1.0, fight.Loss: 0.0, fight.Draw: 0.5}[resultA]
+	sides := []side{
+		{a, resultA, netA, scoreA, narrativeA},
+		{b, resultB, payoutB - stake, 1.0 - scoreA, narrativeB},
+	}
+	for _, sd := range sides {
+		var xp int64
+		switch sd.result {
+		case fight.Win:
+			xp = XPWin
+		case fight.Loss:
+			xp = XPLoss
+		default:
+			xp = XPDraw
+		}
+		var delta int
+		var newMMR int
+		if sd.cs.UserID == a.UserID {
+			delta = match.EloDelta(mmrA, mmrB, sd.score)
+			newMMR = mmrA + delta
+		} else {
+			delta = match.EloDelta(mmrB, mmrA, sd.score)
+			newMMR = mmrB + delta
+		}
+		if err := s.store.UpdateFightPlayerResult(ctx, tx, fightID, sd.cs.UserID, sd.result, sd.net, xp, delta, sd.narrative.explanation, sd.narrative.recommendation); err != nil {
+			return err
+		}
+		if err := s.store.AddXP(ctx, tx, sd.cs.UserID, int(xp)); err != nil {
+			return err
+		}
+		if err := s.store.UpsertRating(ctx, tx, sd.cs.UserID, newMMR, sd.result); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// refundStake returns an unmatched player's escrowed stake.
+func (s *Service) refundStake(ctx context.Context, night, userID string) error {
+	stake := s.cfg.FightStakeCoins
+	tx, err := s.store.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	acct, err := s.ledger.EnsureUserAccount(ctx, tx, userID, ledger.CurrencyCash)
+	if err != nil {
+		return err
+	}
+	// refund:{night}:{user_id} makes the refund exactly-once.
+	if _, err := s.ledger.Post(ctx, tx, "refund:"+night+":"+userID, "fight_stake_refund",
+		map[string]any{"user_id": userID, "night": night, "amount": stake},
+		[]ledger.Entry{
+			{AccountID: acct, Amount: stake},
+			{AccountID: ledger.SystemEscrowCashID, Amount: -stake},
+		},
+	); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

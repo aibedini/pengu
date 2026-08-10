@@ -1,0 +1,20 @@
+{
+  "name": "pengu",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/web",
+    "packages/contracts"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace apps/web",
+    "build:web": "npm run build --workspace apps/web",
+    "dev:api": "go run ./apps/api/cmd/api",
+    "dev:worker": "go run ./apps/api/cmd/worker",
+    "test:api": "go test ./apps/api/...",
+    "lint:web": "npm run lint --workspace apps/web"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

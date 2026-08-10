@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <!-- Frost Helm — sits on the penguin's head (base viewBox aligned) -->
+  <g>
+    <path d="M78 88 A42 42 0 0 1 162 88 L162 96 L78 96 Z" fill="#4fa8e0"/>
+    <path d="M78 88 A42 42 0 0 1 162 88 L162 92 L78 92 Z" fill="#8fd8ff" opacity="0.5"/>
+    <rect x="72" y="92" width="96" height="8" rx="4" fill="#2c5d85"/>
+    <path d="M116 46 L124 46 L124 64 L116 64 Z" fill="#8fd8ff"/>
+    <circle cx="120" cy="42" r="7" fill="#8fd8ff"/>
+  </g>
+</svg>

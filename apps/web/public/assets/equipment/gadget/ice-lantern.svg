@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <!-- Ice Lantern — held gadget (base viewBox aligned) -->
+  <g>
+    <circle cx="172" cy="168" r="26" fill="#8fd8ff" opacity="0.12"/>
+    <rect x="160" y="146" width="24" height="36" rx="6" fill="#111724" stroke="#8fd8ff" stroke-width="3"/>
+    <rect x="166" y="154" width="12" height="20" rx="3" fill="#8fd8ff"/>
+    <path d="M164 146 Q172 132 180 146" fill="none" stroke="#8fd8ff" stroke-width="3"/>
+    <circle cx="172" cy="164" r="4" fill="#e9f0f8"/>
+  </g>
+</svg>
