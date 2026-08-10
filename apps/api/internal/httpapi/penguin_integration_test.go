@@ -191,6 +191,34 @@ func TestPenguinSlice(t *testing.T) {
 		}
 	}
 
+	// --- partial update preserves already equipped slots ---
+	status, body = c.do("PUT", "/api/v1/penguin/loadout", `{"bodyItemId":"`+bodyID+`"}`, cookieA, "idem-equip-body")
+	if status != 200 {
+		t.Fatalf("equip body: %d %v", status, body)
+	}
+	equipped := map[string]bool{}
+	for _, raw := range body["inventory"].([]any) {
+		item := raw.(map[string]any)
+		equipped[item["id"].(string)] = item["equipped"].(bool)
+	}
+	if !equipped[headID] || !equipped[bodyID] {
+		t.Fatalf("partial body update cleared another slot: head=%v body=%v", equipped[headID], equipped[bodyID])
+	}
+
+	// Explicit null clears only the requested slot.
+	status, body = c.do("PUT", "/api/v1/penguin/loadout", `{"bodyItemId":null}`, cookieA, "idem-clear-body")
+	if status != 200 {
+		t.Fatalf("unequip body: %d %v", status, body)
+	}
+	equipped = map[string]bool{}
+	for _, raw := range body["inventory"].([]any) {
+		item := raw.(map[string]any)
+		equipped[item["id"].(string)] = item["equipped"].(bool)
+	}
+	if !equipped[headID] || equipped[bodyID] {
+		t.Fatalf("explicit null changed the wrong slots: head=%v body=%v", equipped[headID], equipped[bodyID])
+	}
+
 	// --- wrong slot -> 400 ---
 	status, resp = c.do("PUT", "/api/v1/penguin/loadout", `{"tacticItemId":"`+headID+`"}`, cookieA, "idem-wrong-slot")
 	if status != 400 || resp["code"] == nil {

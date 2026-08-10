@@ -199,30 +199,62 @@ func (s *Store) GetInventoryRow(ctx context.Context, userID, inventoryID string)
 // slot it was assigned to.
 var ErrSlotMismatch = errors.New("store: item does not fit loadout slot")
 
-// SetLoadout replaces the user's loadout inside one transaction. Each
-// non-nil inventoryID must reference an inventory row owned by the user
-// whose item matches the slot (pgx.ErrNoRows = not owned, ErrSlotMismatch =
-// wrong slot). On success the player's stored combat_rating is recomputed
-// from base stats + newly equipped item bonuses.
-func (s *Store) SetLoadout(ctx context.Context, userID string, head, body, gadget, tactic *string) (Loadout, error) {
+// LoadoutSlotUpdate distinguishes an omitted slot from an explicit null. An
+// omitted slot is preserved, while a present slot with a nil InventoryID is
+// unequipped.
+type LoadoutSlotUpdate struct {
+	Present     bool
+	InventoryID *string
+}
+
+// SetLoadout updates the supplied slots inside one transaction. Non-nil
+// InventoryIDs must reference rows owned by the user whose items match their
+// slots. Omitted slots are preserved and combat_rating is recomputed from the
+// complete resulting loadout.
+func (s *Store) SetLoadout(ctx context.Context, userID string, head, body, gadget, tactic LoadoutSlotUpdate) (Loadout, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		return Loadout{}, fmt.Errorf("store: begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
 
+	// Serialize changes per user. This also prevents concurrent first-time
+	// partial updates from overwriting one another before a loadout row exists.
+	var lockedUserID string
+	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&lockedUserID); err != nil {
+		return Loadout{}, fmt.Errorf("store: lock user for loadout: %w", err)
+	}
+
+	itemIDs := map[string]*string{SlotHead: nil, SlotBody: nil, SlotGadget: nil, SlotTactic: nil}
+	var current Loadout
+	err = tx.QueryRow(ctx,
+		`SELECT user_id, head_item_id, body_item_id, gadget_item_id, tactic_item_id, updated_at
+		 FROM loadouts WHERE user_id = $1 FOR UPDATE`,
+		userID,
+	).Scan(&current.UserID, &current.HeadItemID, &current.BodyItemID, &current.GadgetItemID, &current.TacticItemID, &current.UpdatedAt)
+	if err == nil {
+		itemIDs[SlotHead] = current.HeadItemID
+		itemIDs[SlotBody] = current.BodyItemID
+		itemIDs[SlotGadget] = current.GadgetItemID
+		itemIDs[SlotTactic] = current.TacticItemID
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return Loadout{}, fmt.Errorf("store: read current loadout: %w", err)
+	}
+
 	// Resolve each inventory row id to its catalog item, enforcing
 	// ownership and slot fit.
 	slotInputs := []struct {
-		slot string
-		inv  *string
+		slot   string
+		update LoadoutSlotUpdate
 	}{
 		{SlotHead, head}, {SlotBody, body}, {SlotGadget, gadget}, {SlotTactic, tactic},
 	}
-	itemIDs := map[string]*string{SlotHead: nil, SlotBody: nil, SlotGadget: nil, SlotTactic: nil}
-	var equipped []Item
 	for _, in := range slotInputs {
-		if in.inv == nil {
+		if !in.update.Present {
+			continue
+		}
+		if in.update.InventoryID == nil {
+			itemIDs[in.slot] = nil
 			continue
 		}
 		var it Item
@@ -231,7 +263,7 @@ func (s *Store) SetLoadout(ctx context.Context, userID string, head, body, gadge
 			 FROM inventory inv
 			 JOIN items i ON i.id = inv.item_id
 			 WHERE inv.id = $1 AND inv.user_id = $2`,
-			*in.inv, userID,
+			*in.update.InventoryID, userID,
 		).Scan(&it.ID, &it.Name, &it.Slot, &it.Rarity, &it.AssetURL,
 			&it.BasePower, &it.BaseGuard, &it.BaseSpeed, &it.BaseTactics,
 			&it.Effect, &it.PriceCash, &it.PriceVoucher, &it.Active)
@@ -246,6 +278,23 @@ func (s *Store) SetLoadout(ctx context.Context, userID string, head, body, gadge
 		}
 		id := it.ID
 		itemIDs[in.slot] = &id
+	}
+
+	// Include preserved slots when recalculating the rating.
+	var equipped []Item
+	for _, slot := range []string{SlotHead, SlotBody, SlotGadget, SlotTactic} {
+		itemID := itemIDs[slot]
+		if itemID == nil {
+			continue
+		}
+		var it Item
+		if err := tx.QueryRow(ctx,
+			`SELECT `+itemColumns+` FROM items i WHERE i.id = $1`, *itemID,
+		).Scan(&it.ID, &it.Name, &it.Slot, &it.Rarity, &it.AssetURL,
+			&it.BasePower, &it.BaseGuard, &it.BaseSpeed, &it.BaseTactics,
+			&it.Effect, &it.PriceCash, &it.PriceVoucher, &it.Active); err != nil {
+			return Loadout{}, fmt.Errorf("store: resolve equipped item: %w", err)
+		}
 		equipped = append(equipped, it)
 	}
 

@@ -111,7 +111,17 @@ export type FightEventType =
   | "EFFECT"
   | "DAMAGE"
   | "HEAL"
-  | "END";
+  | "END"
+  | "HEAVY_ATTACK"
+  | "QUICK_ATTACK"
+  | "BLOCK"
+  | "DODGE"
+  | "SPECIAL"
+  | "STUN"
+  | "BLEED"
+  | "FREEZE"
+  | "SHIELD"
+  | "RAGE";
 
 export type FightActor = "PLAYER" | "OPPONENT" | "SYSTEM";
 
@@ -122,11 +132,15 @@ export interface FightEvent {
   data: {
     amount?: number;
     label?: string;
-    /** optional HP snapshots — never invent outcomes if absent */
+    crit?: boolean;
+    round?: number;
+    energyCost?: number;
     playerHp?: number;
     opponentHp?: number;
     playerMaxHp?: number;
     opponentMaxHp?: number;
+    playerEnergy?: number;
+    opponentEnergy?: number;
   } & Record<string, unknown>;
 }
 

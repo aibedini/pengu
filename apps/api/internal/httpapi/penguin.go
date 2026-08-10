@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -259,11 +261,31 @@ func (s *Server) handleGetPenguin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+type optionalInventoryID struct {
+	Present bool
+	Value   *string
+}
+
+func (id *optionalInventoryID) UnmarshalJSON(data []byte) error {
+	id.Present = true
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		id.Value = nil
+		return nil
+	}
+
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	id.Value = &value
+	return nil
+}
+
 type loadoutRequest struct {
-	HeadItemID   *string `json:"headItemId"`
-	BodyItemID   *string `json:"bodyItemId"`
-	GadgetItemID *string `json:"gadgetItemId"`
-	TacticItemID *string `json:"tacticItemId"`
+	HeadItemID   optionalInventoryID `json:"headItemId"`
+	BodyItemID   optionalInventoryID `json:"bodyItemId"`
+	GadgetItemID optionalInventoryID `json:"gadgetItemId"`
+	TacticItemID optionalInventoryID `json:"tacticItemId"`
 }
 
 // handlePutLoadout implements PUT /api/v1/penguin/loadout.
@@ -293,14 +315,19 @@ func (s *Server) handlePutLoadout(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	for _, id := range []*string{req.HeadItemID, req.BodyItemID, req.GadgetItemID, req.TacticItemID} {
+	for _, id := range []*string{req.HeadItemID.Value, req.BodyItemID.Value, req.GadgetItemID.Value, req.TacticItemID.Value} {
 		if id != nil && !isUUID(*id) {
 			writeError(w, http.StatusBadRequest, CodeInvalidRequest, "item ids must be inventory row UUIDs")
 			return
 		}
 	}
 
-	_, err = s.store.SetLoadout(r.Context(), user.ID, req.HeadItemID, req.BodyItemID, req.GadgetItemID, req.TacticItemID)
+	_, err = s.store.SetLoadout(r.Context(), user.ID,
+		store.LoadoutSlotUpdate{Present: req.HeadItemID.Present, InventoryID: req.HeadItemID.Value},
+		store.LoadoutSlotUpdate{Present: req.BodyItemID.Present, InventoryID: req.BodyItemID.Value},
+		store.LoadoutSlotUpdate{Present: req.GadgetItemID.Present, InventoryID: req.GadgetItemID.Value},
+		store.LoadoutSlotUpdate{Present: req.TacticItemID.Present, InventoryID: req.TacticItemID.Value},
+	)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		// Not found or owned by someone else; do not leak which.
