@@ -1,11 +1,11 @@
 {
-    "schema_version": 1,
-    "commit": "",
-    "indexed_at": "2026-08-10T10:35:48Z",
+    "schema_version": 2,
+    "commit": "d511d152c429cbd86b953a346763d28ba5311d75",
+    "indexed_at": "2026-08-11T07:40:02Z",
     "project": "C-Users-Mahna-Pengu",
-    "nodes": 1,
-    "edges": 0,
-    "original_size": 1179648,
-    "compressed_size": 1584,
-    "compression_level": 9
+    "nodes": 1495,
+    "edges": 5831,
+    "original_size": 7798784,
+    "compressed_size": 1618258,
+    "compression_level": 3
 }
