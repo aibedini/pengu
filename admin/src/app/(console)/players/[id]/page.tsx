@@ -29,6 +29,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { GrantDialog } from "./grant-dialog";
+import { PenguinTab } from "./penguin-tab";
+import { InventoryTab } from "./inventory-tab";
+import { SupportTab } from "./support-tab";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -153,6 +157,7 @@ function UserDetail() {
         description={`${user.id} · joined ${new Date(user.joinedAt).toLocaleDateString()}`}
       >
         <StatusBadge value={user.status} className="text-xs" />
+        <GrantDialog userId={user.id} username={user.username} />
         <UserActions user={user} onChanged={load} />
       </PageHeader>
 
@@ -218,12 +223,15 @@ function UserDetail() {
       <Tabs defaultValue="fights" className="mt-6">
         <TabsList>
           <TabsTrigger value="fights">Fights ({user.fightHistory.length})</TabsTrigger>
+          {can("penguins.view") && <TabsTrigger value="penguin">Penguin</TabsTrigger>}
+          {can("inventory.view") && <TabsTrigger value="inventory">Inventory</TabsTrigger>}
           <TabsTrigger value="deposits" disabled={!can("users.view_sensitive")}>
             Deposits ({user.depositHistory.length})
           </TabsTrigger>
           <TabsTrigger value="withdrawals" disabled={!can("users.view_sensitive")}>
             Withdrawals ({user.withdrawalHistory.length})
           </TabsTrigger>
+          <TabsTrigger value="support">Support</TabsTrigger>
         </TabsList>
 
         <TabsContent value="fights" className="mt-4">
@@ -320,6 +328,22 @@ function UserDetail() {
               </TableBody>
             </Table>
           </div>
+        </TabsContent>
+
+        {can("penguins.view") && (
+          <TabsContent value="penguin" className="mt-4">
+            <PenguinTab userId={user.id} />
+          </TabsContent>
+        )}
+
+        {can("inventory.view") && (
+          <TabsContent value="inventory" className="mt-4">
+            <InventoryTab userId={user.id} />
+          </TabsContent>
+        )}
+
+        <TabsContent value="support" className="mt-4">
+          <SupportTab userId={user.id} />
         </TabsContent>
       </Tabs>
     </div>

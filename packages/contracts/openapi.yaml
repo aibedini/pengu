@@ -7,7 +7,7 @@ info:
     Rules: voucher coins are never withdrawable/stakeable; all money-changing POSTs accept an
     Idempotency-Key header; the client never supplies combat outcomes.
 servers:
-  - url: http://localhost:8080/api/v1
+  - url: http://localhost:8080
 tags:
   - name: auth
   - name: admission
@@ -16,7 +16,7 @@ tags:
   - name: battle
   - name: admin
 paths:
-  /auth/signup:
+  /api/v1/auth/signup:
     post:
       tags: [auth]
       summary: Register (enters waitlist or invited flow depending on capacity)
@@ -35,7 +35,7 @@ paths:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
-  /auth/login:
+  /api/v1/auth/login:
     post:
       tags: [auth]
       requestBody:
@@ -52,12 +52,12 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/RateLimited' }
-  /auth/logout:
+  /api/v1/auth/logout:
     post:
       tags: [auth]
       security: [{ session: [] }]
       responses: { '204': { description: Logged out } }
-  /auth/me:
+  /api/v1/auth/me:
     get:
       tags: [auth]
       security: [{ session: [] }]
@@ -65,7 +65,7 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeResponse' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
-  /admission/status:
+  /api/v1/admission/status:
     get:
       tags: [admission]
       summary: Public capacity state for landing page
@@ -81,7 +81,7 @@ paths:
                   maxActivePlayers: { type: integer }
                   activeCount: { type: integer }
                   capacityFull: { type: boolean }
-  /admission/position:
+  /api/v1/admission/position:
     get:
       tags: [admission]
       security: [{ session: [] }]
@@ -99,7 +99,7 @@ paths:
                   inviteExpiresAt: { type: string, format: date-time, nullable: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
-  /activation:
+  /api/v1/activation:
     post:
       tags: [admission]
       summary: Activate an INVITED account after a verified deposit. INVITED only.
@@ -120,7 +120,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { description: Deposit invalid, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
-  /home:
+  /api/v1/home:
     get:
       tags: [game]
       security: [{ session: [] }]
@@ -128,7 +128,7 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/HomeResponse' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
-  /penguin:
+  /api/v1/penguin:
     get:
       tags: [game]
       security: [{ session: [] }]
@@ -136,7 +136,7 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PenguinResponse' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
-  /penguin/loadout:
+  /api/v1/penguin/loadout:
     put:
       tags: [game]
       summary: Change equipment loadout. Rejected after daily lock time.
@@ -158,7 +158,7 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PenguinResponse' } } } }
         '409': { description: Loadout locked, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
-  /market/catalog:
+  /api/v1/market/catalog:
     get:
       tags: [game]
       security: [{ session: [] }]
@@ -174,7 +174,7 @@ paths:
                   refreshesAt: { type: string, format: date-time }
                   items: { type: array, items: { $ref: '#/components/schemas/MarketItem' } }
         '401': { $ref: '#/components/responses/Unauthorized' }
-  /market/purchase:
+  /api/v1/market/purchase:
     post:
       tags: [economy]
       summary: Buy a catalog item. Result is deterministic — the item shown is the item received.
@@ -195,14 +195,14 @@ paths:
         '200': { description: Purchased, content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseResult' } } } }
         '402': { description: Insufficient funds, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
-  /battle/today:
+  /api/v1/battle/today:
     get:
       tags: [battle]
       security: [{ session: [] }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BattleTodayResponse' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
-  /battle/fights/{fightId}:
+  /api/v1/battle/fights/{fightId}:
     get:
       tags: [battle]
       security: [{ session: [] }]
@@ -212,14 +212,14 @@ paths:
         '200': { description: Fight detail incl. deterministic replay events, content: { application/json: { schema: { $ref: '#/components/schemas/FightDetail' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
 
-  /tasks:
+  /api/v1/tasks:
     get:
       tags: [game]
       security: [{ session: [] }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, required: [tasks, prepPoints, prepPointsCap], properties: { tasks: { type: array, items: { $ref: '#/components/schemas/DailyTaskState' } }, prepPoints: { type: integer }, prepPointsCap: { type: integer } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
-  /tasks/{taskKey}/complete:
+  /api/v1/tasks/{taskKey}/complete:
     post:
       tags: [game]
       security: [{ session: [] }]
@@ -230,14 +230,14 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DailyTaskState' } } } }
         '409': { $ref: '#/components/responses/Conflict' }
 
-  /wallet:
+  /api/v1/wallet:
     get:
       tags: [economy]
       security: [{ session: [] }]
       responses:
         '200': { description: Balances + history. NEVER cached., content: { application/json: { schema: { $ref: '#/components/schemas/WalletResponse' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
-  /wallet/link:
+  /api/v1/wallet/link:
     post:
       tags: [economy]
       summary: Link a BSC wallet via signed-message ownership proof
@@ -259,14 +259,14 @@ paths:
         '200': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/LinkedWallet' } } } }
         '422': { description: Bad signature, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { $ref: '#/components/responses/RateLimited' }
-  /wallet/link/nonce:
+  /api/v1/wallet/link/nonce:
     post:
       tags: [economy]
       summary: Issue a one-time nonce for wallet-link signing
       security: [{ session: [] }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, required: [nonce, message], properties: { nonce: { type: string }, message: { type: string } } } } } }
-  /deposits:
+  /api/v1/deposits:
     post:
       tags: [economy]
       summary: Submit a deposit tx hash for independent backend verification
@@ -286,7 +286,7 @@ paths:
         '202': { description: Verification pending, content: { application/json: { schema: { $ref: '#/components/schemas/Deposit' } } } }
         '422': { description: Rejected, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { $ref: '#/components/responses/RateLimited' }
-  /withdrawals:
+  /api/v1/withdrawals:
     post:
       tags: [economy]
       summary: Request a Cash Coin withdrawal (reserved immediately, fee shown)
@@ -306,7 +306,7 @@ paths:
         '201': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/Withdrawal' } } } }
         '402': { description: Insufficient funds, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { $ref: '#/components/responses/RateLimited' }
-  /withdrawals/{withdrawalId}/cancel:
+  /api/v1/withdrawals/{withdrawalId}/cancel:
     post:
       tags: [economy]
       security: [{ session: [] }]
@@ -317,13 +317,13 @@ paths:
         '200': { description: Cancelled, content: { application/json: { schema: { $ref: '#/components/schemas/Withdrawal' } } } }
         '409': { $ref: '#/components/responses/Conflict' }
 
-  /admin/admissions/queue:
+  /api/v1/admin/admissions/queue:
     get:
       tags: [admin]
       security: [{ adminSession: [] }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, required: [entries], properties: { entries: { type: array, items: { $ref: '#/components/schemas/AdmissionEntry' } } } } } } }
-  /admin/admissions/invite:
+  /api/v1/admin/admissions/invite:
     post:
       tags: [admin]
       security: [{ adminSession: [] }]
@@ -338,27 +338,27 @@ paths:
                 count: { type: integer, minimum: 1, maximum: 200 }
       responses:
         '200': { description: Invited, content: { application/json: { schema: { type: object, required: [invited], properties: { invited: { type: integer } } } } } }
-  /admin/admissions/{userId}/cancel-invite:
+  /api/v1/admin/admissions/{userId}/cancel-invite:
     post:
       tags: [admin]
       security: [{ adminSession: [] }]
       parameters:
         - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
       responses: { '200': { description: OK } }
-  /admin/admissions/{userId}/suspend:
+  /api/v1/admin/admissions/{userId}/suspend:
     post:
       tags: [admin]
       security: [{ adminSession: [] }]
       parameters:
         - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
       responses: { '200': { description: OK } }
-  /admin/withdrawals:
+  /api/v1/admin/withdrawals:
     get:
       tags: [admin]
       security: [{ adminSession: [] }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, required: [withdrawals], properties: { withdrawals: { type: array, items: { $ref: '#/components/schemas/Withdrawal' } } } } } } }
-  /admin/withdrawals/{withdrawalId}/decide:
+  /api/v1/admin/withdrawals/{withdrawalId}/decide:
     post:
       tags: [admin]
       security: [{ adminSession: [] }]
@@ -378,22 +378,155 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Withdrawal' } } } }
 
+  /admin/v1/auth/webauthn/challenge:
+    post: { tags: [admin], operationId: adminLoginChallenge, requestBody: { $ref: '#/components/requestBodies/AdminChallenge' }, responses: { '200': { $ref: '#/components/responses/AdminJSON' }, '401': { $ref: '#/components/responses/Unauthorized' } } }
+  /admin/v1/auth/webauthn/verify:
+    post: { tags: [admin], operationId: adminLoginVerify, parameters: [{ $ref: '#/components/parameters/CeremonyID' }], responses: { '200': { $ref: '#/components/responses/AdminJSON' }, '401': { $ref: '#/components/responses/Unauthorized' } } }
+  /admin/v1/auth/webauthn/register/challenge:
+    post: { tags: [admin], operationId: adminRegistrationChallenge, requestBody: { $ref: '#/components/requestBodies/AdminChallenge' }, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/auth/webauthn/register/verify:
+    post: { tags: [admin], operationId: adminRegistrationVerify, parameters: [{ $ref: '#/components/parameters/CeremonyID' }], responses: { '204': { description: Passkey enrolled } } }
+  /admin/v1/auth/logout:
+    post: { tags: [admin], security: [{ adminSession: [] }], responses: { '204': { description: Session revoked } } }
+  /admin/v1/auth/session:
+    get: { tags: [admin], security: [{ adminSession: [] }], responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/dashboard:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: dashboard.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/audit:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: audit.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.view_sensitive, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/invite:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.invite, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Invited } } }
+  /admin/v1/users/{id}/cancel-invite:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.cancel_invite, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Invite cancelled } } }
+  /admin/v1/users/{id}/suspend:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.suspend, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Suspended } } }
+  /admin/v1/users/{id}/unsuspend:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.unsuspend, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Unsuspended } } }
+  /admin/v1/waitlist:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: waitlist.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/waitlist/invite:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: waitlist.invite, x-step-up: true, requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/penguin:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: penguins.view, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/inventory:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: inventory.view, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/grants:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: grants.issue, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }, { $ref: '#/components/parameters/IdempotencyKey' }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Granted } } }
+  /admin/v1/catalog:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: marketplace.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/catalog/{code}:
+    put: { tags: [admin], security: [{ adminSession: [] }], x-permission: marketplace.manage, x-step-up: true, parameters: [{ name: code, in: path, required: true, schema: { type: string } }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Updated }, '409': { $ref: '#/components/responses/Conflict' } } }
+  /admin/v1/market/rotations:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: marketplace.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/market/rotations/{id}/publish:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: marketplace.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Scheduled } } }
+  /admin/v1/missions:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: tasks.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/missions/metrics:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: tasks.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/missions/{code}:
+    put: { tags: [admin], security: [{ adminSession: [] }], x-permission: tasks.manage, x-step-up: true, parameters: [{ name: code, in: path, required: true, schema: { type: string } }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Saved } } }
+  /admin/v1/fights:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: fights.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/fights/night-control:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: fights.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: fights.control, x-step-up: true, requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Updated } } }
+  /admin/v1/fights/emergency-stop:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: fights.emergency_stop, x-step-up: true, requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Paused } } }
+  /admin/v1/fights/{id}:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: fights.view, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/finance/dashboard:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: finance.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/finance/ledger:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: ledger.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/finance/deposits:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: deposits.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/finance/ledger/adjustments:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: ledger.adjust, x-step-up: true, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '201': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/finance/withdrawals:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: withdrawals.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/finance/withdrawals/{id}/approve:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: withdrawals.approve, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }, { $ref: '#/components/parameters/IdempotencyKey' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Approval recorded } } }
+  /admin/v1/finance/withdrawals/{id}/reject:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: withdrawals.approve, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }, { $ref: '#/components/parameters/IdempotencyKey' }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Rejected } } }
+  /admin/v1/risk/users:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: risk.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/risk/relationships:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: risk.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/risk/users/{id}/action:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: risk.act, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Applied } } }
+  /admin/v1/analytics:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: analytics.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/system:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: system.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/system/emergency:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: system.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/system/emergency/{key}:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: emergency.execute, x-step-up: true, parameters: [{ name: key, in: path, required: true, schema: { type: string } }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Updated } } }
+  /admin/v1/configs:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: config.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/configs/flags:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: config.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/configs/flags/{key}/toggle:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: config.publish, x-step-up: true, parameters: [{ name: key, in: path, required: true, schema: { type: string } }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Updated } } }
+  /admin/v1/configs/{version}/publish:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: config.publish, x-step-up: true, parameters: [{ name: version, in: path, required: true, schema: { type: string } }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Published } } }
+  /admin/v1/users/{id}/support-notes:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.view, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: users.view, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '201': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/admins:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, x-step-up: true, requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '201': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/admins/{id}/role:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Changed } } }
+  /admin/v1/admins/{id}/deactivate:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Disabled } } }
+  /admin/v1/admins/{id}/reactivate:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Reactivated } } }
+  /admin/v1/admins/{id}/revoke-sessions:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Revoked } } }
+
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }
-    adminSession: { type: apiKey, in: cookie, name: pengu_admin }
+    adminSession: { type: apiKey, in: cookie, name: pengu_admin_session }
   parameters:
+    CeremonyID: { name: X-Ceremony-ID, in: header, required: true, schema: { type: string, format: uuid } }
+    AdminResourceID: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
       required: true
       schema: { type: string, minLength: 8, maxLength: 128 }
   responses:
+    AdminJSON: { description: Admin response; concrete DTOs are mirrored in admin/src/lib/types.ts and types-ext.ts, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
     Unauthorized: { description: Unauthorized, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     Forbidden: { description: Forbidden, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     NotFound: { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     Conflict: { description: Conflict, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     RateLimited: { description: Rate limited, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  requestBodies:
+    AdminChallenge:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [handle]
+            properties:
+              handle: { type: string }
+              purpose: { type: string, enum: [LOGIN, STEP_UP] }
+              enrollmentToken: { type: string }
+    SensitiveAction:
+      required: true
+      content: { application/json: { schema: { $ref: '#/components/schemas/SensitiveAction' } } }
+    AdminObject:
+      required: true
+      content: { application/json: { schema: { type: object, additionalProperties: true } } }
   schemas:
     Error:
       type: object
@@ -401,6 +534,12 @@ components:
       properties:
         code: { type: string }
         message: { type: string }
+    SensitiveAction:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 2000 }
+        reference: { type: string, maxLength: 500 }
     AdmissionStatus: { type: string, enum: [WAITLISTED, INVITED, ACTIVE, SUSPENDED] }
     Currency: { type: string, enum: [CASH_COINS, VOUCHER_COINS] }
     Rarity: { type: string, enum: [COMMON, RARE, EPIC, LEGENDARY] }
@@ -587,7 +726,7 @@ components:
       properties:
         summary: { $ref: '#/components/schemas/FightSummary' }
         events: { type: array, items: { $ref: '#/components/schemas/FightEvent' } }
-        explanation: { type: array, items: { type: string }, description: why won/lost, counter interactions }
+        explanation: { type: array, items: { type: string }, description: "Why the fight was won or lost, including counter interactions" }
         recommendation: { type: string, nullable: true }
         configVersion: { type: string }
     DailyTaskState:

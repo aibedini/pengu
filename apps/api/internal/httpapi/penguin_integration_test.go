@@ -266,6 +266,13 @@ func TestLeaderboardStreakQueries(t *testing.T) {
 	cookieA := c.signup("streak-a")
 	c.signup("streak-b")
 
+	// Leaderboard queries only include ACTIVE players (capacity-gated
+	// admission), so promote the test users before asserting streak ranking.
+	if _, err := st.ExecForTest(t.Context(),
+		`UPDATE admissions SET status='ACTIVE' WHERE user_id IN (SELECT id FROM users WHERE username IN ('streak-a','streak-b'))`); err != nil {
+		t.Fatalf("activate leaderboard users: %v", err)
+	}
+
 	for i, result := range []string{"LOSS", "WIN", "WIN"} {
 		opponentResult := "WIN"
 		if result == "WIN" {

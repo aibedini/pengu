@@ -27,6 +27,13 @@ const TONE: Record<string, string> = {
   MATCHMAKING: "border-sky-500/40 bg-sky-500/10 text-sky-400",
   SIMULATING: "border-sky-500/40 bg-sky-500/10 text-sky-400",
   SETTLING: "border-violet-500/40 bg-violet-500/10 text-violet-400",
+  // config / system states
+  DRAFT: "border-amber-500/40 bg-amber-500/10 text-amber-400",
+  PUBLISHED: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
+  SUPERSEDED: "border-zinc-500/40 bg-zinc-500/10 text-zinc-400",
+  PAUSED: "border-red-500/40 bg-red-500/10 text-red-400",
+  RUNNING: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
+  OK: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
   // misc
   WIN: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
   LOSS: "border-red-500/40 bg-red-500/10 text-red-400",

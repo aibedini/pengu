@@ -4,11 +4,13 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	adminsvc "pengu/internal/admin"
 	"pengu/internal/config"
 	"pengu/internal/ledger"
 	"pengu/internal/store"
@@ -16,20 +18,30 @@ import (
 
 // Server holds the dependencies shared by all handlers.
 type Server struct {
-	cfg    config.Config
-	store  *store.Store
-	ledger *ledger.Service
+	cfg          config.Config
+	store        *store.Store
+	ledger       *ledger.Service
+	admin        *adminsvc.Service
+	adminInitErr error
 
-	authLimiter *RateLimiter // signup/login: 10 req/min/IP
+	authLimiter      *RateLimiter // player signup/login: 10 req/min/IP
+	adminAuthLimiter *RateLimiter // admin WebAuthn ceremonies: 6 req/min/IP
 }
 
 // NewServer builds a Server.
 func NewServer(cfg config.Config, st *store.Store) *Server {
+	adminService, adminErr := adminsvc.NewService(cfg, st.Pool())
+	if adminErr == nil {
+		adminErr = adminService.Bootstrap(context.Background())
+	}
 	return &Server{
-		cfg:         cfg,
-		store:       st,
-		ledger:      ledger.New(st.Pool()),
-		authLimiter: NewRateLimiter(10.0/60.0, 10), // 10 per minute per IP
+		cfg:              cfg,
+		store:            st,
+		ledger:           ledger.New(st.Pool()),
+		admin:            adminService,
+		adminInitErr:     adminErr,
+		authLimiter:      NewRateLimiter(10.0/60.0, 10), // 10 per minute per IP
+		adminAuthLimiter: NewRateLimiter(6.0/60.0, 6),   // 6 per minute per IP
 	}
 }
 
@@ -41,6 +53,7 @@ func (s *Server) Router() http.Handler {
 	r.Use(loggingMiddleware)
 
 	r.Get("/healthz", s.handleHealthz)
+	s.mountAdminRoutes(r)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {

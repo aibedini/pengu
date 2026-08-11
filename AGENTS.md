@@ -1,24 +1,26 @@
-## Codebase Knowledge Graph (codebase-memory-mcp) — REQUIRED
+## Codebase Knowledge Graph (codebase-memory-mcp) — REQUIRED FOR ALL AGENTS
 
-This project is indexed by codebase-memory-mcp. **Always query the graph before reading files** — it is ~120x cheaper in tokens than file-by-file exploration.
+This repository uses the current codebase-memory-mcp knowledge graph. These rules apply to Codex, Claude, Gemini, Kimi, Qwen, DeepSeek, OpenCode, Cline, Copilot, and every other coding agent working in this repository.
 
 Rules:
-- The MCP server `codebase-memory-mcp` is configured in `~/.kimi-code/mcp.json`. Project name: `C-Users-Mahna-Pengu`.
-- For any code question, start with `search_graph` / `trace_path` / `get_architecture` / `search_code` (MCP tools), NOT with Grep/Read sweeps.
-- Use `get_code_snippet` to read a single function instead of whole files; only Read files when the graph cannot answer (unparsed files, config, prose).
-- In sessions where the MCP tools are unavailable (e.g. subagents), fall back to CLI: `codebase-memory-mcp cli search_graph --project C-Users-Mahna-Pengu --name-pattern '...'`, `cli trace_path`, `cli get_architecture`, `cli search_code`.
-- `detect_changes` after edits shows blast radius of uncommitted changes.
-- The index auto-syncs via the background watcher; `.codebase-memory/graph.db.zst` is the committed team artifact that bootstraps fresh clones — keep it committed, never hand-edit.
-- ADRs: use `manage_adr` to record architectural decisions so they persist across sessions.
+- At session start or after compaction, use `list_projects` or `index_status` to select the graph for the current checkout. Do not hard-code a machine-specific project name or path.
+- For code discovery, architecture, call paths, impact analysis, and codebase questions, query the graph before broad file reads or grep sweeps.
+- Preferred order: `search_graph`, `trace_path`, `get_code_snippet`, `check_index_coverage`, `query_graph`, `search_code`, then `get_architecture` for broad summaries.
+- Use `get_code_snippet` for exact symbols. Use filesystem search/read only for non-code files, literal/error/config searches, graph coverage gaps, or when graph results are insufficient.
+- Before negative or exhaustive claims, run `check_index_coverage` for every relevant path/scope and inspect any skipped, stale, pending, or uncovered ranges directly.
+- If MCP tools are unavailable, run `codebase-memory-mcp cli list_projects`, then pass the selected project explicitly, for example `codebase-memory-mcp cli search_graph --project <project> --name-pattern ".*Handler.*"`.
+- After edits, run `detect_changes` for blast-radius analysis. Let auto-watch refresh the local index; refresh the persisted artifact before publishing changes that materially alter the graph.
+- `.codebase-memory/graph.db.zst` and `.codebase-memory/artifact.json` are shared bootstrap artifacts: keep them versioned and never hand-edit them.
+- Use `manage_adr` for architectural decisions that should survive sessions.
 
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
-When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else. Otherwise codebase-memory-mcp remains the primary code-discovery system.
 
 Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- For explicit `/graphify` requests, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts.
 - Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.

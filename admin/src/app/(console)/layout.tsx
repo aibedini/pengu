@@ -7,17 +7,17 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
-  const { session } = useSession();
+  const { session, loading } = useSession();
   const router = useRouter();
 
   useEffect(() => {
-    if (!session) router.replace("/login");
-  }, [session, router]);
+    if (!loading && !session) router.replace("/login");
+  }, [session, loading, router]);
 
-  if (!session) {
+  if (loading || !session) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
-        Redirecting to sign in…
+        {loading ? "Restoring session…" : "Redirecting to sign in…"}
       </div>
     );
   }

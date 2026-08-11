@@ -19,9 +19,18 @@ type Config struct {
 
 	DatabaseURL string
 
-	SessionSecret      string
-	SessionTTL         time.Duration
-	AdminSessionSecret string
+	SessionSecret             string
+	SessionTTL                time.Duration
+	AdminSessionSecret        string
+	AdminSessionTTL           time.Duration
+	AdminStepUpTTL            time.Duration
+	AdminRPID                 string
+	AdminRPOrigins            []string
+	AdminBootstrapHandle      string
+	AdminBootstrapDisplayName string
+	AdminBootstrapToken       string
+	AdminTwoManThreshold      int64
+	AdminWithdrawalThreshold  int64
 
 	MaxActivePlayers int
 	GameTimezone     string
@@ -62,12 +71,21 @@ func Load() (Config, error) {
 	loadDotEnv()
 
 	cfg := Config{
-		AppEnv:             getEnv("APP_ENV", "development"),
-		Port:               getEnvInt("PORT", 8080),
-		DatabaseURL:        getEnv("DATABASE_URL", "postgres://pengu:change-me-in-prod@localhost:5432/pengu?sslmode=disable"),
-		SessionSecret:      getEnv("SESSION_SECRET", "change-me-32-bytes-random-hex-string"),
-		SessionTTL:         time.Duration(getEnvInt("SESSION_TTL_HOURS", 168)) * time.Hour,
-		AdminSessionSecret: getEnv("ADMIN_SESSION_SECRET", "change-me-different-32-bytes-random-hex"),
+		AppEnv:                    getEnv("APP_ENV", "development"),
+		Port:                      getEnvInt("PORT", 8080),
+		DatabaseURL:               getEnv("DATABASE_URL", "postgres://pengu:change-me-in-prod@localhost:5432/pengu?sslmode=disable"),
+		SessionSecret:             getEnv("SESSION_SECRET", "change-me-32-bytes-random-hex-string"),
+		SessionTTL:                time.Duration(getEnvInt("SESSION_TTL_HOURS", 168)) * time.Hour,
+		AdminSessionSecret:        getEnv("ADMIN_SESSION_SECRET", "change-me-different-32-bytes-random-hex"),
+		AdminSessionTTL:           time.Duration(getEnvInt("ADMIN_SESSION_TTL_MINUTES", 30)) * time.Minute,
+		AdminStepUpTTL:            time.Duration(getEnvInt("ADMIN_STEP_UP_TTL_MINUTES", 5)) * time.Minute,
+		AdminRPID:                 getEnv("ADMIN_WEBAUTHN_RP_ID", "localhost"),
+		AdminRPOrigins:            splitCSV(getEnv("ADMIN_WEBAUTHN_ORIGINS", "http://localhost:3001,http://localhost:3000")),
+		AdminBootstrapHandle:      getEnv("ADMIN_BOOTSTRAP_HANDLE", ""),
+		AdminBootstrapDisplayName: getEnv("ADMIN_BOOTSTRAP_DISPLAY_NAME", "Bootstrap Administrator"),
+		AdminBootstrapToken:       getEnv("ADMIN_BOOTSTRAP_TOKEN", ""),
+		AdminTwoManThreshold:      int64(getEnvInt("ADMIN_TWO_MAN_THRESHOLD_COINS", 10000)),
+		AdminWithdrawalThreshold:  int64(getEnvInt("ADMIN_WITHDRAWAL_TWO_MAN_THRESHOLD_COINS", 50000)),
 
 		MaxActivePlayers: getEnvInt("MAX_ACTIVE_PLAYERS", 1000),
 		GameTimezone:     getEnv("GAME_TIMEZONE", "UTC"),
@@ -100,9 +118,21 @@ func Load() (Config, error) {
 		if cfg.DatabaseURL == "" {
 			return Config{}, fmt.Errorf("config: DATABASE_URL must be set in production")
 		}
+		if strings.HasPrefix(cfg.AdminSessionSecret, "change-me") {
+			return Config{}, fmt.Errorf("config: ADMIN_SESSION_SECRET must be set in production")
+		}
 	}
 	if cfg.MaxActivePlayers < 1 {
 		return Config{}, fmt.Errorf("config: MAX_ACTIVE_PLAYERS must be >= 1")
+	}
+	if cfg.AdminSessionTTL <= 0 || cfg.AdminStepUpTTL <= 0 || cfg.AdminStepUpTTL > cfg.AdminSessionTTL {
+		return Config{}, fmt.Errorf("config: admin session/step-up TTL values are invalid")
+	}
+	if cfg.AdminTwoManThreshold < 1 || cfg.AdminWithdrawalThreshold < 1 {
+		return Config{}, fmt.Errorf("config: admin approval thresholds must be positive")
+	}
+	if cfg.AdminRPID == "" || len(cfg.AdminRPOrigins) == 0 {
+		return Config{}, fmt.Errorf("config: ADMIN_WEBAUTHN_RP_ID and ADMIN_WEBAUTHN_ORIGINS are required")
 	}
 	if _, err := time.LoadLocation(cfg.GameTimezone); err != nil {
 		return Config{}, fmt.Errorf("config: invalid GAME_TIMEZONE %q: %w", cfg.GameTimezone, err)
@@ -113,6 +143,17 @@ func Load() (Config, error) {
 		}
 	}
 	return cfg, nil
+}
+
+func splitCSV(value string) []string {
+	parts := strings.Split(value, ",")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if v := strings.TrimSpace(part); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // validHHMM reports whether s is a 24h "HH:MM" time of day.

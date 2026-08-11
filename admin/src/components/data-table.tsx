@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 /** Thin TanStack Table wrapper for operational tables. */
 export function DataTable<T>({
@@ -21,11 +22,14 @@ export function DataTable<T>({
   data,
   emptyMessage = "No records.",
   onRowClick,
+  rowClassName,
 }: {
   columns: ColumnDef<T, unknown>[];
   data: T[];
   emptyMessage?: string;
   onRowClick?: (row: T) => void;
+  /** Optional per-row class hint (e.g. amber highlight for flagged rows). */
+  rowClassName?: (row: T) => string | undefined;
 }) {
   const table = useReactTable({ columns, data, getCoreRowModel: getCoreRowModel() });
 
@@ -48,7 +52,7 @@ export function DataTable<T>({
             table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
-                className={onRowClick ? "cursor-pointer" : undefined}
+                className={cn(onRowClick && "cursor-pointer", rowClassName?.(row.original))}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
               >
                 {row.getVisibleCells().map((cell) => (
