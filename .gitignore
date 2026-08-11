@@ -21,3 +21,11 @@ backups/
 *.gpg
 /tmp/
 /.tmp/
+
+# graphify knowledge graph (auto-rebuilt by git hooks / graphify update)
+graphify-out/
+raw/
+
+# local AI assistant settings
+.claude/
+.codex/

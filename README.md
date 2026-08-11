@@ -34,3 +34,17 @@ make dev-worker     # night worker (23:55 lock, 00:00 matchmake/simulate/settle)
 - No real USDT until BSC testnet passes end-to-end.
 
 See `.env.example` for all configuration.
+
+## Knowledge graph (graphify)
+
+The repo is indexed into a queryable knowledge graph with [graphify](https://graphify.net/)
+(`pip install graphifyy` / `uv tool install graphifyy`). The graph is rebuilt automatically by
+git hooks (`post-commit` / `post-checkout`) after every commit.
+
+- Output lives in `graphify-out/` (gitignored): `graph.html` (interactive), `GRAPH_REPORT.md`
+  (highlights), `graph.json` (queryable).
+- Ask the AI assistant (Claude Code, Codex, Cursor, Gemini CLI, …): `graphify query "<question>"`,
+  `graphify explain "<concept>"`, `graphify path "<A>" "<B>"`.
+- Rebuild after code changes: `graphify update .` (AST-only, no API cost).
+- Full re-index (includes docs/PDFs/images via your assistant's model): `/graphify .` inside the
+  AI assistant, or `graphify .` in a terminal once an LLM API key is configured.
