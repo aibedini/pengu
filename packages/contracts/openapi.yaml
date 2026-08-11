@@ -14,6 +14,7 @@ tags:
   - name: game
   - name: economy
   - name: battle
+  - name: ops
   - name: admin
 paths:
   /api/v1/auth/signup:
@@ -377,6 +378,76 @@ paths:
                 reason: { type: string }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Withdrawal' } } } }
+
+  /healthz:
+    get:
+      tags: [ops]
+      summary: Liveness probe — no authentication
+      responses:
+        '200': { description: OK }
+
+  /api/v1/leaderboard/:
+    get:
+      tags: [game]
+      summary: Leaderboard by period (global, weekly, or current win-streak)
+      parameters:
+        - { name: period, in: query, required: false, schema: { type: string, enum: [global, weekly, streak] } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 1000 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [rank, userId, username, rating, wins, losses, draws, streak]
+                      properties:
+                        rank: { type: integer }
+                        userId: { type: string, format: uuid }
+                        username: { type: string }
+                        rating: { type: integer }
+                        wins: { type: integer }
+                        losses: { type: integer }
+                        draws: { type: integer }
+                        streak: { type: integer }
+  /api/v1/leaderboard/me:
+    get:
+      tags: [game]
+      security: [{ session: [] }]
+      summary: Current user's leaderboard entry (any period)
+      parameters:
+        - { name: period, in: query, required: false, schema: { type: string, enum: [global, weekly, streak] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, username, wins, losses, draws, streak]
+                properties:
+                  rank: { type: integer }
+                  userId: { type: string, format: uuid }
+                  username: { type: string }
+                  rating: { type: integer }
+                  wins: { type: integer }
+                  losses: { type: integer }
+                  draws: { type: integer }
+                  streak: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/dev/run-fight:
+    post:
+      tags: [ops]
+      summary: Development-only — seeds fake players and runs the night fight cycle. Returns 404 in production.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /admin/v1/auth/webauthn/challenge:
     post: { tags: [admin], operationId: adminLoginChallenge, requestBody: { $ref: '#/components/requestBodies/AdminChallenge' }, responses: { '200': { $ref: '#/components/responses/AdminJSON' }, '401': { $ref: '#/components/responses/Unauthorized' } } }

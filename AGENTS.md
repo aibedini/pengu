@@ -1,3 +1,7 @@
+## Project constitution — REQUIRED BEFORE CODE CHANGES
+
+Before creating or modifying any React, TypeScript, Go, database, API, admin, economy, or fight-engine code, read `docs/PROJECT_RULES.md` completely. Its rules are mandatory. If a request conflicts with them, stop and report the conflict instead of bypassing a rule.
+
 ## Codebase Knowledge Graph (codebase-memory-mcp) — REQUIRED FOR ALL AGENTS
 
 This repository uses the current codebase-memory-mcp knowledge graph. These rules apply to Codex, Claude, Gemini, Kimi, Qwen, DeepSeek, OpenCode, Cline, Copilot, and every other coding agent working in this repository.
