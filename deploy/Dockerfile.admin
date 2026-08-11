@@ -1,0 +1,24 @@
+# Admin console image (standalone Next.js build; pnpm-managed app under admin/).
+# Admin is its own pnpm workspace — it is NOT part of the root npm workspaces.
+FROM node:22-alpine AS deps
+WORKDIR /src/admin
+COPY admin/package.json admin/pnpm-lock.yaml ./
+RUN corepack enable && pnpm install --frozen-lockfile
+
+FROM node:22-alpine AS build
+WORKDIR /src/admin
+RUN corepack enable
+COPY --from=deps /src/admin/node_modules ./node_modules
+COPY admin .
+RUN pnpm build
+
+FROM node:22-alpine
+RUN adduser -D -u 10001 app
+USER app
+WORKDIR /app
+ENV NODE_ENV=production PORT=3001 HOSTNAME=0.0.0.0
+COPY --from=build --chown=app /src/admin/.next/standalone ./
+COPY --from=build --chown=app /src/admin/.next/static ./admin/.next/static
+COPY --from=build --chown=app /src/admin/public ./admin/public
+EXPOSE 3001
+CMD ["node", "admin/server.js"]

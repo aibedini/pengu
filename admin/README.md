@@ -79,6 +79,25 @@ Every mutating request body includes `{ reason, reference? }` and the backend mu
 re-check authorization, enforce capacity caps, and write the audit event
 transactionally — the frontend gates are UX only.
 
+## Deployment
+
+The console ships as its own container in the existing stack:
+
+- `deploy/Dockerfile.admin` — standalone Next.js build (pnpm), runs on port **3001**.
+- `deploy/docker-compose.yml` — `admin` service (depends on `api`).
+- `deploy/Caddyfile` — `admin.{$ADMIN_DOMAIN:localhost}` site; `/admin/v1/*` is routed
+  straight to the API (never cached), everything else to the admin app.
+
+Production checklist:
+
+1. Point DNS `admin.your-domain` at the host; set `ADMIN_DOMAIN=your-domain` for Caddy
+   (automatic HTTPS via Let's Encrypt).
+2. Set WebAuthn RPs in `.env`: `ADMIN_WEBAUTHN_RP_ID=admin.your-domain` and
+   `ADMIN_WEBAUTHN_ORIGINS=https://admin.your-domain`.
+3. Set a strong `ADMIN_SESSION_SECRET` and leave `ADMIN_BOOTSTRAP_*` empty once the
+   first admin is enrolled.
+4. `docker compose -f deploy/docker-compose.yml up -d --build` (migrate runs first).
+
 ## Security notes (frontend side)
 
 - No player session is ever accepted; admin auth uses a separate WebAuthn-only surface and cookie.

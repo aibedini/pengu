@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   // Dev: proxy admin API calls through the Next dev server so the browser stays
   // same-origin (no CORS, the HttpOnly `pengu_admin_session` cookie works).
-  // In production Caddy routes /admin/* to the api service directly, so this
+  // In production Caddy routes /admin/v1/* to the api service directly, so this
   // rewrite never fires there. Mirror of apps/web's /api rewrite.
   async rewrites() {
     return [

@@ -1,0 +1,29 @@
+# Never ship local secrets or generated state into a build context.
+.env
+.env.*
+!.env.example
+
+# VCS / tooling
+.git
+.codebase-memory
+.github
+graphify-out
+
+# Dependencies & build output (rebuilt inside the image)
+node_modules
+**/node_modules
+.next
+**/.next
+out
+dist
+build
+*.tsbuildinfo
+
+# Logs / backups / OS noise
+*.log
+backups
+*.dump
+*.sql.gz
+.DS_Store
+Thumbs.db
+__pycache__

@@ -11,6 +11,7 @@ services:
       - caddy_config:/config
     depends_on:
       - web
+      - admin
       - api
 
   web:
@@ -20,6 +21,18 @@ services:
     restart: unless-stopped
     environment:
       - NODE_ENV=production
+    depends_on:
+      - api
+
+  admin:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.admin
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - API_INTERNAL_URL=http://api:8080
     depends_on:
       - api
 

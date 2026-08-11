@@ -29,3 +29,35 @@
 		reverse_proxy web:3000
 	}
 }
+
+# Admin operations console — separate origin so admin sessions (cookie
+# Path=/admin/v1, SameSite=Strict) are fully isolated from player traffic.
+# Production: set ADMIN_DOMAIN (e.g. admin.penguinworld.example) and point
+# ADMIN_WEBAUTHN_RP_ID / ADMIN_WEBAUTHN_ORIGINS at this origin in .env.
+admin.{$ADMIN_DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Admin API: same-origin path routed straight to the API, never cached.
+	handle /admin/v1/* {
+		header Cache-Control "no-store"
+		reverse_proxy api:8080
+	}
+
+	# Fingerprinted Next.js assets: long cache.
+	@admin_static path /_next/static/*
+	handle @admin_static {
+		header Cache-Control "public, max-age=31536000, immutable"
+		reverse_proxy admin:3001
+	}
+
+	handle {
+		reverse_proxy admin:3001
+	}
+}
