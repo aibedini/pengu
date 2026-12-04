@@ -194,7 +194,7 @@ func (s *Server) seedPlayer(ctx context.Context, fp struct {
 		var admission store.Admission
 		user, admission, err = s.store.CreateUserWithAdmission(ctx, fp.Username,
 			passwordHash,
-			s.cfg.MaxActivePlayers, 48*time.Hour, "")
+			s.cfg.PlayerCap(), 48*time.Hour, "")
 		if err != nil {
 			return seedResult{}, fmt.Errorf("create user %s: %w", fp.Username, err)
 		}

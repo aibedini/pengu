@@ -83,7 +83,7 @@ export default function LandingPage() {
 
       {/* Capacity / admission */}
       <section className="flex flex-col gap-4">
-        {capacity && (
+        {capacity && capacity.maxActivePlayers > 0 && (
           <Card className="flex flex-col gap-3 p-4">
             <div className="flex items-baseline justify-between">
               <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">

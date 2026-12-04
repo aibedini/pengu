@@ -85,7 +85,7 @@ func (s *Server) handleSignup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, admission, err := s.store.CreateUserWithAdmission(r.Context(), req.Username, hash, s.cfg.MaxActivePlayers, inviteTTL, req.ReferralCode)
+	user, admission, err := s.store.CreateUserWithAdmission(r.Context(), req.Username, hash, s.cfg.PlayerCap(), inviteTTL, req.ReferralCode)
 	if errors.Is(err, store.ErrUsernameTaken) {
 		writeError(w, http.StatusConflict, CodeUsernameTaken, "username already taken")
 		return
@@ -190,7 +190,7 @@ func (s *Server) handleAdmissionStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"maxActivePlayers": s.cfg.MaxActivePlayers,
 		"activeCount":      cap.ActiveCount,
-		"capacityFull":     cap.ActiveCount >= s.cfg.MaxActivePlayers,
+		"capacityFull":     cap.ActiveCount >= s.cfg.PlayerCap(),
 	})
 }
 
