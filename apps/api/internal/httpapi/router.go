@@ -5,6 +5,7 @@ package httpapi
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"time"
 
@@ -26,6 +27,12 @@ type Server struct {
 
 	authLimiter      *RateLimiter // player signup/login: 10 req/min/IP
 	adminAuthLimiter *RateLimiter // admin WebAuthn ceremonies: 6 req/min/IP
+
+	// trustedProxies are peers whose X-Forwarded-For is believed
+	// (TRUSTED_PROXY_CIDRS). Empty means RemoteAddr is the client IP.
+	trustedProxies []*net.IPNet
+
+	leaderboardCache *ttlCache[[]store.LeaderboardRow]
 }
 
 // NewServer builds a Server.
@@ -42,6 +49,8 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		adminInitErr:     adminErr,
 		authLimiter:      NewRateLimiter(10.0/60.0, 10), // 10 per minute per IP
 		adminAuthLimiter: NewRateLimiter(6.0/60.0, 6),   // 6 per minute per IP
+		trustedProxies:   ParseTrustedProxies(cfg.TrustedProxyCIDRs),
+		leaderboardCache: newTTLCache[[]store.LeaderboardRow](leaderboardCacheTTL),
 	}
 }
 
@@ -50,6 +59,7 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 func (s *Server) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Use(recoveryMiddleware)
+	r.Use(s.realIPMiddleware)
 	r.Use(loggingMiddleware)
 
 	r.Get("/healthz", s.handleHealthz)

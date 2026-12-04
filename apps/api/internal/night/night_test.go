@@ -314,3 +314,62 @@ func TestNightCycleMismatchAndOddPool(t *testing.T) {
 		t.Fatalf("snapshots: %d, want 3", snaps)
 	}
 }
+
+// A retried night run (e.g. after a crash during the refund loop) must not
+// pair a player whose stake was already refunded: that would pay out from
+// escrow a stake that is no longer there.
+func TestNightRetryDoesNotRepairRefundedPlayers(t *testing.T) {
+	st := testStore(t)
+	lg := ledger.New(st.Pool())
+	svc := night.New(testConfig(), st, lg)
+	ctx := context.Background()
+	nightDate := time.Date(2026, 8, 12, 0, 0, 0, 0, time.UTC)
+	nightStr := "2026-08-12"
+
+	a := provisionUser(t, st, lg, "retry-a", 1000)
+	b := provisionUser(t, st, lg, "retry-b", 1000)
+	if _, _, err := svc.LockPhase(ctx, nightDate); err != nil {
+		t.Fatalf("LockPhase: %v", err)
+	}
+
+	// Simulate a crashed earlier attempt that refunded a and b, then make
+	// them pairable again (as they would be once a crash interrupted the
+	// refund loop).
+	if err := st.StartNightRun(ctx, nightStr); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []string{a, b} {
+		tx, err := st.BeginTx(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		acct, err := lg.EnsureUserAccount(ctx, tx, u, ledger.CurrencyCash)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stake := testConfig().FightStakeCoins
+		if _, err := lg.Post(ctx, tx, "refund:"+nightStr+":"+u, "fight_stake_refund",
+			map[string]any{"user_id": u, "night": nightStr, "amount": stake},
+			[]ledger.Entry{{AccountID: acct, Amount: stake}, {AccountID: ledger.SystemEscrowCashID, Amount: -stake}},
+		); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := svc.RunNight(ctx, nightDate); err != nil {
+		t.Fatalf("RunNight: %v", err)
+	}
+	var fights int
+	if err := st.Pool().QueryRow(ctx, `SELECT count(*) FROM fights WHERE night = $1`, nightStr).Scan(&fights); err != nil {
+		t.Fatal(err)
+	}
+	if fights != 0 {
+		t.Fatalf("refunded players were re-paired: %d fights, want 0", fights)
+	}
+	if esc, _ := lg.EscrowBalance(ctx); esc != 0 {
+		t.Fatalf("escrow balance %d, want 0", esc)
+	}
+}
