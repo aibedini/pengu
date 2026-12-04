@@ -3,11 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Copy, Store, Swords, Users } from "lucide-react";
+import { ArrowRight, Check, Copy, Flame, Map as MapIcon, Store, Swords, Trophy, Users, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 
-import { ApiError, devRunFight, getHome, getMe } from "@/lib/api";
-import type { HomeResponse, MeResponse, Readiness } from "@/lib/types";
+import { ApiError, devRunFight, getHome, getMe, getProgress } from "@/lib/api";
+import type { HomeResponse, MeResponse, ProgressResponse, Readiness } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -61,6 +61,7 @@ export default function HomePage() {
   const router = useRouter();
   const [home, setHome] = React.useState<HomeResponse | null>(null);
   const [me, setMe] = React.useState<MeResponse | null>(null);
+  const [progress, setProgress] = React.useState<ProgressResponse | null>(null);
   const [error, setError] = React.useState<ApiError | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [copied, setCopied] = React.useState(false);
@@ -75,6 +76,8 @@ export default function HomePage() {
       const [homeRes, meRes] = await Promise.all([getHome(), getMe()]);
       setHome(homeRes);
       setMe(meRes);
+      // Progress is a bonus panel: a failure here must not block the page.
+      getProgress().then(setProgress, () => setProgress(null));
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -161,6 +164,32 @@ export default function HomePage() {
     <main className="flex flex-1 flex-col gap-6 px-4 py-6">
       <WalletBalance balances={home.balances} />
 
+      {/* Rank + streak */}
+      {progress && (
+        <Link href="/profile">
+          <Card className="flex items-center gap-3 p-4 transition-colors duration-200 ease-out-expo hover:border-border-strong">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-ice/30 bg-ice/10 font-display text-sm font-bold tabular-nums text-ice">
+              {progress.level}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-sm font-semibold tracking-tight">{progress.rank.title}</p>
+              <p className="text-xs text-text-muted">
+                {progress.streak.claimedToday
+                  ? `Streak ${progress.streak.current} days`
+                  : `Claim day ${progress.streak.nextDay}: +${progress.streak.nextFish} fish`}
+              </p>
+            </div>
+            {!progress.streak.claimedToday ? (
+              <Badge variant="gold">
+                <Flame className="size-3" /> Claim
+              </Badge>
+            ) : (
+              <ArrowRight className="size-4 text-text-muted" />
+            )}
+          </Card>
+        </Link>
+      )}
+
       <div className="animate-fade-up">
         <PenguinRenderer layers={home.layers} />
       </div>
@@ -198,6 +227,26 @@ export default function HomePage() {
           Prepare penguin <ArrowRight />
         </Link>
       </Button>
+
+      {/* The city */}
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { href: "/hideout", label: "Hideout", hint: "Build and collect", icon: Warehouse },
+          { href: "/city", label: "The city", hint: "Tonight's turf war", icon: MapIcon },
+          { href: "/leaderboard", label: "Rankings", hint: "Top fighters", icon: Trophy },
+          { href: "/profile", label: "Profile", hint: "Rank and medals", icon: Users },
+        ].map(({ href, label, hint, icon: Icon }) => (
+          <Link key={href} href={href}>
+            <Card className="flex h-full items-center gap-3 p-3 transition-colors duration-200 ease-out-expo hover:border-border-strong">
+              <Icon className="size-4 shrink-0 text-text-muted" strokeWidth={1.5} />
+              <div className="min-w-0">
+                <p className="font-display text-sm font-semibold tracking-tight">{label}</p>
+                <p className="truncate text-[11px] text-text-muted">{hint}</p>
+              </div>
+            </Card>
+          </Link>
+        ))}
+      </div>
 
       {/* Market refresh */}
       <Link href="/market">

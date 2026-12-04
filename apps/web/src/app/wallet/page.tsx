@@ -143,6 +143,7 @@ export default function WalletPage() {
         <h1 className="font-display text-2xl font-bold tracking-tighter">WALLET</h1>
         <p className="mt-0.5 text-xs text-text-muted">
           {wallet.coinsPerUsdt} Coins = 1 USDT
+          {wallet.coinValueToman ? ` · 1 Coin = ${wallet.coinValueToman.toLocaleString("en-US")} toman` : ""}
         </p>
       </header>
 

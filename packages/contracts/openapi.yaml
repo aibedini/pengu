@@ -214,7 +214,7 @@ paths:
   /api/v1/hideout/catalog:
     get:
       tags: [hideout]
-      summary: Building catalog with cost and build time for the first 10 levels. Public and cacheable.
+      summary: Building catalog with cost and build time for every level. Public and cacheable.
       security: []
       responses:
         '200':

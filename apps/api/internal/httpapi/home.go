@@ -36,6 +36,13 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	user := UserFromContext(r.Context())
 	ctx := r.Context()
 
+	// Every player gets a hideout (and so a district team) on their first
+	// home visit, so they're enlisted in the next turf war.
+	if err := s.hideout.Ensure(ctx, user.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
+	}
+
 	penguin, err := s.buildPenguinResponse(r, user.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")

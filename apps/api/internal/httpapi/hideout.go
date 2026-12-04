@@ -142,8 +142,8 @@ type catalogBuildingDTO struct {
 	Levels      []catalogLevelDTO `json:"levels"`
 }
 
-// hideoutCatalogLevels is how many levels the catalog endpoint lists.
-const hideoutCatalogLevels = 10
+// hideoutCatalogLevels is how many levels the catalog endpoint lists: all of them.
+const hideoutCatalogLevels = hideout.MaxLevel
 
 // handleHideoutCatalog implements GET /api/v1/hideout/catalog. Costs that need
 // the district racket good are reported under the key "racket".

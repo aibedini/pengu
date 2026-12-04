@@ -103,3 +103,17 @@ func (s *Service) AddGoods(ctx context.Context, tx pgx.Tx, userID string, goods 
 	}
 	return s.persistStock(ctx, tx, c)
 }
+
+// Ensure sets up the player's hideout (and so their district, their
+// turf-war team) if they don't have one yet. Cheap when it exists.
+func (s *Service) Ensure(ctx context.Context, userID string) error {
+	var exists bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hideouts WHERE user_id = $1)`, userID).Scan(&exists); err != nil {
+		return fmt.Errorf("hideout: ensure: %w", err)
+	}
+	if exists {
+		return nil
+	}
+	_, err := s.Get(ctx, userID)
+	return err
+}

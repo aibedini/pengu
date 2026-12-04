@@ -68,6 +68,20 @@ sender), achievements and streak claims. `internal/progress` adds mafia ranks fr
 (level = 1 + floor(sqrt(xp / 40))), a daily streak, and achievements. Progression rewards are
 XP and hideout goods only, never coins, because coins are money and only move through the ledger.
 
+### Playing the test build
+
+Run Postgres, the API and the web app (see Development above), then open `/dev-login` and pick
+any username. On `/activate`, paste any `0x` + 64 hex characters as the deposit (fake-money mode)
+to get 1000 coins. Then:
+
+- **Hideout** (`/hideout`): build a fish market and a racket; goods tick up live.
+- **City** (`/city`): see the four districts, last night's turf war, and move your family.
+- **Inbox** (`/messages`): message another player by name, talk in your district's room, and
+  read alerts.
+- **Profile** (`/profile`): rank, level, daily streak and achievements.
+- **Home → "DEV: Run Fake Fight"**: runs a whole night at once with eight fighters (seven bots plus
+  you), including the turf war. The results show up in Battle, City and Alerts.
+
 ## Knowledge graph (graphify)
 
 The repo is indexed into a queryable knowledge graph with [graphify](https://graphify.net/)
