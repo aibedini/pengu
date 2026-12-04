@@ -1,6 +1,18 @@
 # Public entrypoint. Place the VPS behind Cloudflare (proxied) and point DNS here.
 # Cloudflare handles edge TLS/caching; Caddy terminates origin TLS (or use Cloudflare tunnel / flexible origin in dev).
 
+# Real client IPs: only Cloudflare edges (https://www.cloudflare.com/ips/) may
+# set CF-Connecting-IP / X-Forwarded-For. Every other peer is the client
+# itself. {client_ip} below is resolved from this, and the API trusts only
+# Caddy (TRUSTED_PROXY_CIDRS), so per-IP rate limits see the real player
+# instead of one shared proxy address. Refresh the list if Cloudflare changes it.
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
 {$DOMAIN:localhost} {
 	encode zstd gzip
 
@@ -15,7 +27,9 @@
 	# API: never cache (balances, wallet, deposit verification are authenticated)
 	handle_path /api/* {
 		header Cache-Control "no-store"
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# Static game assets: long cache (fingerprinted or versioned files only)
@@ -47,7 +61,9 @@ admin.{$ADMIN_DOMAIN:localhost} {
 	# Admin API: same-origin path routed straight to the API, never cached.
 	handle /admin/v1/* {
 		header Cache-Control "no-store"
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# Fingerprinted Next.js assets: long cache.

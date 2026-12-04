@@ -1,15 +1,15 @@
 package httpapi
 
 import (
-	"net"
 	"net/http"
 	"sync"
 	"time"
 )
 
 // RateLimiter is an in-memory per-key token bucket. It is process-local,
-// which is fine for the single-process MVP; swap for a shared store if the
-// API ever runs more than one replica.
+// which is fine for a single API replica; with several replicas each one
+// enforces its own budget (effective limit = replicas x rate). Swap for a
+// shared store (e.g. Redis/Valkey) before scaling out horizontally.
 type RateLimiter struct {
 	mu      sync.Mutex
 	buckets map[string]*bucket
@@ -84,17 +84,6 @@ func (rl *RateLimiter) cleanupLoop(interval, maxIdle time.Duration, stop <-chan 
 			rl.cleanup(maxIdle)
 		}
 	}
-}
-
-// clientIP extracts the client IP from the request. The MVP does not run
-// behind a trusted proxy, so RemoteAddr is authoritative; X-Forwarded-For
-// is intentionally ignored to prevent trivial rate-limit bypass.
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }
 
 // Middleware returns HTTP middleware that rejects requests over the limit

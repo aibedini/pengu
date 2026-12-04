@@ -33,9 +33,13 @@ type Config struct {
 	AdminWithdrawalThreshold  int64
 
 	MaxActivePlayers int
-	GameTimezone     string
-	LoadoutLockTime  string
-	FightTime        string
+
+	// TrustedProxyCIDRs lists reverse proxies (e.g. Caddy on the compose
+	// network) whose X-Forwarded-For header is trusted for client IPs.
+	TrustedProxyCIDRs []string
+	GameTimezone      string
+	LoadoutLockTime   string
+	FightTime         string
 
 	// FakeMoneyMode accepts any well-formed tx hash as a verified deposit.
 	// When false, chain verification is required (not yet implemented).
@@ -87,11 +91,12 @@ func Load() (Config, error) {
 		AdminTwoManThreshold:      int64(getEnvInt("ADMIN_TWO_MAN_THRESHOLD_COINS", 10000)),
 		AdminWithdrawalThreshold:  int64(getEnvInt("ADMIN_WITHDRAWAL_TWO_MAN_THRESHOLD_COINS", 50000)),
 
-		MaxActivePlayers: getEnvInt("MAX_ACTIVE_PLAYERS", 1000),
-		GameTimezone:     getEnv("GAME_TIMEZONE", "UTC"),
-		LoadoutLockTime:  getEnv("LOADOUT_LOCK_TIME", "23:55"),
-		FightTime:        getEnv("FIGHT_TIME", "00:00"),
-		FakeMoneyMode:    getEnvBool("FAKE_MONEY_MODE", true),
+		MaxActivePlayers:  getEnvInt("MAX_ACTIVE_PLAYERS", 1000),
+		TrustedProxyCIDRs: splitCSV(getEnv("TRUSTED_PROXY_CIDRS", "")),
+		GameTimezone:      getEnv("GAME_TIMEZONE", "UTC"),
+		LoadoutLockTime:   getEnv("LOADOUT_LOCK_TIME", "23:55"),
+		FightTime:         getEnv("FIGHT_TIME", "00:00"),
+		FakeMoneyMode:     getEnvBool("FAKE_MONEY_MODE", true),
 
 		ActivationDepositUSDT:  getEnvInt("ACTIVATION_DEPOSIT_USDT", 10),
 		ActivationCashCoins:    int64(getEnvInt("ACTIVATION_CASH_COINS", 1000)),

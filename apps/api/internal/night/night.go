@@ -159,6 +159,14 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 	if err != nil {
 		return err
 	}
+	// On a retried run, players already refunded must not be re-paired.
+	refundedAlready, err := s.store.RefundedPlayersTonight(ctx, nightStr)
+	if err != nil {
+		return err
+	}
+	for id := range refundedAlready {
+		fought[id] = true
+	}
 
 	// Snapshot every locked player not already fought tonight.
 	prepDay := prepDayFor(nightStr)

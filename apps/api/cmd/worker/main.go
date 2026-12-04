@@ -105,8 +105,15 @@ func tick(ctx context.Context, svc *night.Service, st *store.Store, now time.Tim
 		}
 	}
 
-	// Fight window [fightTime, fightTime+1min): run tonight's night.
-	if !local.Before(fightAt) && local.Before(fightAt.Add(time.Minute)) {
+	// Fight window [fightTime, lockTime): run tonight's night. RunNight is
+	// exactly-once, so the window stays open until the next lock to catch
+	// up after a worker restart, deploy or failed attempt instead of
+	// silently skipping the night (and leaving stakes in escrow).
+	fightEnd := lockAt
+	if !fightEnd.After(fightAt) {
+		fightEnd = fightAt.Add(time.Minute)
+	}
+	if !local.Before(fightAt) && local.Before(fightEnd) {
 		night := midnight
 		if run, err := st.GetNightRun(ctx, night.Format("2006-01-02")); err != nil || run.CompletedAt == nil {
 			log.Printf("worker: running night %s", night.Format("2006-01-02"))
