@@ -207,6 +207,13 @@ func (s *Service) completeDue(ctx context.Context, tx pgx.Tx, c *hideoutRow, unt
 		EventBuildComplete, q.ID, now); err != nil {
 		return false, fmt.Errorf("hideout: close event: %w", err)
 	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO notifications (user_id, kind, payload)
+		 SELECT user_id, 'build_complete', jsonb_build_object('building', $2::text, 'level', $3::int)
+		   FROM hideouts WHERE id = $1`,
+		c.id, q.Building, q.TargetLevel); err != nil {
+		return false, fmt.Errorf("hideout: notify build: %w", err)
+	}
 	return true, s.loadBuildings(ctx, tx, c)
 }
 

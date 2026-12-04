@@ -1,0 +1,387 @@
+// Package progress is the gamification layer: mafia ranks from level,
+// daily streaks, and achievements. Rewards are XP and hideout goods only;
+// coins are real money and only move through the ledger.
+package progress
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"pengu/internal/hideout"
+	"pengu/internal/social"
+)
+
+// LevelForXP mirrors the SQL in store.AddXP: 1 + floor(sqrt(xp / 40)).
+func LevelForXP(xp int64) int {
+	if xp <= 0 {
+		return 1
+	}
+	return 1 + int(math.Floor(math.Sqrt(float64(xp)/40.0)))
+}
+
+// XPForLevel is the total XP needed to reach level.
+func XPForLevel(level int) int64 {
+	if level <= 1 {
+		return 0
+	}
+	return int64(40 * (level - 1) * (level - 1))
+}
+
+// Rank is a mafia title earned by level.
+type Rank struct {
+	Key      string `json:"key"`
+	Title    string `json:"title"`
+	MinLevel int    `json:"minLevel"`
+}
+
+// Ranks from street to the top, in level order.
+var Ranks = []Rank{
+	{"associate", "Associate", 1},
+	{"soldier", "Soldier", 3},
+	{"capo", "Capo", 6},
+	{"consigliere", "Consigliere", 10},
+	{"underboss", "Underboss", 15},
+	{"boss", "Boss", 20},
+	{"godfather", "Godfather", 30},
+}
+
+// RankFor returns the rank for a level and the next one (nil at the top).
+func RankFor(level int) (Rank, *Rank) {
+	idx := 0
+	for i, r := range Ranks {
+		if level >= r.MinLevel {
+			idx = i
+		}
+	}
+	if idx+1 < len(Ranks) {
+		next := Ranks[idx+1]
+		return Ranks[idx], &next
+	}
+	return Ranks[idx], nil
+}
+
+// StreakReward is what claiming day n of a streak pays.
+func StreakReward(day int) (fish int64, xp int) {
+	if day < 1 {
+		day = 1
+	}
+	step := day
+	if step > 7 {
+		step = 7
+	}
+	fish = 100 + 50*int64(step-1)
+	xp = 10
+	if day%7 == 0 {
+		fish += 300
+		xp += 40
+	}
+	return fish, xp
+}
+
+// Achievement is a catalog entry.
+type Achievement struct {
+	Key         string `json:"key"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	RewardXP    int    `json:"rewardXp"`
+	RewardFish  int64  `json:"rewardFish"`
+}
+
+// Catalog of achievements, checked by Evaluate.
+var Catalog = []Achievement{
+	{"first_words", "First Words", "Send your first message.", 10, 50},
+	{"first_brick", "Laying Bricks", "Start your first construction.", 10, 100},
+	{"headquarters_5", "Solid Front", "Raise your headquarters to level 5.", 60, 500},
+	{"made_man", "Made Penguin", "Reach level 3 and become a Soldier.", 30, 300},
+	{"capo", "Capo", "Reach level 6.", 80, 800},
+	{"first_blood", "First Blood", "Win your first night fight.", 20, 200},
+	{"enforcer", "Enforcer", "Win 10 night fights.", 100, 1000},
+	{"turf_king", "Turf King", "Fight for the district that controls the city.", 50, 500},
+	{"turf_dynasty", "Dynasty", "Win 5 turf wars with your district.", 150, 1500},
+	{"loyal_7", "Loyal", "Keep a 7-day streak.", 50, 500},
+	{"new_turf", "New Turf", "Move your family to another district.", 10, 100},
+}
+
+// Errors.
+var ErrAlreadyClaimed = errors.New("progress: streak already claimed today")
+
+// Service evaluates and pays progression.
+type Service struct {
+	pool    *pgxpool.Pool
+	hideout *hideout.Service
+	loc     *time.Location
+	now     func() time.Time
+}
+
+// New builds a Service; loc is the game timezone for streak days.
+func New(pool *pgxpool.Pool, hs *hideout.Service, loc *time.Location) *Service {
+	if loc == nil {
+		loc = time.UTC
+	}
+	return &Service{pool: pool, hideout: hs, loc: loc, now: time.Now}
+}
+
+// WithClock returns a copy using now (tests).
+func (s *Service) WithClock(now func() time.Time) *Service {
+	c := *s
+	c.now = now
+	return &c
+}
+
+// Streak is the player's streak state.
+type Streak struct {
+	Current      int     `json:"current"`
+	Best         int     `json:"best"`
+	ClaimedToday bool    `json:"claimedToday"`
+	NextDay      int     `json:"nextDay"`
+	NextFish     int64   `json:"nextFish"`
+	NextXP       int     `json:"nextXp"`
+	LastDay      *string `json:"lastDay"`
+}
+
+func (s *Service) today() time.Time {
+	l := s.now().In(s.loc)
+	return time.Date(l.Year(), l.Month(), l.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func (s *Service) streak(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, userID string) (Streak, error) {
+	var st Streak
+	var last *time.Time
+	err := q.QueryRow(ctx, `SELECT current, best, last_day FROM player_streaks WHERE user_id = $1`, userID).
+		Scan(&st.Current, &st.Best, &last)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return st, err
+	}
+	today := s.today()
+	switch {
+	case last == nil:
+		st.NextDay = 1
+	case last.Equal(today):
+		st.ClaimedToday = true
+		st.NextDay = st.Current + 1
+	case last.Equal(today.AddDate(0, 0, -1)):
+		st.NextDay = st.Current + 1
+	default:
+		st.Current = 0 // broken: shows as reset until claimed
+		st.NextDay = 1
+	}
+	if last != nil {
+		d := last.Format("2006-01-02")
+		st.LastDay = &d
+	}
+	st.NextFish, st.NextXP = StreakReward(st.NextDay)
+	return st, nil
+}
+
+// ClaimStreak claims today's streak reward.
+func (s *Service) ClaimStreak(ctx context.Context, userID string) (Streak, int64, int, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Streak{}, 0, 0, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `INSERT INTO player_streaks (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, userID); err != nil {
+		return Streak{}, 0, 0, err
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM player_streaks WHERE user_id = $1 FOR UPDATE`, userID); err != nil {
+		return Streak{}, 0, 0, err
+	}
+	st, err := s.streak(ctx, tx, userID)
+	if err != nil {
+		return Streak{}, 0, 0, err
+	}
+	if st.ClaimedToday {
+		return st, 0, 0, ErrAlreadyClaimed
+	}
+	day := st.NextDay
+	fish, xp := StreakReward(day)
+	if _, err := tx.Exec(ctx,
+		`UPDATE player_streaks SET current = $2, best = GREATEST(best, $2), last_day = $3 WHERE user_id = $1`,
+		userID, day, s.today()); err != nil {
+		return Streak{}, 0, 0, err
+	}
+	if err := s.reward(ctx, tx, userID, xp, fish); err != nil {
+		return Streak{}, 0, 0, err
+	}
+	if err := social.Notify(ctx, tx, userID, social.KindStreak, map[string]any{"day": day, "fish": fish, "xp": xp}); err != nil {
+		return Streak{}, 0, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Streak{}, 0, 0, err
+	}
+	st, err = s.streak(ctx, s.pool, userID)
+	return st, fish, xp, err
+}
+
+func (s *Service) reward(ctx context.Context, tx pgx.Tx, userID string, xp int, fish int64) error {
+	if xp > 0 {
+		if _, err := tx.Exec(ctx, `
+			UPDATE player_stats SET xp = xp + $2,
+			       level = GREATEST(level, 1 + floor(sqrt((xp + $2) / 40.0))::int), updated_at = now()
+			 WHERE user_id = $1`, userID, xp); err != nil {
+			return fmt.Errorf("progress: xp: %w", err)
+		}
+	}
+	if fish > 0 {
+		return s.hideout.AddGoods(ctx, tx, userID, map[string]int64{hideout.Fish: fish})
+	}
+	return nil
+}
+
+type counters struct {
+	messages, builds, hqLevel, level, wins, turfWins, bestStreak int
+	moved                                                        bool
+}
+
+func (s *Service) counters(ctx context.Context, userID string) (counters, error) {
+	var c counters
+	err := s.pool.QueryRow(ctx, `
+		SELECT
+		  (SELECT count(*) FROM (SELECT 1 FROM messages WHERE sender_id = $1 LIMIT 1) m),
+		  (SELECT count(*) FROM (SELECT 1 FROM build_queue bq JOIN hideouts h ON h.id = bq.hideout_id WHERE h.user_id = $1 LIMIT 1) b),
+		  COALESCE((SELECT hb.level FROM hideout_buildings hb JOIN hideouts h ON h.id = hb.hideout_id
+		             WHERE h.user_id = $1 AND hb.building = 'headquarters'), 0),
+		  COALESCE((SELECT level FROM player_stats WHERE user_id = $1), 1),
+		  (SELECT count(*) FROM fight_players WHERE user_id = $1 AND result = 'WIN'),
+		  (SELECT count(*) FROM turf_members WHERE user_id = $1 AND outcome = 'WON'),
+		  COALESCE((SELECT best FROM player_streaks WHERE user_id = $1), 0),
+		  COALESCE((SELECT district_changed_at IS NOT NULL FROM hideouts WHERE user_id = $1), false)`, userID).
+		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved)
+	return c, err
+}
+
+func earned(c counters) map[string]bool {
+	return map[string]bool{
+		"first_words":    c.messages > 0,
+		"first_brick":    c.builds > 0,
+		"headquarters_5": c.hqLevel >= 5,
+		"made_man":       c.level >= 3,
+		"capo":           c.level >= 6,
+		"first_blood":    c.wins >= 1,
+		"enforcer":       c.wins >= 10,
+		"turf_king":      c.turfWins >= 1,
+		"turf_dynasty":   c.turfWins >= 5,
+		"loyal_7":        c.bestStreak >= 7,
+		"new_turf":       c.moved,
+	}
+}
+
+// Evaluate unlocks every newly earned achievement, pays its reward and
+// notifies the player. Returns the keys unlocked now. Safe to call often:
+// an unlock is exactly-once via the primary key.
+func (s *Service) Evaluate(ctx context.Context, userID string) ([]string, error) {
+	c, err := s.counters(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("progress: counters: %w", err)
+	}
+	got := earned(c)
+	var unlocked []string
+	for _, a := range Catalog {
+		if !got[a.Key] {
+			continue
+		}
+		ok, err := s.unlock(ctx, userID, a)
+		if err != nil {
+			return unlocked, err
+		}
+		if ok {
+			unlocked = append(unlocked, a.Key)
+		}
+	}
+	return unlocked, nil
+}
+
+func (s *Service) unlock(ctx context.Context, userID string, a Achievement) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	tag, err := tx.Exec(ctx,
+		`INSERT INTO player_achievements (user_id, key) VALUES ($1, $2) ON CONFLICT DO NOTHING`, userID, a.Key)
+	if err != nil {
+		return false, err
+	}
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+	if err := s.reward(ctx, tx, userID, a.RewardXP, a.RewardFish); err != nil {
+		return false, err
+	}
+	if err := social.Notify(ctx, tx, userID, social.KindAchievement, map[string]any{
+		"key": a.Key, "title": a.Title, "xp": a.RewardXP, "fish": a.RewardFish}); err != nil {
+		return false, err
+	}
+	return true, tx.Commit(ctx)
+}
+
+// AchievementState is a catalog entry with the player's unlock time.
+type AchievementState struct {
+	Achievement
+	UnlockedAt *time.Time `json:"unlockedAt"`
+}
+
+// Profile is the player's progression summary.
+type Profile struct {
+	Level        int                `json:"level"`
+	XP           int64              `json:"xp"`
+	LevelXP      int64              `json:"levelXp"`
+	NextLevelXP  int64              `json:"nextLevelXp"`
+	Rank         Rank               `json:"rank"`
+	NextRank     *Rank              `json:"nextRank"`
+	Streak       Streak             `json:"streak"`
+	Achievements []AchievementState `json:"achievements"`
+}
+
+// Profile evaluates achievements and returns the player's progression.
+func (s *Service) Profile(ctx context.Context, userID string) (Profile, error) {
+	if _, err := s.Evaluate(ctx, userID); err != nil {
+		return Profile{}, err
+	}
+	var p Profile
+	err := s.pool.QueryRow(ctx, `SELECT level, xp FROM player_stats WHERE user_id = $1`, userID).Scan(&p.Level, &p.XP)
+	if errors.Is(err, pgx.ErrNoRows) {
+		p.Level = 1
+	} else if err != nil {
+		return Profile{}, err
+	}
+	p.LevelXP, p.NextLevelXP = XPForLevel(p.Level), XPForLevel(p.Level+1)
+	p.Rank, p.NextRank = RankFor(p.Level)
+	if p.Streak, err = s.streak(ctx, s.pool, userID); err != nil {
+		return Profile{}, err
+	}
+	rows, err := s.pool.Query(ctx, `SELECT key, unlocked_at FROM player_achievements WHERE user_id = $1`, userID)
+	if err != nil {
+		return Profile{}, err
+	}
+	defer rows.Close()
+	at := map[string]time.Time{}
+	for rows.Next() {
+		var k string
+		var t time.Time
+		if err := rows.Scan(&k, &t); err != nil {
+			return Profile{}, err
+		}
+		at[k] = t
+	}
+	if err := rows.Err(); err != nil {
+		return Profile{}, err
+	}
+	for _, a := range Catalog {
+		st := AchievementState{Achievement: a}
+		if t, ok := at[a.Key]; ok {
+			t := t
+			st.UnlockedAt = &t
+		}
+		p.Achievements = append(p.Achievements, st)
+	}
+	return p, nil
+}

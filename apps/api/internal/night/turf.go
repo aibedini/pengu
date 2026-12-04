@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"pengu/internal/ledger"
+	"pengu/internal/social"
 	"pengu/internal/store"
 )
 
@@ -260,6 +261,9 @@ func (s *Service) turfPay(ctx context.Context, night, userID, prefix, reason str
 	if err := s.store.SetTurfOutcome(ctx, tx, night, userID, outcome, payout); err != nil {
 		return err
 	}
+	if err := s.notifyTurfOnce(ctx, tx, night, userID, outcome, payout); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
@@ -281,4 +285,18 @@ func (s *Service) turfHouse(ctx context.Context, night string, amount int64) err
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// notifyTurfOnce tells the player how their district did, once per night.
+func (s *Service) notifyTurfOnce(ctx context.Context, tx pgx.Tx, night, userID, outcome string, payout int64) error {
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM notifications
+		WHERE user_id = $1 AND kind = 'turf_result' AND payload->>'night' = $2)`, userID, night).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	return social.Notify(ctx, tx, userID, social.KindTurfResult, map[string]any{
+		"night": night, "outcome": outcome, "payout": payout})
 }
