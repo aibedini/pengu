@@ -15,6 +15,7 @@ tags:
   - name: economy
   - name: battle
   - name: hideout
+  - name: turf
   - name: ops
   - name: admin
 paths:
@@ -240,6 +241,101 @@ paths:
                               level: { type: integer }
                               cost: { $ref: '#/components/schemas/ResourceCost' }
                               buildSeconds: { type: integer }
+  /api/v1/hideout/district:
+    post:
+      tags: [hideout, turf]
+      summary: Move the family to another district (its turf-war team). One move per cooldown.
+      description: >
+        Tonight's team is frozen when loadouts lock, so a move counts from the next lock.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [districtId]
+              properties:
+                districtId: { type: integer }
+      responses:
+        '200': { description: Moved, content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
+        '400': { description: Unknown or current district, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: MOVE_COOLDOWN, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/v1/turf:
+    get:
+      tags: [turf]
+      summary: City map, last night's turf war and the player's team.
+      description: >
+        Every district is a team. Each night every fighter with a hideout stakes stakeCoins on
+        top of the fight stake. The district with the best win rate splits the whole pot among
+        its fighters (minus houseCutPct); the other districts' fighters lose their stake. Ties at
+        the top share the pot; if every district ties, all stakes are refunded.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [nextNight, stakeCoins, fightStakeCoins, houseCutPct, coinValueToman, districts, lastWar, me]
+                properties:
+                  nextNight: { type: string, format: date }
+                  stakeCoins: { type: integer }
+                  fightStakeCoins: { type: integer }
+                  houseCutPct: { type: integer }
+                  coinValueToman: { type: integer }
+                  districts:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, racket, x, y, families, nightsWon, lockedTonight]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        racket: { $ref: '#/components/schemas/RacketKey' }
+                        x: { type: integer }
+                        y: { type: integer }
+                        families: { type: integer }
+                        nightsWon: { type: integer }
+                        lockedTonight: { type: integer }
+                  lastWar:
+                    type: array
+                    items:
+                      type: object
+                      required: [night, districtId, districtName, fighters, wins, draws, losses, scoreMilli, rank, won, pot, payoutEach, settledAt]
+                      properties:
+                        night: { type: string, format: date }
+                        districtId: { type: integer }
+                        districtName: { type: string }
+                        fighters: { type: integer }
+                        wins: { type: integer }
+                        draws: { type: integer }
+                        losses: { type: integer }
+                        scoreMilli: { type: integer }
+                        rank: { type: integer }
+                        won: { type: boolean }
+                        pot: { type: integer }
+                        payoutEach: { type: integer }
+                        settledAt: { type: string, format: date-time }
+                  me:
+                    type: object
+                    required: [districtId, moveAvailableAt, latest]
+                    properties:
+                      districtId: { type: integer }
+                      moveAvailableAt: { type: string, format: date-time, nullable: true }
+                      latest:
+                        nullable: true
+                        type: object
+                        required: [night, districtId, stake, outcome, payout]
+                        properties:
+                          night: { type: string, format: date }
+                          districtId: { type: integer }
+                          stake: { type: integer }
+                          outcome: { type: string, enum: [WON, LOST, REFUNDED], nullable: true }
+                          payout: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/hideout/buildings/{slot}/upgrade:
     post:
       tags: [hideout]
@@ -942,6 +1038,7 @@ components:
       properties:
         balances: { $ref: '#/components/schemas/Balances' }
         coinsPerUsdt: { type: integer }
+        coinValueToman: { type: integer, description: Display price of one coin in toman }
         withdrawalFeeUsdt: { type: integer }
         linkedWallet: { $ref: '#/components/schemas/LinkedWallet', nullable: true }
         deposits: { type: array, items: { $ref: '#/components/schemas/Deposit' } }

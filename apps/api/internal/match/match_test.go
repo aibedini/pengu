@@ -155,3 +155,32 @@ func TestEloDelta(t *testing.T) {
 		t.Fatal("elo not zero-sum for even ratings")
 	}
 }
+
+func TestPairPrefersRivalDistrict(t *testing.T) {
+	pool := []Candidate{
+		{UserID: "a", MMR: 1000, CombatRating: 100, Level: 1, Team: 1},
+		{UserID: "b", MMR: 1001, CombatRating: 100, Level: 1, Team: 1},
+		{UserID: "c", MMR: 1002, CombatRating: 100, Level: 1, Team: 2},
+		{UserID: "d", MMR: 1003, CombatRating: 100, Level: 1, Team: 2},
+	}
+	pairs, unmatched := Pair(pool, nil)
+	if len(unmatched) != 0 || len(pairs) != 2 {
+		t.Fatalf("pairs=%v unmatched=%v", pairs, unmatched)
+	}
+	for _, p := range pairs {
+		if p.A.Team == p.B.Team {
+			t.Fatalf("teammates paired while rivals were available: %v", pairs)
+		}
+	}
+}
+
+func TestPairFallsBackToTeammate(t *testing.T) {
+	pool := []Candidate{
+		{UserID: "a", MMR: 1000, CombatRating: 100, Level: 1, Team: 1},
+		{UserID: "b", MMR: 1001, CombatRating: 100, Level: 1, Team: 1},
+	}
+	pairs, _ := Pair(pool, nil)
+	if len(pairs) != 1 {
+		t.Fatalf("want teammates paired when no rival exists, got %v", pairs)
+	}
+}

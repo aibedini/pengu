@@ -127,6 +127,9 @@ func (s *Service) lockOne(ctx context.Context, userID, night string, stake int64
 	if err := s.store.InsertLoadoutLock(ctx, tx, userID, night); err != nil {
 		return false, err
 	}
+	if err := s.enlistTurf(ctx, tx, userID, night, acct, bal.CashCoins-stake); err != nil {
+		return false, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, err
 	}
@@ -192,11 +195,17 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 		}
 	}
 
-	// Matchmake from the snapshots just written.
+	// Matchmake from the snapshots just written. Each player's team is the
+	// district they locked in for (turf_members); rivals are preferred.
+	teams, err := s.teamsTonight(ctx, nightStr)
+	if err != nil {
+		return err
+	}
 	candidates := make([]match.Candidate, 0, len(statsByUser))
 	for _, cs := range statsByUser {
 		candidates = append(candidates, match.Candidate{
 			UserID: cs.UserID, MMR: cs.MMR, CombatRating: cs.CombatRating, Level: cs.Level,
+			Team: teams[cs.UserID],
 		})
 	}
 	recent := map[string]map[string]bool{}
@@ -227,10 +236,17 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 		refunded++
 	}
 
+	// Turf war: settle the district pot once every fight is in.
+	turf, err := s.SettleTurf(ctx, nightStr)
+	if err != nil {
+		return fmt.Errorf("night: turf: %w", err)
+	}
+
 	stats := map[string]any{
 		"locked":   len(locked),
 		"fights":   settled,
 		"refunded": refunded,
+		"turf":     turf,
 	}
 	if err := s.store.CompleteNightRun(ctx, nightStr, stats); err != nil {
 		return err

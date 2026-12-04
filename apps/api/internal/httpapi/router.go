@@ -38,6 +38,7 @@ type Server struct {
 	leaderboardCache     *ttlCache[[]store.LeaderboardRow]
 	hideout              *hideout.Service
 	hideoutActionLimiter limiter // hideout mutations: 2 req/s per user, burst 5
+	turfCache            *ttlCache[cityTurf]
 }
 
 // NewServer builds a Server.
@@ -69,6 +70,7 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		leaderboardCache:     newTTLCache[[]store.LeaderboardRow](leaderboardCacheTTL),
 		hideout:              hideout.New(st.Pool()),
 		hideoutActionLimiter: newLimiter(kv, "hideout", 2, 5),
+		turfCache:            newTTLCache[cityTurf](turfCacheTTL),
 	}
 	return srv
 }
@@ -126,7 +128,9 @@ func (s *Server) Router() http.Handler {
 			r.With(s.requireAuth).Get("/", s.handleGetHideout)
 			r.Get("/catalog", s.handleHideoutCatalog)
 			r.With(s.requireAuth).Post("/buildings/{slot}/upgrade", s.handleUpgradeBuilding)
+			r.With(s.requireAuth).Post("/district", s.handleMoveDistrict)
 		})
+		r.With(s.requireAuth).Get("/turf", s.handleTurf)
 		r.With(s.requireAuth).Get("/wallet", s.handleWallet)
 		r.With(s.requireAuth).Get("/home", s.handleHome)
 		r.Route("/leaderboard", func(r chi.Router) {

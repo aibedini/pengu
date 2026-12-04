@@ -60,6 +60,17 @@ type Config struct {
 	CoinsPerUSDT           int64
 	WithdrawalFeeUSDT      int64
 
+	// Turf wars (district = team). TurfStakeCoins is escrowed per fighter
+	// at lock; the winning district's fighters split the pot, minus
+	// TurfHouseCutPct percent kept by the house.
+	TurfStakeCoins  int64
+	TurfHouseCutPct int64
+	// DistrictMoveCooldown is how long a family must wait between moves.
+	DistrictMoveCooldown time.Duration
+
+	// CoinValueToman is the display price of one coin in toman.
+	CoinValueToman int64
+
 	// BSC (testnet only for MVP)
 	BSCChainID              int64
 	BSCRPCPrimary           string
@@ -122,6 +133,11 @@ func Load() (Config, error) {
 		CoinsPerUSDT:           int64(getEnvInt("COINS_PER_USDT", 100)),
 		WithdrawalFeeUSDT:      int64(getEnvInt("WITHDRAWAL_FEE_USDT", 1)),
 
+		TurfStakeCoins:       int64(getEnvInt("TURF_STAKE_COINS", 20)),
+		TurfHouseCutPct:      int64(getEnvInt("TURF_HOUSE_CUT_PCT", 0)),
+		DistrictMoveCooldown: time.Duration(getEnvInt("DISTRICT_MOVE_COOLDOWN_HOURS", 168)) * time.Hour,
+		CoinValueToman:       int64(getEnvInt("COIN_VALUE_TOMAN", 1000)),
+
 		BSCChainID:              int64(getEnvInt("BSC_CHAIN_ID", 97)),
 		BSCRPCPrimary:           getEnv("BSC_RPC_PRIMARY", "https://data-seed-prebsc-1-s1.binance.org:8545"),
 		BSCRPCFallback:          getEnv("BSC_RPC_FALLBACK", "https://data-seed-prebsc-1-s2.binance.org:8545"),
@@ -143,6 +159,12 @@ func Load() (Config, error) {
 	}
 	if cfg.MaxActivePlayers < 0 {
 		return Config{}, fmt.Errorf("config: MAX_ACTIVE_PLAYERS must be >= 0 (0 = no cap)")
+	}
+	if cfg.TurfStakeCoins < 0 || cfg.TurfHouseCutPct < 0 || cfg.TurfHouseCutPct > 50 {
+		return Config{}, fmt.Errorf("config: TURF_STAKE_COINS must be >= 0 and TURF_HOUSE_CUT_PCT 0..50")
+	}
+	if cfg.CoinValueToman < 1 {
+		return Config{}, fmt.Errorf("config: COIN_VALUE_TOMAN must be >= 1")
 	}
 	if cfg.AdminSessionTTL <= 0 || cfg.AdminStepUpTTL <= 0 || cfg.AdminStepUpTTL > cfg.AdminSessionTTL {
 		return Config{}, fmt.Errorf("config: admin session/step-up TTL values are invalid")

@@ -14,6 +14,10 @@ const (
 	MaxCombatRatingGap = 0.40
 	MaxLevelDiff       = 3
 	RecentNights       = 3 // avoid rematches from the last N nights
+	// RivalWindow is how many compatible candidates (in MMR order) Pair
+	// looks through for a rival-district opponent before settling for a
+	// teammate.
+	RivalWindow = 8
 
 	EloK = 32
 )
@@ -24,6 +28,10 @@ type Candidate struct {
 	MMR          int
 	CombatRating int
 	Level        int
+	// Team is the district the player fights for tonight (0 = none).
+	// Pair prefers opponents from a rival district so turf wars are
+	// decided between families, not inside one.
+	Team int
 }
 
 // Pairing is a matched fight; A and B are stable positions (not sides).
@@ -50,9 +58,13 @@ func compatible(a, b Candidate, recentOpponents map[string]map[string]bool) bool
 	return true
 }
 
+// rivals reports whether a and b fight for different districts.
+func rivals(a, b Candidate) bool { return a.Team == 0 || b.Team == 0 || a.Team != b.Team }
+
 // Pair greedily pairs a pool of candidates. The pool is sorted by MMR
 // (ties by user id) and each candidate is matched with the nearest
-// compatible candidate after it. Unmatched leftovers are returned for
+// compatible candidate after it, preferring a rival district within
+// RivalWindow. Unmatched leftovers are returned for
 // stake refunds. Deterministic: same input -> same pairs.
 func Pair(pool []Candidate, recentOpponents map[string]map[string]bool) (pairs []Pairing, unmatched []Candidate) {
 	sorted := make([]Candidate, len(pool))
@@ -70,16 +82,34 @@ func Pair(pool []Candidate, recentOpponents map[string]map[string]bool) (pairs [
 			continue
 		}
 		found := false
-		for j := i + 1; j < len(sorted); j++ {
-			if matched[j] {
+		first := -1 // nearest compatible candidate, any team
+		seen := 0
+		for j := i + 1; j < len(sorted) && seen < RivalWindow; j++ {
+			if matched[j] || !compatible(sorted[i], sorted[j], recentOpponents) {
 				continue
 			}
-			if compatible(sorted[i], sorted[j], recentOpponents) {
-				pairs = append(pairs, Pairing{A: sorted[i], B: sorted[j]})
-				matched[i], matched[j] = true, true
-				found = true
+			if first < 0 {
+				first = j
+			}
+			seen++
+			if rivals(sorted[i], sorted[j]) {
+				first = j
 				break
 			}
+		}
+		if first < 0 {
+			// Nothing compatible within the window: keep scanning the rest.
+			for j := i + 1; j < len(sorted); j++ {
+				if !matched[j] && compatible(sorted[i], sorted[j], recentOpponents) {
+					first = j
+					break
+				}
+			}
+		}
+		if first >= 0 {
+			pairs = append(pairs, Pairing{A: sorted[i], B: sorted[first]})
+			matched[i], matched[first] = true, true
+			found = true
 		}
 		if !found {
 			matched[i] = true

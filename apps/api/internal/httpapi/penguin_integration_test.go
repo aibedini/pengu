@@ -29,6 +29,10 @@ func newPenguinClient(t *testing.T, st *store.Store) *penguinClient {
 		GameTimezone:     "UTC",
 		LoadoutLockTime:  "23:55",
 		FightTime:        "00:00",
+		CoinValueToman:   1000,
+		TurfStakeCoins:   20,
+		// A long cooldown so the turf test can see it refuse a second move.
+		DistrictMoveCooldown: 168 * time.Hour,
 	}
 	srv := httptest.NewServer(httpapi.NewServer(cfg, st).Router())
 	t.Cleanup(srv.Close)
