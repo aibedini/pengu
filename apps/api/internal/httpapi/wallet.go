@@ -39,6 +39,7 @@ type ledgerEntryDTO struct {
 type walletResponse struct {
 	Balances          balancesDTO      `json:"balances"`
 	CoinsPerUSDT      int64            `json:"coinsPerUsdt"`
+	CoinValueToman    int64            `json:"coinValueToman"`
 	WithdrawalFeeUSDT int64            `json:"withdrawalFeeUsdt"`
 	LinkedWallet      *linkedWalletDTO `json:"linkedWallet"`
 	Deposits          []depositDTO     `json:"deposits"`
@@ -102,6 +103,7 @@ func (s *Server) handleWallet(w http.ResponseWriter, r *http.Request) {
 			ReservedCashCoins: balances.ReservedCashCoins,
 		},
 		CoinsPerUSDT:      s.cfg.CoinsPerUSDT,
+		CoinValueToman:    s.cfg.CoinValueToman,
 		WithdrawalFeeUSDT: s.cfg.WithdrawalFeeUSDT,
 		LinkedWallet:      nil, // wallet linking is a later phase
 		Deposits:          depositDTOs,

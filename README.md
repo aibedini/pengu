@@ -46,7 +46,17 @@ request, or within ~2s via the worker (`scheduled_events`, claimed with `FOR UPD
 safe across replicas). Goods are in-game materials outside the money ledger; anything that
 converts them to Cash must go through `ledger.Post`. Balance numbers: `hideout/catalog.go`
 (`CatalogVersion`). Endpoints: `/api/v1/hideout*` in `packages/contracts/openapi.yaml`.
-The nightly fight is planned to move into the districts as turf battles.
+
+### Turf wars (district = team)
+
+Every district is a team. When loadouts lock, each fighter with a hideout also escrows
+`TURF_STAKE_COINS` and their district is frozen for the night (`turf_members`). Matchmaking
+prefers opponents from a rival district. After the fights, districts are ranked by win rate;
+the top district's fighters split every fighter's turf stake (minus `TURF_HOUSE_CUT_PCT`), and
+the other districts' fighters lose theirs. Ties at the top share the pot; a full tie refunds
+everyone. All money moves through `ledger.Post` with per-user idempotency keys
+(`internal/night/turf.go`). Families can move district once per `DISTRICT_MOVE_COOLDOWN_HOURS`.
+One coin is displayed as `COIN_VALUE_TOMAN` toman (default 1000).
 
 ## Knowledge graph (graphify)
 
