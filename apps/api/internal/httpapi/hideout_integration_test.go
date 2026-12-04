@@ -117,7 +117,7 @@ func TestHideoutBuildFlow(t *testing.T) {
 	// (2/s, burst 5) refill first so these are not answered with 429.
 	time.Sleep(3 * time.Second)
 	for _, tc := range []struct{ path, body, code string }{
-		{"/api/v1/hideout/buildings/1/upgrade", `{"building":"stash_house"}`, "INVALID_REQUEST"},  // slot holds quarry
+		{"/api/v1/hideout/buildings/1/upgrade", `{"building":"stash_house"}`, "INVALID_REQUEST"}, // slot holds the fish market
 		{"/api/v1/hideout/buildings/3/upgrade", `{"building":"fish_market"}`, "INVALID_REQUEST"}, // already built
 		{"/api/v1/hideout/buildings/3/upgrade", `{"building":"headquarters"}`, "INVALID_REQUEST"},
 		{"/api/v1/hideout/buildings/99/upgrade", `{"building":"stash_house"}`, "INVALID_REQUEST"},
