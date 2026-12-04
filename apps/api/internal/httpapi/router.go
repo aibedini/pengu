@@ -6,6 +6,7 @@ package httpapi
 import (
 	"context"
 	"log"
+	"net"
 	"net/http"
 	"time"
 
@@ -30,6 +31,11 @@ type Server struct {
 	authLimiter      limiter // player signup/login: 10 req/min/IP
 	adminAuthLimiter limiter // admin WebAuthn ceremonies: 6 req/min/IP
 
+	// trustedProxies are peers whose X-Forwarded-For is believed
+	// (TRUSTED_PROXY_CIDRS). Empty means RemoteAddr is the client IP.
+	trustedProxies []*net.IPNet
+
+	leaderboardCache     *ttlCache[[]store.LeaderboardRow]
 	hideout              *hideout.Service
 	hideoutActionLimiter limiter // hideout mutations: 2 req/s per user, burst 5
 }
@@ -52,14 +58,15 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		}
 	}
 	srv := &Server{
-		cfg:              cfg,
-		store:            st,
-		ledger:           ledger.New(st.Pool()),
-		admin:            adminService,
-		adminInitErr:     adminErr,
-		authLimiter:      newLimiter(kv, "auth", 10.0/60.0, 10),     // 10 per minute per IP
-		adminAuthLimiter: newLimiter(kv, "admin-auth", 6.0/60.0, 6), // 6 per minute per IP
-
+		cfg:                  cfg,
+		store:                st,
+		ledger:               ledger.New(st.Pool()),
+		admin:                adminService,
+		adminInitErr:         adminErr,
+		authLimiter:          newLimiter(kv, "auth", 10.0/60.0, 10),     // 10 per minute per IP
+		adminAuthLimiter:     newLimiter(kv, "admin-auth", 6.0/60.0, 6), // 6 per minute per IP
+		trustedProxies:       ParseTrustedProxies(cfg.TrustedProxyCIDRs),
+		leaderboardCache:     newTTLCache[[]store.LeaderboardRow](leaderboardCacheTTL),
 		hideout:              hideout.New(st.Pool()),
 		hideoutActionLimiter: newLimiter(kv, "hideout", 2, 5),
 	}
@@ -85,6 +92,7 @@ func newLimiter(kv redis.UniversalClient, name string, rate, burst float64) limi
 func (s *Server) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Use(recoveryMiddleware)
+	r.Use(s.realIPMiddleware)
 	r.Use(loggingMiddleware)
 
 	r.Get("/healthz", s.handleHealthz)

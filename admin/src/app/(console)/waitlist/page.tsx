@@ -51,7 +51,9 @@ function Waitlist() {
   }
 
   const admin = { adminId: session.adminId, displayName: session.displayName };
-  const capacityPct = Math.round((data.activePlayerCount / data.maxActivePlayers) * 100);
+  // maxActivePlayers = 0 means no cap (MAX_ACTIVE_PLAYERS=0).
+  const uncapped = data.maxActivePlayers <= 0;
+  const capacityPct = uncapped ? 0 : Math.round((data.activePlayerCount / data.maxActivePlayers) * 100);
 
   return (
     <div>
@@ -66,9 +68,9 @@ function Waitlist() {
           label="Oldest signup"
           value={data.oldestSignupAt ? new Date(data.oldestSignupAt).toLocaleDateString() : "—"}
         />
-        <StatCard label="Invites available" value={data.invitationsAvailable.toLocaleString()} />
-        <StatCard label="Active players" value={data.activePlayerCount.toLocaleString()} hint={`${capacityPct}% of cap`} />
-        <StatCard label="Capacity" value={data.maxActivePlayers.toLocaleString()} hint="MAX_ACTIVE_PLAYERS" />
+        <StatCard label="Invites available" value={uncapped ? "Unlimited" : data.invitationsAvailable.toLocaleString()} />
+        <StatCard label="Active players" value={data.activePlayerCount.toLocaleString()} hint={uncapped ? "no cap" : `${capacityPct}% of cap`} />
+        <StatCard label="Capacity" value={uncapped ? "No cap" : data.maxActivePlayers.toLocaleString()} hint="MAX_ACTIVE_PLAYERS" />
       </div>
 
       {can("waitlist.invite") && (

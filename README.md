@@ -1,6 +1,6 @@
 # PENGU — MVP Phase 1
 
-Mobile-first dark icy neo-noir penguin battle PWA. Max 1,000 active players, nightly server-authoritative deterministic fights, double-entry ledger, BSC (testnet) USDT deposits, manual-review withdrawals.
+Mobile-first dark icy neo-noir penguin battle PWA. No player cap by default (`MAX_ACTIVE_PLAYERS=0`), nightly server-authoritative deterministic fights, double-entry ledger, BSC (testnet) USDT deposits, manual-review withdrawals.
 
 **Modular monolith.** No Kubernetes/Kafka/WebSockets yet. Next.js PWA + Go + PostgreSQL + Valkey (shared rate limits, optional) + Caddy + Docker Compose + Cloudflare. Scaling toward ~50k concurrent players: stateless API replicas, Postgres as source of truth, Valkey only for ephemeral shared state.
 

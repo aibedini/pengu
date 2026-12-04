@@ -80,7 +80,7 @@ paths:
                 type: object
                 required: [maxActivePlayers, activeCount, capacityFull]
                 properties:
-                  maxActivePlayers: { type: integer }
+                  maxActivePlayers: { type: integer, description: "0 = no cap" }
                   activeCount: { type: integer }
                   capacityFull: { type: boolean }
   /api/v1/admission/position:
