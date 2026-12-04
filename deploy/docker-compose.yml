@@ -45,6 +45,8 @@ services:
     environment:
       - DATABASE_URL=postgres://pengu:${POSTGRES_PASSWORD}@postgres:5432/pengu?sslmode=disable
       - APP_ENV=production
+      # Shared rate limits across API replicas (falls back to per-process if unreachable).
+      - VALKEY_URL=redis://valkey:6379/0
       # Caddy reaches the API over the compose bridge network; it overwrites
       # X-Forwarded-For with the resolved client IP (see Caddyfile).
       - TRUSTED_PROXY_CIDRS=${TRUSTED_PROXY_CIDRS:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
@@ -53,6 +55,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
 
   worker:
     build:
@@ -80,6 +84,18 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  valkey:
+    image: valkey/valkey:8.1-alpine
+    restart: unless-stopped
+    # NOT exposed on host ports — internal network only. Holds only
+    # short-lived rate-limit buckets, so no persistence.
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-ttl"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   postgres:
     image: postgres:16-alpine

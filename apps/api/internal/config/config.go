@@ -35,6 +35,9 @@ type Config struct {
 
 	MaxActivePlayers int
 
+	// ValkeyURL (redis://host:6379/0) enables rate limits shared across API
+	// replicas. Empty keeps them process-local.
+	ValkeyURL string
 	// TrustedProxyCIDRs lists reverse proxies (e.g. Caddy on the compose
 	// network) whose X-Forwarded-For header is trusted for client IPs.
 	TrustedProxyCIDRs []string
@@ -102,6 +105,7 @@ func Load() (Config, error) {
 		AdminWithdrawalThreshold:  int64(getEnvInt("ADMIN_WITHDRAWAL_TWO_MAN_THRESHOLD_COINS", 50000)),
 
 		MaxActivePlayers:  getEnvInt("MAX_ACTIVE_PLAYERS", 0),
+		ValkeyURL:         getEnv("VALKEY_URL", ""),
 		TrustedProxyCIDRs: splitCSV(getEnv("TRUSTED_PROXY_CIDRS", "")),
 		GameTimezone:      getEnv("GAME_TIMEZONE", "UTC"),
 		LoadoutLockTime:   getEnv("LOADOUT_LOCK_TIME", "23:55"),

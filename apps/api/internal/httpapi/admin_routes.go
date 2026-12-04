@@ -6,10 +6,10 @@ func (s *Server) mountAdminRoutes(r chi.Router) {
 	r.Route("/admin/v1", func(r chi.Router) {
 		r.Use(s.requireAdminOrigin)
 		r.Route("/auth", func(r chi.Router) {
-			r.With(s.adminAuthLimiter.Middleware).Post("/webauthn/challenge", s.handleAdminLoginChallenge)
-			r.With(s.adminAuthLimiter.Middleware).Post("/webauthn/verify", s.handleAdminLoginVerify)
-			r.With(s.adminAuthLimiter.Middleware).Post("/webauthn/register/challenge", s.handleAdminRegistrationChallenge)
-			r.With(s.adminAuthLimiter.Middleware).Post("/webauthn/register/verify", s.handleAdminRegistrationVerify)
+			r.With(limitByIP(s.adminAuthLimiter)).Post("/webauthn/challenge", s.handleAdminLoginChallenge)
+			r.With(limitByIP(s.adminAuthLimiter)).Post("/webauthn/verify", s.handleAdminLoginVerify)
+			r.With(limitByIP(s.adminAuthLimiter)).Post("/webauthn/register/challenge", s.handleAdminRegistrationChallenge)
+			r.With(limitByIP(s.adminAuthLimiter)).Post("/webauthn/register/verify", s.handleAdminRegistrationVerify)
 			r.With(s.requireAdminAuth).Post("/logout", s.handleAdminLogout)
 			r.With(s.requireAdminAuth).Get("/session", s.handleAdminSession)
 		})

@@ -5,11 +5,13 @@ package httpapi
 
 import (
 	"context"
+	"log"
 	"net"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/redis/go-redis/v9"
 
 	adminsvc "pengu/internal/admin"
 	"pengu/internal/config"
@@ -26,8 +28,8 @@ type Server struct {
 	admin        *adminsvc.Service
 	adminInitErr error
 
-	authLimiter      *RateLimiter // player signup/login: 10 req/min/IP
-	adminAuthLimiter *RateLimiter // admin WebAuthn ceremonies: 6 req/min/IP
+	authLimiter      limiter // player signup/login: 10 req/min/IP
+	adminAuthLimiter limiter // admin WebAuthn ceremonies: 6 req/min/IP
 
 	// trustedProxies are peers whose X-Forwarded-For is believed
 	// (TRUSTED_PROXY_CIDRS). Empty means RemoteAddr is the client IP.
@@ -35,7 +37,7 @@ type Server struct {
 
 	leaderboardCache     *ttlCache[[]store.LeaderboardRow]
 	hideout              *hideout.Service
-	hideoutActionLimiter *RateLimiter // hideout mutations: 2 req/s per user, burst 5
+	hideoutActionLimiter limiter // hideout mutations: 2 req/s per user, burst 5
 }
 
 // NewServer builds a Server.
@@ -44,25 +46,45 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 	if adminErr == nil {
 		adminErr = adminService.Bootstrap(context.Background())
 	}
+	// With VALKEY_URL set, limits are shared by every API replica; without
+	// it each process keeps its own buckets (fine for a single replica).
+	var kv redis.UniversalClient
+	if cfg.ValkeyURL != "" {
+		opts, err := redis.ParseURL(cfg.ValkeyURL)
+		if err != nil {
+			log.Printf("httpapi: invalid VALKEY_URL, using process-local rate limits: %v", err)
+		} else {
+			kv = redis.NewClient(opts)
+		}
+	}
 	srv := &Server{
 		cfg:                  cfg,
 		store:                st,
 		ledger:               ledger.New(st.Pool()),
 		admin:                adminService,
 		adminInitErr:         adminErr,
-		authLimiter:          NewRateLimiter(10.0/60.0, 10), // 10 per minute per IP
-		adminAuthLimiter:     NewRateLimiter(6.0/60.0, 6),   // 6 per minute per IP
+		authLimiter:          newLimiter(kv, "auth", 10.0/60.0, 10),     // 10 per minute per IP
+		adminAuthLimiter:     newLimiter(kv, "admin-auth", 6.0/60.0, 6), // 6 per minute per IP
 		trustedProxies:       ParseTrustedProxies(cfg.TrustedProxyCIDRs),
 		leaderboardCache:     newTTLCache[[]store.LeaderboardRow](leaderboardCacheTTL),
 		hideout:              hideout.New(st.Pool()),
-		hideoutActionLimiter: NewRateLimiter(2, 5),
-	}
-	// Drop idle buckets so per-IP / per-user limiter maps stay bounded.
-	// (Previously never started: the maps grew for the life of the process.)
-	for _, rl := range []*RateLimiter{srv.authLimiter, srv.adminAuthLimiter, srv.hideoutActionLimiter} {
-		go rl.cleanupLoop(time.Minute, 10*time.Minute, nil)
+		hideoutActionLimiter: newLimiter(kv, "hideout", 2, 5),
 	}
 	return srv
+}
+
+// newLimiter returns a Valkey-backed limiter when kv is set, else a
+// process-local one. Local buckets (including the shared limiter's
+// fallback) are pruned when idle so the maps stay bounded.
+func newLimiter(kv redis.UniversalClient, name string, rate, burst float64) limiter {
+	if kv != nil {
+		l := NewSharedRateLimiter(kv, name, rate, burst)
+		go l.fallback.cleanupLoop(time.Minute, 10*time.Minute, nil)
+		return l
+	}
+	l := NewRateLimiter(rate, burst)
+	go l.cleanupLoop(time.Minute, 10*time.Minute, nil)
+	return l
 }
 
 // Router assembles the chi router with all middleware and routes.
@@ -78,8 +100,8 @@ func (s *Server) Router() http.Handler {
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {
-			r.With(s.authLimiter.Middleware).Post("/signup", s.handleSignup)
-			r.With(s.authLimiter.Middleware).Post("/login", s.handleLogin)
+			r.With(limitByIP(s.authLimiter)).Post("/signup", s.handleSignup)
+			r.With(limitByIP(s.authLimiter)).Post("/login", s.handleLogin)
 			r.With(s.requireAuth).Post("/logout", s.handleLogout)
 			r.With(s.requireAuth).Get("/me", s.handleMe)
 		})
