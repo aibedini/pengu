@@ -199,7 +199,7 @@ func (s *Server) transitionAdminUser(w http.ResponseWriter, r *http.Request, nex
 	if err == nil && old == "SUSPENDED" && next == "ACTIVE" {
 		var count int
 		err = tx.QueryRow(r.Context(), `SELECT active_count FROM capacity_counters WHERE id=true FOR UPDATE`).Scan(&count)
-		if err == nil && count >= s.cfg.MaxActivePlayers {
+		if err == nil && count >= s.cfg.PlayerCap() {
 			writeError(w, http.StatusConflict, CodeConflict, "active player capacity reached")
 			return
 		}
@@ -253,7 +253,7 @@ func (s *Server) handleAdminWaitlist(w http.ResponseWriter, r *http.Request) {
 		s.writeAdminDBError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"totalWaiting": total, "oldestSignupAt": oldest, "invitationsAvailable": max(0, s.cfg.MaxActivePlayers-active), "activePlayerCount": active, "maxActivePlayers": s.cfg.MaxActivePlayers, "inviteExpiryHours": 48, "entries": items})
+	writeJSON(w, http.StatusOK, map[string]any{"totalWaiting": total, "oldestSignupAt": oldest, "invitationsAvailable": max(0, s.cfg.PlayerCap()-active), "activePlayerCount": active, "maxActivePlayers": s.cfg.MaxActivePlayers, "inviteExpiryHours": 48, "entries": items})
 }
 
 func (s *Server) handleAdminInviteWaitlist(w http.ResponseWriter, r *http.Request) {
@@ -282,7 +282,7 @@ func (s *Server) handleAdminInviteWaitlist(w http.ResponseWriter, r *http.Reques
 		s.writeAdminDBError(w, err)
 		return
 	}
-	limit := min(req.Count, max(0, s.cfg.MaxActivePlayers-active))
+	limit := min(req.Count, max(0, s.cfg.PlayerCap()-active))
 	rows, err := tx.Query(r.Context(), `SELECT user_id FROM admissions WHERE status='WAITLISTED' ORDER BY waitlist_position FOR UPDATE SKIP LOCKED LIMIT $1`, limit)
 	if err != nil {
 		s.writeAdminDBError(w, err)

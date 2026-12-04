@@ -5,6 +5,7 @@ package config
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -61,6 +62,15 @@ type Config struct {
 	DepositMinConfirmations int64
 }
 
+// PlayerCap returns the active-player capacity. MAX_ACTIVE_PLAYERS=0 (the
+// default) means no cap: every signup is invited immediately.
+func (c Config) PlayerCap() int {
+	if c.MaxActivePlayers <= 0 {
+		return math.MaxInt32
+	}
+	return c.MaxActivePlayers
+}
+
 // IsProduction reports whether the app runs in production mode.
 func (c Config) IsProduction() bool { return c.AppEnv == "production" }
 
@@ -87,7 +97,7 @@ func Load() (Config, error) {
 		AdminTwoManThreshold:      int64(getEnvInt("ADMIN_TWO_MAN_THRESHOLD_COINS", 10000)),
 		AdminWithdrawalThreshold:  int64(getEnvInt("ADMIN_WITHDRAWAL_TWO_MAN_THRESHOLD_COINS", 50000)),
 
-		MaxActivePlayers: getEnvInt("MAX_ACTIVE_PLAYERS", 1000),
+		MaxActivePlayers: getEnvInt("MAX_ACTIVE_PLAYERS", 0),
 		GameTimezone:     getEnv("GAME_TIMEZONE", "UTC"),
 		LoadoutLockTime:  getEnv("LOADOUT_LOCK_TIME", "23:55"),
 		FightTime:        getEnv("FIGHT_TIME", "00:00"),
@@ -122,8 +132,8 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("config: ADMIN_SESSION_SECRET must be set in production")
 		}
 	}
-	if cfg.MaxActivePlayers < 1 {
-		return Config{}, fmt.Errorf("config: MAX_ACTIVE_PLAYERS must be >= 1")
+	if cfg.MaxActivePlayers < 0 {
+		return Config{}, fmt.Errorf("config: MAX_ACTIVE_PLAYERS must be >= 0 (0 = no cap)")
 	}
 	if cfg.AdminSessionTTL <= 0 || cfg.AdminStepUpTTL <= 0 || cfg.AdminStepUpTTL > cfg.AdminSessionTTL {
 		return Config{}, fmt.Errorf("config: admin session/step-up TTL values are invalid")

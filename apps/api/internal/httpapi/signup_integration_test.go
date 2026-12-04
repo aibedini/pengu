@@ -270,3 +270,37 @@ func TestAuthFlow(t *testing.T) {
 
 	_ = header
 }
+
+// MAX_ACTIVE_PLAYERS=0 means no cap: every signup is invited, none waitlisted.
+func TestSignupUncapped(t *testing.T) {
+	st := newTestStore(t)
+	cfg := config.Config{AppEnv: "development", SessionTTL: time.Hour, MaxActivePlayers: 0, GameTimezone: "UTC", LoadoutLockTime: "23:55", FightTime: "00:00"}
+	srv := httptest.NewServer(httpapi.NewServer(cfg, st).Router())
+	t.Cleanup(srv.Close)
+	for i := 0; i < 5; i++ {
+		body := fmt.Sprintf(`{"username":"open-%d","password":"integration-secret"}`, i)
+		resp, err := http.Post(srv.URL+"/api/v1/auth/signup", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&out)
+		resp.Body.Close()
+		if resp.StatusCode != 201 {
+			t.Fatalf("signup %d: %d %v", i, resp.StatusCode, out)
+		}
+		if out["admissionStatus"] != "INVITED" {
+			t.Fatalf("signup %d admissionStatus = %v, want INVITED", i, out["admissionStatus"])
+		}
+	}
+	resp, err := http.Get(srv.URL + "/api/v1/admission/status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var status map[string]any
+	_ = json.NewDecoder(resp.Body).Decode(&status)
+	if status["capacityFull"] != false || status["maxActivePlayers"] != float64(0) {
+		t.Fatalf("admission status = %v, want uncapped", status)
+	}
+}
