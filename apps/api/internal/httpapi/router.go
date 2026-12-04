@@ -13,6 +13,7 @@ import (
 
 	adminsvc "pengu/internal/admin"
 	"pengu/internal/config"
+	"pengu/internal/hideout"
 	"pengu/internal/ledger"
 	"pengu/internal/store"
 )
@@ -32,7 +33,9 @@ type Server struct {
 	// (TRUSTED_PROXY_CIDRS). Empty means RemoteAddr is the client IP.
 	trustedProxies []*net.IPNet
 
-	leaderboardCache *ttlCache[[]store.LeaderboardRow]
+	leaderboardCache     *ttlCache[[]store.LeaderboardRow]
+	hideout              *hideout.Service
+	hideoutActionLimiter *RateLimiter // hideout mutations: 2 req/s per user, burst 5
 }
 
 // NewServer builds a Server.
@@ -41,17 +44,25 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 	if adminErr == nil {
 		adminErr = adminService.Bootstrap(context.Background())
 	}
-	return &Server{
-		cfg:              cfg,
-		store:            st,
-		ledger:           ledger.New(st.Pool()),
-		admin:            adminService,
-		adminInitErr:     adminErr,
-		authLimiter:      NewRateLimiter(10.0/60.0, 10), // 10 per minute per IP
-		adminAuthLimiter: NewRateLimiter(6.0/60.0, 6),   // 6 per minute per IP
-		trustedProxies:   ParseTrustedProxies(cfg.TrustedProxyCIDRs),
-		leaderboardCache: newTTLCache[[]store.LeaderboardRow](leaderboardCacheTTL),
+	srv := &Server{
+		cfg:                  cfg,
+		store:                st,
+		ledger:               ledger.New(st.Pool()),
+		admin:                adminService,
+		adminInitErr:         adminErr,
+		authLimiter:          NewRateLimiter(10.0/60.0, 10), // 10 per minute per IP
+		adminAuthLimiter:     NewRateLimiter(6.0/60.0, 6),   // 6 per minute per IP
+		trustedProxies:       ParseTrustedProxies(cfg.TrustedProxyCIDRs),
+		leaderboardCache:     newTTLCache[[]store.LeaderboardRow](leaderboardCacheTTL),
+		hideout:              hideout.New(st.Pool()),
+		hideoutActionLimiter: NewRateLimiter(2, 5),
 	}
+	// Drop idle buckets so per-IP / per-user limiter maps stay bounded.
+	// (Previously never started: the maps grew for the life of the process.)
+	for _, rl := range []*RateLimiter{srv.authLimiter, srv.adminAuthLimiter, srv.hideoutActionLimiter} {
+		go rl.cleanupLoop(time.Minute, 10*time.Minute, nil)
+	}
+	return srv
 }
 
 // Router assembles the chi router with all middleware and routes.
@@ -88,6 +99,11 @@ func (s *Server) Router() http.Handler {
 		r.Route("/tasks", func(r chi.Router) {
 			r.With(s.requireAuth).Get("/", s.handleListTasks)
 			r.With(s.requireAuth).Post("/{taskKey}/complete", s.handleCompleteTask)
+		})
+		r.Route("/hideout", func(r chi.Router) {
+			r.With(s.requireAuth).Get("/", s.handleGetHideout)
+			r.Get("/catalog", s.handleHideoutCatalog)
+			r.With(s.requireAuth).Post("/buildings/{slot}/upgrade", s.handleUpgradeBuilding)
 		})
 		r.With(s.requireAuth).Get("/wallet", s.handleWallet)
 		r.With(s.requireAuth).Get("/home", s.handleHome)

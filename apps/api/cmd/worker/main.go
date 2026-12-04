@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"pengu/internal/config"
+	"pengu/internal/hideout"
 	"pengu/internal/ledger"
 	"pengu/internal/night"
 	"pengu/internal/store"
@@ -66,6 +67,8 @@ func main() {
 
 	log.Printf("pengu worker started (env=%s, tick=%s, lock=%02d:%02d, fight=%02d:%02d, tz=%s)",
 		cfg.AppEnv, tickInterval, lockH, lockM, fightH, fightM, cfg.GameTimezone)
+
+	go runHideoutEvents(ctx, hideout.New(st.Pool()))
 
 	ticker := time.NewTicker(tickInterval)
 	defer ticker.Stop()
@@ -135,4 +138,38 @@ func parseHHMMOr(s string, defH, defM int) (int, int) {
 		return defH, defM
 	}
 	return h, m
+}
+
+// hideoutEventInterval bounds how late an unvisited hideout sees a finished
+// build; a player who opens their hideout completes it immediately anyway.
+const (
+	hideoutEventInterval = 2 * time.Second
+	hideoutEventBatch    = 500
+)
+
+// runHideoutEvents completes due constructions. Several worker replicas can
+// run it at once: hideouts are claimed with FOR UPDATE SKIP LOCKED.
+func runHideoutEvents(ctx context.Context, svc *hideout.Service) {
+	t := time.NewTicker(hideoutEventInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			for {
+				n, err := svc.ProcessDue(ctx, hideoutEventBatch)
+				if err != nil {
+					log.Printf("worker: hideout events: %v", err)
+					break
+				}
+				if n > 0 {
+					log.Printf("worker: completed %d constructions", n)
+				}
+				if n < hideoutEventBatch {
+					break
+				}
+			}
+		}
+	}
 }
