@@ -8,23 +8,23 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"pengu/internal/city"
+	"pengu/internal/hideout"
 )
 
-// Error codes for the city endpoints.
+// Error codes for the hideout endpoints.
 const (
 	CodeQueueBusy         = "BUILD_QUEUE_BUSY"
 	CodeInsufficientStock = "INSUFFICIENT_RESOURCES"
 	CodeRequirementNotMet = "REQUIREMENT_NOT_MET"
 )
 
-type cityBuildingDTO struct {
+type hideoutBuildingDTO struct {
 	Slot     int    `json:"slot"`
 	Building string `json:"building"`
 	Level    int    `json:"level"`
 }
 
-type cityQueueDTO struct {
+type hideoutQueueDTO struct {
 	Slot        int              `json:"slot"`
 	Building    string           `json:"building"`
 	TargetLevel int              `json:"targetLevel"`
@@ -33,46 +33,46 @@ type cityQueueDTO struct {
 	FinishesAt  time.Time        `json:"finishesAt"`
 }
 
-type cityResourceDTO struct {
+type hideoutGoodDTO struct {
 	Key     string `json:"key"`
 	Amount  int64  `json:"amount"`
 	PerHour int64  `json:"perHour"`
 }
 
-type cityDTO struct {
-	ID         string            `json:"id"`
-	Name       string            `json:"name"`
-	Island     cityIslandDTO     `json:"island"`
-	ServerTime time.Time         `json:"serverTime"`
-	Capacity   int64             `json:"capacity"`
-	Resources  []cityResourceDTO `json:"resources"`
-	Buildings  []cityBuildingDTO `json:"buildings"`
-	Queue      *cityQueueDTO     `json:"queue"`
+type hideoutDTO struct {
+	ID         string               `json:"id"`
+	Name       string               `json:"name"`
+	District   hideoutDistrictDTO   `json:"district"`
+	ServerTime time.Time            `json:"serverTime"`
+	Capacity   int64                `json:"capacity"`
+	Goods      []hideoutGoodDTO     `json:"goods"`
+	Buildings  []hideoutBuildingDTO `json:"buildings"`
+	Queue      *hideoutQueueDTO     `json:"queue"`
 }
 
-type cityIslandDTO struct {
+type hideoutDistrictDTO struct {
 	ID     int    `json:"id"`
 	Name   string `json:"name"`
-	Luxury string `json:"luxury"`
+	Racket string `json:"racket"`
 }
 
-func toCityDTO(v city.View) cityDTO {
-	out := cityDTO{
+func toHideoutDTO(v hideout.View) hideoutDTO {
+	out := hideoutDTO{
 		ID: v.ID, Name: v.Name,
-		Island:     cityIslandDTO{ID: v.IslandID, Name: v.IslandName, Luxury: v.Luxury},
+		District:   hideoutDistrictDTO{ID: v.DistrictID, Name: v.DistrictName, Racket: v.Racket},
 		ServerTime: v.At.UTC(),
 		Capacity:   v.Cap,
-		Resources:  make([]cityResourceDTO, 0, len(city.AllResources)),
-		Buildings:  make([]cityBuildingDTO, 0, len(v.Buildings)),
+		Goods:      make([]hideoutGoodDTO, 0, len(hideout.AllResources)),
+		Buildings:  make([]hideoutBuildingDTO, 0, len(v.Buildings)),
 	}
-	for _, r := range city.AllResources {
-		out.Resources = append(out.Resources, cityResourceDTO{Key: r, Amount: v.Stock[r] / city.Milli, PerHour: v.PerHour[r]})
+	for _, r := range hideout.AllResources {
+		out.Goods = append(out.Goods, hideoutGoodDTO{Key: r, Amount: v.Stock[r] / hideout.Milli, PerHour: v.PerHour[r]})
 	}
 	for _, b := range v.Buildings {
-		out.Buildings = append(out.Buildings, cityBuildingDTO{Slot: b.Slot, Building: b.Key, Level: b.Level})
+		out.Buildings = append(out.Buildings, hideoutBuildingDTO{Slot: b.Slot, Building: b.Key, Level: b.Level})
 	}
 	if q := v.Queue; q != nil {
-		out.Queue = &cityQueueDTO{
+		out.Queue = &hideoutQueueDTO{
 			Slot: q.Slot, Building: q.Building, TargetLevel: q.TargetLevel, Cost: q.Cost,
 			StartedAt: q.StartedAt.UTC(), FinishesAt: q.FinishesAt.UTC(),
 		}
@@ -80,25 +80,25 @@ func toCityDTO(v city.View) cityDTO {
 	return out
 }
 
-// handleGetCity implements GET /api/v1/city.
-func (s *Server) handleGetCity(w http.ResponseWriter, r *http.Request) {
+// handleGetHideout implements GET /api/v1/hideout.
+func (s *Server) handleGetHideout(w http.ResponseWriter, r *http.Request) {
 	user := UserFromContext(r.Context())
-	v, err := s.city.Get(r.Context(), user.ID)
+	v, err := s.hideout.Get(r.Context(), user.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
 		return
 	}
-	writeJSON(w, http.StatusOK, toCityDTO(v))
+	writeJSON(w, http.StatusOK, toHideoutDTO(v))
 }
 
 type upgradeRequest struct {
 	Building string `json:"building"`
 }
 
-// handleUpgradeBuilding implements POST /api/v1/city/buildings/{slot}/upgrade.
+// handleUpgradeBuilding implements POST /api/v1/hideout/buildings/{slot}/upgrade.
 func (s *Server) handleUpgradeBuilding(w http.ResponseWriter, r *http.Request) {
 	user := UserFromContext(r.Context())
-	if !s.cityActionLimiter.Allow(user.ID) {
+	if !s.hideoutActionLimiter.Allow(user.ID) {
 		writeError(w, http.StatusTooManyRequests, CodeRateLimited, "too many requests, slow down")
 		return
 	}
@@ -111,18 +111,18 @@ func (s *Server) handleUpgradeBuilding(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength != 0 && !decodeJSON(w, r, &req) {
 		return
 	}
-	v, err := s.city.Upgrade(r.Context(), user.ID, slot, req.Building)
+	v, err := s.hideout.Upgrade(r.Context(), user.ID, slot, req.Building)
 	switch {
 	case err == nil:
-		writeJSON(w, http.StatusOK, toCityDTO(v))
-	case errors.Is(err, city.ErrInvalidSlot), errors.Is(err, city.ErrUnknownBuilding),
-		errors.Is(err, city.ErrSlotMismatch), errors.Is(err, city.ErrAlreadyBuilt):
+		writeJSON(w, http.StatusOK, toHideoutDTO(v))
+	case errors.Is(err, hideout.ErrInvalidSlot), errors.Is(err, hideout.ErrUnknownBuilding),
+		errors.Is(err, hideout.ErrSlotMismatch), errors.Is(err, hideout.ErrAlreadyBuilt):
 		writeError(w, http.StatusBadRequest, CodeInvalidRequest, err.Error())
-	case errors.Is(err, city.ErrQueueBusy):
+	case errors.Is(err, hideout.ErrQueueBusy):
 		writeError(w, http.StatusConflict, CodeQueueBusy, "a construction is already in progress")
-	case errors.Is(err, city.ErrMaxLevel), errors.Is(err, city.ErrTownHallTooLow):
+	case errors.Is(err, hideout.ErrMaxLevel), errors.Is(err, hideout.ErrHeadquartersTooLow):
 		writeError(w, http.StatusConflict, CodeRequirementNotMet, err.Error())
-	case errors.Is(err, city.ErrInsufficientStock):
+	case errors.Is(err, hideout.ErrInsufficientStock):
 		writeError(w, http.StatusConflict, CodeInsufficientStock, "not enough resources")
 	default:
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
@@ -141,23 +141,23 @@ type catalogBuildingDTO struct {
 	Levels      []catalogLevelDTO `json:"levels"`
 }
 
-// cityCatalogLevels is how many levels the catalog endpoint lists.
-const cityCatalogLevels = 10
+// hideoutCatalogLevels is how many levels the catalog endpoint lists.
+const hideoutCatalogLevels = 10
 
-// handleCityCatalog implements GET /api/v1/city/catalog. Costs that need the
-// island luxury are reported under the key "luxury".
-func (s *Server) handleCityCatalog(w http.ResponseWriter, _ *http.Request) {
+// handleHideoutCatalog implements GET /api/v1/hideout/catalog. Costs that need
+// the district racket good are reported under the key "racket".
+func (s *Server) handleHideoutCatalog(w http.ResponseWriter, _ *http.Request) {
 	out := struct {
 		Version   string               `json:"version"`
 		Buildings []catalogBuildingDTO `json:"buildings"`
-	}{Version: city.CatalogVersion}
-	for _, spec := range city.Catalog {
+	}{Version: hideout.CatalogVersion}
+	for _, spec := range hideout.Catalog {
 		b := catalogBuildingDTO{Key: spec.Key, Description: spec.Description}
-		for lvl := 1; lvl <= cityCatalogLevels; lvl++ {
+		for lvl := 1; lvl <= hideoutCatalogLevels; lvl++ {
 			b.Levels = append(b.Levels, catalogLevelDTO{
 				Level:        lvl,
-				Cost:         city.UpgradeCost(spec, lvl, "luxury"),
-				BuildSeconds: int64(city.UpgradeTime(spec, lvl).Seconds()),
+				Cost:         hideout.UpgradeCost(spec, lvl, "racket"),
+				BuildSeconds: int64(hideout.UpgradeTime(spec, lvl).Seconds()),
 			})
 		}
 		out.Buildings = append(out.Buildings, b)

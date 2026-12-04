@@ -35,15 +35,18 @@ make dev-worker     # night worker (23:55 lock, 00:00 matchmake/simulate/settle)
 
 See `.env.example` for all configuration.
 
-## City core (phase 1)
+## Hideout core (phase 1)
 
-City building lives in `apps/api/internal/city`: one city per player on an island, resources that
-accrue lazily (`stored + perHour × elapsed`, capped by the warehouse, no global ticks), buildings
-per slot, and one timed construction at a time. A finished build completes on the player's next
+The world is one city of penguins run by crime families. Each player's family gets a hideout in a
+district of the city (`apps/api/internal/hideout`). Every district runs one racket (ice, pearls,
+contraband or arms); fish is the common currency of the street. Goods accrue lazily
+(`stored + perHour × elapsed`, capped by the stash house, no global ticks), buildings sit in
+slots, and one timed construction runs at a time. A finished build completes on the player's next
 request, or within ~2s via the worker (`scheduled_events`, claimed with `FOR UPDATE SKIP LOCKED`,
-safe across replicas). City resources are in-game materials outside the money ledger; anything
-that converts them to Cash must go through `ledger.Post`. Balance numbers: `city/catalog.go`
-(`CatalogVersion`). Endpoints: `/api/v1/city*` in `packages/contracts/openapi.yaml`.
+safe across replicas). Goods are in-game materials outside the money ledger; anything that
+converts them to Cash must go through `ledger.Post`. Balance numbers: `hideout/catalog.go`
+(`CatalogVersion`). Endpoints: `/api/v1/hideout*` in `packages/contracts/openapi.yaml`.
+The nightly fight is planned to move into the districts as turf battles.
 
 ## Knowledge graph (graphify)
 
