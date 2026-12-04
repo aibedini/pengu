@@ -30,6 +30,8 @@ var fakePlayers = []struct {
 	{Username: "blackice", Power: 6, Guard: 6, Speed: 6, Tactics: 12},
 	{Username: "frostbite", Power: 10, Guard: 5, Speed: 8, Tactics: 7},
 	{Username: "shadowfloe", Power: 3, Guard: 15, Speed: 3, Tactics: 9},
+	// Seven bots + the signed-in tester make an even bracket.
+	{Username: "icepick", Power: 7, Guard: 7, Speed: 7, Tactics: 7},
 }
 
 const devFakePassword = "1234567890"
@@ -95,9 +97,22 @@ func (s *Server) handleDevRunFight(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, CodeInternal, "choose dev night: "+err.Error())
 		return
 	}
-	playerIDs := make([]string, 0, len(seeded))
+	playerIDs := make([]string, 0, len(seeded)+1)
 	for _, player := range seeded {
 		playerIDs = append(playerIDs, player.UserID)
+	}
+	// The signed-in tester joins tonight's bracket (if they can cover the
+	// stakes), and everyone gets a hideout so the turf war runs too.
+	if cookie, err := r.Cookie(SessionCookieName); err == nil {
+		if user, _, err := s.store.GetSessionUser(ctx, auth.HashSessionToken(cookie.Value)); err == nil {
+			playerIDs = append(playerIDs, user.ID)
+		}
+	}
+	for _, id := range playerIDs {
+		if err := s.hideout.Ensure(ctx, id); err != nil {
+			writeError(w, http.StatusInternalServerError, CodeInternal, "hideout: "+err.Error())
+			return
+		}
 	}
 	locked, skipped, err := svc.LockPlayers(ctx, tonight, playerIDs)
 	if err != nil {

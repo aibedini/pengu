@@ -3,6 +3,15 @@ import type {
   AdmissionCapacity,
   AdmissionPosition,
   BattleTodayResponse,
+  ChatMessage,
+  Conversation,
+  GameNotification,
+  Hideout,
+  HideoutCatalog,
+  ProgressResponse,
+  Streak,
+  TurfResponse,
+  UnreadCounts,
   Deposit,
   FightDetail,
   HomeResponse,
@@ -196,6 +205,91 @@ export function getLeaderboardMe(
   period: "global" | "weekly" | "streak" = "global"
 ): Promise<LeaderboardEntry> {
   return request<LeaderboardEntry>(`/leaderboard/me?period=${period}`);
+}
+
+// --- Hideout & turf ---
+
+export function getHideout(): Promise<Hideout> {
+  return request<Hideout>("/hideout");
+}
+
+export function getHideoutCatalog(): Promise<HideoutCatalog> {
+  return request<HideoutCatalog>("/hideout/catalog");
+}
+
+export function upgradeBuilding(slot: number, building?: string): Promise<Hideout> {
+  return request<Hideout>(`/hideout/buildings/${slot}/upgrade`, {
+    method: "POST",
+    body: JSON.stringify(building ? { building } : {}),
+  });
+}
+
+export function moveDistrict(districtId: number): Promise<Hideout> {
+  return request<Hideout>("/hideout/district", {
+    method: "POST",
+    body: JSON.stringify({ districtId }),
+  });
+}
+
+export function getTurf(): Promise<TurfResponse> {
+  return request<TurfResponse>("/turf");
+}
+
+// --- Social ---
+
+export function getConversations(): Promise<{ conversations: Conversation[] }> {
+  return request("/messages");
+}
+
+export function getThread(username: string, before?: number): Promise<{ messages: ChatMessage[] }> {
+  const q = before ? `?before=${before}` : "";
+  return request(`/messages/${encodeURIComponent(username)}${q}`);
+}
+
+export function sendMessage(username: string, body: string): Promise<ChatMessage> {
+  return request<ChatMessage>(`/messages/${encodeURIComponent(username)}`, {
+    method: "POST",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function getDistrictChat(after = 0): Promise<{ districtId: number; messages: ChatMessage[] }> {
+  return request(`/district-chat${after ? `?after=${after}` : ""}`);
+}
+
+export function postDistrictChat(body: string): Promise<ChatMessage> {
+  return request<ChatMessage>("/district-chat", {
+    method: "POST",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function setBlocked(username: string, blocked: boolean): Promise<void> {
+  return request<void>(`/blocks/${encodeURIComponent(username)}`, {
+    method: blocked ? "PUT" : "DELETE",
+  });
+}
+
+export function getNotifications(): Promise<{ notifications: GameNotification[] }> {
+  return request("/notifications");
+}
+
+export function markNotificationsRead(): Promise<void> {
+  return request<void>("/notifications/read", { method: "POST" });
+}
+
+export function getUnread(): Promise<UnreadCounts> {
+  return request<UnreadCounts>("/unread");
+}
+
+// --- Progress ---
+
+export function getProgress(): Promise<ProgressResponse> {
+  return request<ProgressResponse>("/progress");
+}
+
+export function claimStreak(): Promise<{ streak: Streak; rewardFish: number; rewardXp: number }> {
+  return request("/streak/claim", { method: "POST" });
 }
 
 // --- Dev ---

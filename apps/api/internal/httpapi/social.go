@@ -84,6 +84,10 @@ func (s *Server) handleSendMessage(w http.ResponseWriter, r *http.Request) {
 // handleDistrictRoom implements GET /api/v1/district-chat?after=.
 func (s *Server) handleDistrictRoom(w http.ResponseWriter, r *http.Request) {
 	user := UserFromContext(r.Context())
+	if err := s.hideout.Ensure(r.Context(), user.ID); err != nil {
+		s.writeSocialError(w, err)
+		return
+	}
 	district, msgs, err := s.social.DistrictRoom(r.Context(), user.ID, queryInt64(r, "after"))
 	if err != nil {
 		s.writeSocialError(w, err)
@@ -102,6 +106,10 @@ func (s *Server) handlePostDistrictRoom(w http.ResponseWriter, r *http.Request) 
 	}
 	var req messageRequest
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if err := s.hideout.Ensure(r.Context(), user.ID); err != nil {
+		s.writeSocialError(w, err)
 		return
 	}
 	m, err := s.social.PostDistrict(r.Context(), user.ID, user.Username, req.Body)

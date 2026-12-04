@@ -239,6 +239,8 @@ export interface LinkedWallet {
 export interface WalletResponse {
   balances: Balances;
   coinsPerUsdt: number;
+  /** display price of one coin in toman */
+  coinValueToman: number;
   withdrawalFeeUsdt: number;
   linkedWallet: LinkedWallet | null;
   deposits: Deposit[];
@@ -297,3 +299,179 @@ export interface LeaderboardResponse {
 }
 
 export type LeaderboardPeriod = "global" | "weekly" | "streak";
+
+// --- Hideout (mafia city core) ---
+
+export type GoodKey = "fish" | "ice" | "pearls" | "contraband" | "arms";
+export type RacketKey = Exclude<GoodKey, "fish">;
+export type BuildingKey = "headquarters" | "stash_house" | "fish_market" | "racket";
+
+export interface HideoutGood {
+  key: GoodKey;
+  amount: number;
+  perHour: number;
+}
+
+export interface HideoutBuilding {
+  slot: number;
+  building: BuildingKey;
+  level: number;
+}
+
+export interface HideoutQueue {
+  slot: number;
+  building: BuildingKey;
+  targetLevel: number;
+  cost: Record<string, number>;
+  startedAt: string;
+  finishesAt: string;
+}
+
+export interface Hideout {
+  id: string;
+  name: string;
+  district: { id: number; name: string; racket: RacketKey };
+  serverTime: string;
+  capacity: number;
+  goods: HideoutGood[];
+  buildings: HideoutBuilding[];
+  queue: HideoutQueue | null;
+}
+
+export interface HideoutCatalog {
+  version: string;
+  buildings: {
+    key: BuildingKey;
+    description: string;
+    /** cost under "racket" means the district's racket good */
+    levels: { level: number; cost: Record<string, number>; buildSeconds: number }[];
+  }[];
+}
+
+// --- Turf wars ---
+
+export interface DistrictStanding {
+  id: number;
+  name: string;
+  racket: RacketKey;
+  x: number;
+  y: number;
+  families: number;
+  nightsWon: number;
+  lockedTonight: number;
+}
+
+export interface TurfResult {
+  night: string;
+  districtId: number;
+  districtName: string;
+  fighters: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  scoreMilli: number;
+  rank: number;
+  won: boolean;
+  pot: number;
+  payoutEach: number;
+  settledAt: string;
+}
+
+export type TurfOutcome = "WON" | "LOST" | "REFUNDED";
+
+export interface TurfResponse {
+  nextNight: string;
+  stakeCoins: number;
+  fightStakeCoins: number;
+  houseCutPct: number;
+  coinValueToman: number;
+  districts: DistrictStanding[];
+  lastWar: TurfResult[];
+  me: {
+    districtId: number;
+    moveAvailableAt: string | null;
+    latest: {
+      night: string;
+      districtId: number;
+      stake: number;
+      outcome: TurfOutcome | null;
+      payout: number;
+    } | null;
+  };
+}
+
+// --- Social ---
+
+export interface ChatMessage {
+  id: number;
+  from: string;
+  mine: boolean;
+  body: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface Conversation {
+  peer: string;
+  lastBody: string;
+  lastMine: boolean;
+  lastAt: string;
+  unreadCount: number;
+}
+
+export type NotificationKind =
+  | "message"
+  | "build_complete"
+  | "fight_result"
+  | "turf_result"
+  | "achievement"
+  | "streak";
+
+export interface GameNotification {
+  id: number;
+  kind: NotificationKind;
+  payload: Record<string, unknown>;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface UnreadCounts {
+  messages: number;
+  notifications: number;
+}
+
+// --- Progress ---
+
+export interface Rank {
+  key: "associate" | "soldier" | "capo" | "consigliere" | "underboss" | "boss" | "godfather";
+  title: string;
+  minLevel: number;
+}
+
+export interface Streak {
+  current: number;
+  best: number;
+  claimedToday: boolean;
+  nextDay: number;
+  nextFish: number;
+  nextXp: number;
+  lastDay: string | null;
+}
+
+export interface ProgressResponse {
+  level: number;
+  xp: number;
+  levelXp: number;
+  nextLevelXp: number;
+  rank: Rank;
+  nextRank: Rank | null;
+  streak: Streak;
+  achievements: {
+    key: string;
+    title: string;
+    description: string;
+    rewardXp: number;
+    rewardFish: number;
+    unlockedAt: string | null;
+  }[];
+}
