@@ -14,6 +14,7 @@ tags:
   - name: game
   - name: economy
   - name: battle
+  - name: city
   - name: ops
   - name: admin
 paths:
@@ -195,6 +196,74 @@ paths:
       responses:
         '200': { description: Purchased, content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseResult' } } } }
         '402': { description: Insufficient funds, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /api/v1/city:
+    get:
+      tags: [city]
+      summary: The player's city. Founded on first call; finishes any construction that is due.
+      description: >
+        Resources are accrued server-side up to serverTime (amount + perHour × elapsed, capped at
+        capacity). Clients may animate counters from serverTime with the same formula.
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/City' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/city/catalog:
+    get:
+      tags: [city]
+      summary: Building catalog with cost and build time for the first 10 levels. Public and cacheable.
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, buildings]
+                properties:
+                  version: { type: string }
+                  buildings:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, description, levels]
+                      properties:
+                        key: { $ref: '#/components/schemas/BuildingKey' }
+                        description: { type: string }
+                        levels:
+                          type: array
+                          items:
+                            type: object
+                            required: [level, cost, buildSeconds]
+                            properties:
+                              level: { type: integer }
+                              cost: { $ref: '#/components/schemas/ResourceCost' }
+                              buildSeconds: { type: integer }
+  /api/v1/city/buildings/{slot}/upgrade:
+    post:
+      tags: [city]
+      summary: Start building in an empty slot, or upgrade the building in it. One construction at a time.
+      description: >
+        Cost and duration are computed by the server. Slot 0 always holds the town hall; other
+        buildings may not exceed the town hall's level. Rate limited per player.
+      security: [{ session: [] }]
+      parameters:
+        - { name: slot, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 7 } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                building: { $ref: '#/components/schemas/BuildingKey' }
+      responses:
+        '200': { description: Construction started, content: { application/json: { schema: { $ref: '#/components/schemas/City' } } } }
+        '400': { description: Invalid slot or building, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: 'BUILD_QUEUE_BUSY, REQUIREMENT_NOT_MET or INSUFFICIENT_RESOURCES', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Rate limited, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
   /api/v1/battle/today:
     get:
@@ -605,6 +674,56 @@ components:
       properties:
         code: { type: string }
         message: { type: string }
+    ResourceKey: { type: string, enum: [ice, fish, stone, crystal, salt] }
+    BuildingKey: { type: string, enum: [town_hall, warehouse, ice_quarry, luxury_workshop] }
+    ResourceCost:
+      type: object
+      description: Whole units per resource key ("luxury" in the catalog = the city's island luxury).
+      additionalProperties: { type: integer }
+    City:
+      type: object
+      required: [id, name, island, serverTime, capacity, resources, buildings, queue]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        island:
+          type: object
+          required: [id, name, luxury]
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            luxury: { $ref: '#/components/schemas/ResourceKey' }
+        serverTime: { type: string, format: date-time }
+        capacity: { type: integer, description: Storage cap per resource (whole units) }
+        resources:
+          type: array
+          items:
+            type: object
+            required: [key, amount, perHour]
+            properties:
+              key: { $ref: '#/components/schemas/ResourceKey' }
+              amount: { type: integer }
+              perHour: { type: integer }
+        buildings:
+          type: array
+          items:
+            type: object
+            required: [slot, building, level]
+            properties:
+              slot: { type: integer }
+              building: { $ref: '#/components/schemas/BuildingKey' }
+              level: { type: integer }
+        queue:
+          nullable: true
+          type: object
+          required: [slot, building, targetLevel, cost, startedAt, finishesAt]
+          properties:
+            slot: { type: integer }
+            building: { $ref: '#/components/schemas/BuildingKey' }
+            targetLevel: { type: integer }
+            cost: { $ref: '#/components/schemas/ResourceCost' }
+            startedAt: { type: string, format: date-time }
+            finishesAt: { type: string, format: date-time }
     SensitiveAction:
       type: object
       required: [reason]

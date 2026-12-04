@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	adminsvc "pengu/internal/admin"
+	"pengu/internal/city"
 	"pengu/internal/config"
 	"pengu/internal/ledger"
 	"pengu/internal/store"
@@ -26,6 +27,9 @@ type Server struct {
 
 	authLimiter      *RateLimiter // player signup/login: 10 req/min/IP
 	adminAuthLimiter *RateLimiter // admin WebAuthn ceremonies: 6 req/min/IP
+
+	city              *city.Service
+	cityActionLimiter *RateLimiter // city mutations: 2 req/s per user, burst 5
 }
 
 // NewServer builds a Server.
@@ -34,7 +38,7 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 	if adminErr == nil {
 		adminErr = adminService.Bootstrap(context.Background())
 	}
-	return &Server{
+	srv := &Server{
 		cfg:              cfg,
 		store:            st,
 		ledger:           ledger.New(st.Pool()),
@@ -42,7 +46,16 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		adminInitErr:     adminErr,
 		authLimiter:      NewRateLimiter(10.0/60.0, 10), // 10 per minute per IP
 		adminAuthLimiter: NewRateLimiter(6.0/60.0, 6),   // 6 per minute per IP
+
+		city:              city.New(st.Pool()),
+		cityActionLimiter: NewRateLimiter(2, 5),
 	}
+	// Drop idle buckets so per-IP / per-user limiter maps stay bounded.
+	// (Previously never started: the maps grew for the life of the process.)
+	for _, rl := range []*RateLimiter{srv.authLimiter, srv.adminAuthLimiter, srv.cityActionLimiter} {
+		go rl.cleanupLoop(time.Minute, 10*time.Minute, nil)
+	}
+	return srv
 }
 
 // Router assembles the chi router with all middleware and routes.
@@ -78,6 +91,11 @@ func (s *Server) Router() http.Handler {
 		r.Route("/tasks", func(r chi.Router) {
 			r.With(s.requireAuth).Get("/", s.handleListTasks)
 			r.With(s.requireAuth).Post("/{taskKey}/complete", s.handleCompleteTask)
+		})
+		r.Route("/city", func(r chi.Router) {
+			r.With(s.requireAuth).Get("/", s.handleGetCity)
+			r.Get("/catalog", s.handleCityCatalog)
+			r.With(s.requireAuth).Post("/buildings/{slot}/upgrade", s.handleUpgradeBuilding)
 		})
 		r.With(s.requireAuth).Get("/wallet", s.handleWallet)
 		r.With(s.requireAuth).Get("/home", s.handleHome)
