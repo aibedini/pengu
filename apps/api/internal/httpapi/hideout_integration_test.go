@@ -165,7 +165,9 @@ func TestHideoutConcurrentUpgradesPayOnce(t *testing.T) {
 		t.Fatalf("build_queue rows = %d, want 1", queued)
 	}
 	_, body := c.do("GET", "/api/v1/hideout", "", cookie, "")
-	if fish := goodAmount(t, body, hideout.Fish); fish > hideout.StartingFish-120+1 || fish < hideout.StartingFish-240 {
+	// The first construction also unlocks the "first_brick" achievement (+100 fish).
+	paidOnce := int64(hideout.StartingFish - 120 + 100)
+	if fish := goodAmount(t, body, hideout.Fish); fish > paidOnce+1 || fish < paidOnce-120 {
 		t.Fatalf("fish = %d: paid other than once", fish)
 	}
 }

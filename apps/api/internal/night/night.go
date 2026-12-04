@@ -18,6 +18,7 @@ import (
 	"pengu/internal/fight"
 	"pengu/internal/ledger"
 	"pengu/internal/match"
+	"pengu/internal/social"
 	"pengu/internal/store"
 )
 
@@ -452,6 +453,10 @@ func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, fightID string, a
 			return err
 		}
 		if err := s.store.AddXP(ctx, tx, sd.cs.UserID, int(xp)); err != nil {
+			return err
+		}
+		if err := social.Notify(ctx, tx, sd.cs.UserID, social.KindFightResult, map[string]any{
+			"fightId": fightID, "result": sd.result, "coinsDelta": sd.net, "xp": xp}); err != nil {
 			return err
 		}
 		if err := s.store.UpsertRating(ctx, tx, sd.cs.UserID, newMMR, sd.result); err != nil {

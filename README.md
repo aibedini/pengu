@@ -58,6 +58,16 @@ everyone. All money moves through `ledger.Post` with per-user idempotency keys
 (`internal/night/turf.go`). Families can move district once per `DISTRICT_MOVE_COOLDOWN_HOURS`.
 One coin is displayed as `COIN_VALUE_TOMAN` toman (default 1000).
 
+### Messages, notifications and progression
+
+Players send private messages (`/api/v1/messages/{username}`), talk in their district's room
+(`/api/v1/district-chat`, the team channel), and can block each other. Clients poll
+`/api/v1/unread` for badges and page history by message id; there are no WebSockets. The
+notification feed records finished builds, fight and turf results, DMs (one unread entry per
+sender), achievements and streak claims. `internal/progress` adds mafia ranks from level
+(level = 1 + floor(sqrt(xp / 40))), a daily streak, and achievements. Progression rewards are
+XP and hideout goods only, never coins, because coins are money and only move through the ledger.
+
 ## Knowledge graph (graphify)
 
 The repo is indexed into a queryable knowledge graph with [graphify](https://graphify.net/)

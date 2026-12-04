@@ -16,6 +16,8 @@ tags:
   - name: battle
   - name: hideout
   - name: turf
+  - name: social
+  - name: progress
   - name: ops
   - name: admin
 paths:
@@ -336,6 +338,209 @@ paths:
                           outcome: { type: string, enum: [WON, LOST, REFUNDED], nullable: true }
                           payout: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/messages:
+    get:
+      tags: [social]
+      summary: The player's private conversations, newest first (max 50).
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversations]
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      type: object
+                      required: [peer, lastBody, lastMine, lastAt, unreadCount]
+                      properties:
+                        peer: { type: string }
+                        lastBody: { type: string }
+                        lastMine: { type: boolean }
+                        lastAt: { type: string, format: date-time }
+                        unreadCount: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/messages/{username}:
+    parameters:
+      - { name: username, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [social]
+      summary: Private message history with a player, oldest first. Marks their messages read.
+      security: [{ session: [] }]
+      parameters:
+        - { name: before, in: query, required: false, schema: { type: integer }, description: Page of messages with id below this }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MessageList' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such player, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    post:
+      tags: [social]
+      summary: Send a private message (1-500 characters). Rate limited per player.
+      security: [{ session: [] }]
+      requestBody: { $ref: '#/components/requestBodies/MessageBody' }
+      responses:
+        '201': { description: Sent, content: { application/json: { schema: { $ref: '#/components/schemas/ChatMessage' } } } }
+        '400': { description: Empty, too long, or to yourself, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: The recipient blocked you, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: No such player, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Rate limited, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/v1/district-chat:
+    get:
+      tags: [social]
+      summary: The player's district room (their team). Poll with after= for new lines.
+      security: [{ session: [] }]
+      parameters:
+        - { name: after, in: query, required: false, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [districtId, messages]
+                properties:
+                  districtId: { type: integer }
+                  messages: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: No hideout yet, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    post:
+      tags: [social]
+      summary: Post to the district room. Rate limited per player.
+      security: [{ session: [] }]
+      requestBody: { $ref: '#/components/requestBodies/MessageBody' }
+      responses:
+        '201': { description: Posted, content: { application/json: { schema: { $ref: '#/components/schemas/ChatMessage' } } } }
+        '400': { description: Empty or too long, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { description: Rate limited, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/v1/blocks/{username}:
+    parameters:
+      - { name: username, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [social]
+      summary: Block a player (no DMs from them; their district-room lines are hidden).
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Blocked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such player, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      tags: [social]
+      summary: Unblock a player.
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Unblocked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/notifications:
+    get:
+      tags: [social]
+      summary: Newest 50 notifications (build done, fight result, turf result, DM, achievement, streak).
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications]
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, kind, payload, createdAt, read]
+                      properties:
+                        id: { type: integer }
+                        kind: { type: string, enum: [message, build_complete, fight_result, turf_result, achievement, streak] }
+                        payload: { type: object, additionalProperties: true }
+                        createdAt: { type: string, format: date-time }
+                        read: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/notifications/read:
+    post:
+      tags: [social]
+      summary: Mark every notification read.
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/unread:
+    get:
+      tags: [social]
+      summary: Unread private messages and notifications, for the nav badge. Poll every ~30s.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [messages, notifications]
+                properties:
+                  messages: { type: integer }
+                  notifications: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/progress:
+    get:
+      tags: [progress]
+      summary: Level, mafia rank, daily streak and achievements. Unlocks newly earned achievements.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [level, xp, levelXp, nextLevelXp, rank, nextRank, streak, achievements]
+                properties:
+                  level: { type: integer }
+                  xp: { type: integer }
+                  levelXp: { type: integer }
+                  nextLevelXp: { type: integer }
+                  rank: { $ref: '#/components/schemas/Rank' }
+                  nextRank: { allOf: [{ $ref: '#/components/schemas/Rank' }], nullable: true }
+                  streak: { $ref: '#/components/schemas/Streak' }
+                  achievements:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, title, description, rewardXp, rewardFish, unlockedAt]
+                      properties:
+                        key: { type: string }
+                        title: { type: string }
+                        description: { type: string }
+                        rewardXp: { type: integer }
+                        rewardFish: { type: integer }
+                        unlockedAt: { type: string, format: date-time, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/streak/claim:
+    post:
+      tags: [progress]
+      summary: Claim today's streak reward (fish and XP, never coins). Once per game day.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Claimed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [streak, rewardFish, rewardXp]
+                properties:
+                  streak: { $ref: '#/components/schemas/Streak' }
+                  rewardFish: { type: integer }
+                  rewardXp: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: ALREADY_CLAIMED, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/v1/hideout/buildings/{slot}/upgrade:
     post:
       tags: [hideout]
@@ -746,6 +951,15 @@ components:
     Conflict: { description: Conflict, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     RateLimited: { description: Rate limited, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   requestBodies:
+    MessageBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [body]
+            properties:
+              body: { type: string, minLength: 1, maxLength: 500 }
     AdminChallenge:
       required: true
       content:
@@ -777,6 +991,39 @@ components:
       type: object
       description: Whole units per good key ("racket" in the catalog = the racket good of the hideout's district).
       additionalProperties: { type: integer }
+    ChatMessage:
+      type: object
+      required: [id, from, mine, body, createdAt, read]
+      properties:
+        id: { type: integer }
+        from: { type: string }
+        mine: { type: boolean }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+    MessageList:
+      type: object
+      required: [messages]
+      properties:
+        messages: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } }
+    Rank:
+      type: object
+      required: [key, title, minLevel]
+      properties:
+        key: { type: string, enum: [associate, soldier, capo, consigliere, underboss, boss, godfather] }
+        title: { type: string }
+        minLevel: { type: integer }
+    Streak:
+      type: object
+      required: [current, best, claimedToday, nextDay, nextFish, nextXp, lastDay]
+      properties:
+        current: { type: integer }
+        best: { type: integer }
+        claimedToday: { type: boolean }
+        nextDay: { type: integer }
+        nextFish: { type: integer }
+        nextXp: { type: integer }
+        lastDay: { type: string, format: date, nullable: true }
     Hideout:
       type: object
       required: [id, name, district, serverTime, capacity, goods, buildings, queue]

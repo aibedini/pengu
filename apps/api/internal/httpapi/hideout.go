@@ -114,6 +114,7 @@ func (s *Server) handleUpgradeBuilding(w http.ResponseWriter, r *http.Request) {
 	v, err := s.hideout.Upgrade(r.Context(), user.ID, slot, req.Building)
 	switch {
 	case err == nil:
+		s.onGameEvent(r.Context(), user.ID, eventBuildStarted)
 		writeJSON(w, http.StatusOK, toHideoutDTO(v))
 	case errors.Is(err, hideout.ErrInvalidSlot), errors.Is(err, hideout.ErrUnknownBuilding),
 		errors.Is(err, hideout.ErrSlotMismatch), errors.Is(err, hideout.ErrAlreadyBuilt):

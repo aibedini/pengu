@@ -17,6 +17,8 @@ import (
 	"pengu/internal/config"
 	"pengu/internal/hideout"
 	"pengu/internal/ledger"
+	"pengu/internal/progress"
+	"pengu/internal/social"
 	"pengu/internal/store"
 )
 
@@ -39,6 +41,9 @@ type Server struct {
 	hideout              *hideout.Service
 	hideoutActionLimiter limiter // hideout mutations: 2 req/s per user, burst 5
 	turfCache            *ttlCache[cityTurf]
+	social               *social.Service
+	progress             *progress.Service
+	messageLimiter       limiter // messages: 1 req/s per user, burst 5
 }
 
 // NewServer builds a Server.
@@ -71,7 +76,10 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		hideout:              hideout.New(st.Pool()),
 		hideoutActionLimiter: newLimiter(kv, "hideout", 2, 5),
 		turfCache:            newTTLCache[cityTurf](turfCacheTTL),
+		social:               social.New(st.Pool()),
+		messageLimiter:       newLimiter(kv, "messages", 1, 5),
 	}
+	srv.progress = progress.New(st.Pool(), srv.hideout, srv.gameTimezone())
 	return srv
 }
 
@@ -131,6 +139,27 @@ func (s *Server) Router() http.Handler {
 			r.With(s.requireAuth).Post("/district", s.handleMoveDistrict)
 		})
 		r.With(s.requireAuth).Get("/turf", s.handleTurf)
+		r.Route("/messages", func(r chi.Router) {
+			r.Use(s.requireAuth)
+			r.Get("/", s.handleConversations)
+			r.Get("/{username}", s.handleThread)
+			r.Post("/{username}", s.handleSendMessage)
+		})
+		r.Route("/district-chat", func(r chi.Router) {
+			r.Use(s.requireAuth)
+			r.Get("/", s.handleDistrictRoom)
+			r.Post("/", s.handlePostDistrictRoom)
+		})
+		r.With(s.requireAuth).Put("/blocks/{username}", s.handleBlock)
+		r.With(s.requireAuth).Delete("/blocks/{username}", s.handleBlock)
+		r.Route("/notifications", func(r chi.Router) {
+			r.Use(s.requireAuth)
+			r.Get("/", s.handleNotifications)
+			r.Post("/read", s.handleReadNotifications)
+		})
+		r.With(s.requireAuth).Get("/unread", s.handleUnread)
+		r.With(s.requireAuth).Get("/progress", s.handleProgress)
+		r.With(s.requireAuth).Post("/streak/claim", s.handleClaimStreak)
 		r.With(s.requireAuth).Get("/wallet", s.handleWallet)
 		r.With(s.requireAuth).Get("/home", s.handleHome)
 		r.Route("/leaderboard", func(r chi.Router) {

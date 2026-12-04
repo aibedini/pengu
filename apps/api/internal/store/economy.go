@@ -295,10 +295,12 @@ func (s *Store) RecordTaskProgress(ctx context.Context, tx pgx.Tx, userID string
 }
 
 // AddXP credits XP to the player's stats inside the caller's transaction.
-// (Level-ups are a later phase.)
+// Level follows XP: 1 + floor(sqrt(xp / 40)) (see progress.LevelForXP).
 func (s *Store) AddXP(ctx context.Context, tx pgx.Tx, userID string, xp int) error {
 	if _, err := tx.Exec(ctx,
-		`UPDATE player_stats SET xp = xp + $2, updated_at = now() WHERE user_id = $1`,
+		`UPDATE player_stats SET xp = xp + $2,
+		        level = GREATEST(level, 1 + floor(sqrt((xp + $2) / 40.0))::int),
+		        updated_at = now() WHERE user_id = $1`,
 		userID, xp,
 	); err != nil {
 		return fmt.Errorf("store: add xp: %w", err)

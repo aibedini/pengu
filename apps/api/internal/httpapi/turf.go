@@ -117,6 +117,7 @@ func (s *Server) handleMoveDistrict(w http.ResponseWriter, r *http.Request) {
 	var cd hideout.MoveCooldownError
 	switch {
 	case err == nil:
+		s.onGameEvent(r.Context(), user.ID, eventDistrictMoved)
 		writeJSON(w, http.StatusOK, toHideoutDTO(v))
 	case errors.As(err, &cd):
 		writeError(w, http.StatusConflict, CodeMoveCooldown, "you can move again at "+cd.Until.UTC().Format(time.RFC3339))
