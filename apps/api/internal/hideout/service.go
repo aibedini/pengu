@@ -1,4 +1,4 @@
-package city
+package hideout
 
 import (
 	"context"
@@ -16,14 +16,14 @@ const EventBuildComplete = "build_complete"
 
 // Errors returned by Upgrade; handlers map them to 4xx responses.
 var (
-	ErrInvalidSlot       = errors.New("city: invalid slot")
-	ErrUnknownBuilding   = errors.New("city: unknown building")
-	ErrSlotMismatch      = errors.New("city: slot holds a different building")
-	ErrAlreadyBuilt      = errors.New("city: building already exists in another slot")
-	ErrQueueBusy         = errors.New("city: a construction is already in progress")
-	ErrMaxLevel          = errors.New("city: building is at max level")
-	ErrTownHallTooLow    = errors.New("city: town hall level too low")
-	ErrInsufficientStock = errors.New("city: not enough resources")
+	ErrInvalidSlot        = errors.New("hideout: invalid slot")
+	ErrUnknownBuilding    = errors.New("hideout: unknown building")
+	ErrSlotMismatch       = errors.New("hideout: slot holds a different building")
+	ErrAlreadyBuilt       = errors.New("hideout: building already exists in another slot")
+	ErrQueueBusy          = errors.New("hideout: a construction is already in progress")
+	ErrMaxLevel           = errors.New("hideout: building is at max level")
+	ErrHeadquartersTooLow = errors.New("hideout: headquarters level too low")
+	ErrInsufficientStock  = errors.New("hideout: not enough resources")
 )
 
 // Building is one constructed building.
@@ -44,22 +44,22 @@ type QueueItem struct {
 	FinishesAt  time.Time
 }
 
-// View is a city as the player sees it at time At.
+// View is a hideout as the player sees it at time At.
 type View struct {
-	ID         string
-	Name       string
-	IslandID   int
-	IslandName string
-	Luxury     string
-	At         time.Time
-	Stock      Stock // milli-units, accrued to At
-	PerHour    map[string]int64
-	Cap        int64 // whole units per resource
-	Buildings  []Building
-	Queue      *QueueItem
+	ID           string
+	Name         string
+	DistrictID   int
+	DistrictName string
+	Racket       string
+	At           time.Time
+	Stock        Stock // milli-units, accrued to At
+	PerHour      map[string]int64
+	Cap          int64 // whole units per resource
+	Buildings    []Building
+	Queue        *QueueItem
 }
 
-// Service runs city operations against Postgres.
+// Service runs hideout operations against Postgres.
 type Service struct {
 	pool *pgxpool.Pool
 	now  func() time.Time
@@ -73,18 +73,18 @@ func (s *Service) WithClock(now func() time.Time) *Service {
 	return &Service{pool: s.pool, now: now}
 }
 
-type cityRow struct {
-	id          string
-	name        string
-	islandID    int
-	islandName  string
-	luxury      string
-	stock       Stock
-	resourcesAt time.Time
-	buildings   []Building
+type hideoutRow struct {
+	id           string
+	name         string
+	districtID   int
+	districtName string
+	racket       string
+	stock        Stock
+	resourcesAt  time.Time
+	buildings    []Building
 }
 
-func (c *cityRow) levels() Levels {
+func (c *hideoutRow) levels() Levels {
 	l := Levels{}
 	for _, b := range c.buildings {
 		l[b.Key] = b.Level
@@ -92,24 +92,24 @@ func (c *cityRow) levels() Levels {
 	return l
 }
 
-const cityColumns = `c.id, c.name, c.island_id, i.name, i.luxury,
-	c.ice_milli, c.fish_milli, c.stone_milli, c.crystal_milli, c.salt_milli, c.resources_at`
+const hideoutColumns = `h.id, h.name, h.district_id, d.name, d.racket,
+	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.resources_at`
 
-func scanCity(row pgx.Row) (*cityRow, error) {
-	c := &cityRow{stock: Stock{}}
-	var ice, fish, stone, crystal, salt int64
-	if err := row.Scan(&c.id, &c.name, &c.islandID, &c.islandName, &c.luxury,
-		&ice, &fish, &stone, &crystal, &salt, &c.resourcesAt); err != nil {
+func scanHideout(row pgx.Row) (*hideoutRow, error) {
+	c := &hideoutRow{stock: Stock{}}
+	var fish, ice, pearls, contraband, arms int64
+	if err := row.Scan(&c.id, &c.name, &c.districtID, &c.districtName, &c.racket,
+		&fish, &ice, &pearls, &contraband, &arms, &c.resourcesAt); err != nil {
 		return nil, err
 	}
-	c.stock[Ice], c.stock[Fish], c.stock[Stone], c.stock[Crystal], c.stock[Salt] = ice, fish, stone, crystal, salt
+	c.stock[Fish], c.stock[Ice], c.stock[Pearls], c.stock[Contraband], c.stock[Arms] = fish, ice, pearls, contraband, arms
 	return c, nil
 }
 
-func (s *Service) loadBuildings(ctx context.Context, tx pgx.Tx, c *cityRow) error {
-	rows, err := tx.Query(ctx, `SELECT slot, building, level FROM city_buildings WHERE city_id = $1 ORDER BY slot`, c.id)
+func (s *Service) loadBuildings(ctx context.Context, tx pgx.Tx, c *hideoutRow) error {
+	rows, err := tx.Query(ctx, `SELECT slot, building, level FROM hideout_buildings WHERE hideout_id = $1 ORDER BY slot`, c.id)
 	if err != nil {
-		return fmt.Errorf("city: load buildings: %w", err)
+		return fmt.Errorf("hideout: load buildings: %w", err)
 	}
 	defer rows.Close()
 	c.buildings = nil
@@ -123,133 +123,133 @@ func (s *Service) loadBuildings(ctx context.Context, tx pgx.Tx, c *cityRow) erro
 	return rows.Err()
 }
 
-// lockCityByUser locks the player's city row, creating the city first if the
-// player has none. Concurrent first requests converge on one city.
-func (s *Service) lockCityByUser(ctx context.Context, tx pgx.Tx, userID string, now time.Time) (*cityRow, error) {
-	q := `SELECT ` + cityColumns + ` FROM cities c JOIN islands i ON i.id = c.island_id WHERE c.user_id = $1 FOR UPDATE OF c`
-	c, err := scanCity(tx.QueryRow(ctx, q, userID))
+// lockHideoutByUser locks the player's hideout row, creating it first if the
+// player has none. Concurrent first requests converge on one hideout.
+func (s *Service) lockHideoutByUser(ctx context.Context, tx pgx.Tx, userID string, now time.Time) (*hideoutRow, error) {
+	q := `SELECT ` + hideoutColumns + ` FROM hideouts h JOIN districts d ON d.id = h.district_id WHERE h.user_id = $1 FOR UPDATE OF h`
+	c, err := scanHideout(tx.QueryRow(ctx, q, userID))
 	if errors.Is(err, pgx.ErrNoRows) {
-		if err := s.createCity(ctx, tx, userID, now); err != nil {
+		if err := s.createHideout(ctx, tx, userID, now); err != nil {
 			return nil, err
 		}
-		c, err = scanCity(tx.QueryRow(ctx, q, userID))
+		c, err = scanHideout(tx.QueryRow(ctx, q, userID))
 	}
 	if err != nil {
-		return nil, fmt.Errorf("city: lock city: %w", err)
+		return nil, fmt.Errorf("hideout: lock hideout: %w", err)
 	}
 	return c, s.loadBuildings(ctx, tx, c)
 }
 
-func (s *Service) createCity(ctx context.Context, tx pgx.Tx, userID string, now time.Time) error {
-	// Least-populated island first, ties by id: spreads players evenly.
-	var islandID int
+func (s *Service) createHideout(ctx context.Context, tx pgx.Tx, userID string, now time.Time) error {
+	// Least-crowded district first, ties by id: spreads families evenly.
+	var districtID int
 	if err := tx.QueryRow(ctx,
-		`SELECT i.id FROM islands i LEFT JOIN cities c ON c.island_id = i.id
-		 GROUP BY i.id ORDER BY count(c.id), i.id LIMIT 1`).Scan(&islandID); err != nil {
-		return fmt.Errorf("city: pick island: %w", err)
+		`SELECT d.id FROM districts d LEFT JOIN hideouts h ON h.district_id = d.id
+		 GROUP BY d.id ORDER BY count(h.id), d.id LIMIT 1`).Scan(&districtID); err != nil {
+		return fmt.Errorf("hideout: pick district: %w", err)
 	}
-	var cityID string
+	var hideoutID string
 	err := tx.QueryRow(ctx,
-		`INSERT INTO cities (user_id, island_id, name, ice_milli, resources_at)
-		 VALUES ($1, $2, 'New Colony', $3, $4)
+		`INSERT INTO hideouts (user_id, district_id, name, fish_milli, resources_at)
+		 VALUES ($1, $2, 'Safehouse', $3, $4)
 		 ON CONFLICT (user_id) DO NOTHING RETURNING id`,
-		userID, islandID, int64(StartingIce)*Milli, now).Scan(&cityID)
+		userID, districtID, int64(StartingFish)*Milli, now).Scan(&hideoutID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // created concurrently; the caller re-reads it
 	}
 	if err != nil {
-		return fmt.Errorf("city: create: %w", err)
+		return fmt.Errorf("hideout: create: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO city_buildings (city_id, slot, building, level) VALUES ($1, $2, $3, 1)`,
-		cityID, TownHallSlot, TownHall); err != nil {
-		return fmt.Errorf("city: create town hall: %w", err)
+		`INSERT INTO hideout_buildings (hideout_id, slot, building, level) VALUES ($1, $2, $3, 1)`,
+		hideoutID, HeadquartersSlot, Headquarters); err != nil {
+		return fmt.Errorf("hideout: create headquarters: %w", err)
 	}
 	return nil
 }
 
 // completeDue finishes a construction whose time has come (at most one is
 // active). Resources are accrued up to the finish instant at the old rates
-// before the level changes, so a finished quarry only produces more from
+// before the level changes, so a finished fish market only produces more from
 // the moment it finished. Idempotent: only BUILDING rows transition.
-func (s *Service) completeDue(ctx context.Context, tx pgx.Tx, c *cityRow, until, now time.Time) (bool, error) {
+func (s *Service) completeDue(ctx context.Context, tx pgx.Tx, c *hideoutRow, until, now time.Time) (bool, error) {
 	var q QueueItem
 	err := tx.QueryRow(ctx,
 		`SELECT id, slot, building, target_level, finishes_at FROM build_queue
-		 WHERE city_id = $1 AND status = 'BUILDING' AND finishes_at <= $2`,
+		 WHERE hideout_id = $1 AND status = 'BUILDING' AND finishes_at <= $2`,
 		c.id, until).Scan(&q.ID, &q.Slot, &q.Building, &q.TargetLevel, &q.FinishesAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("city: due build: %w", err)
+		return false, fmt.Errorf("hideout: due build: %w", err)
 	}
 	levels := c.levels()
-	c.stock = Accrue(c.stock, ProductionPerHour(levels, c.luxury), StorageCap(levels)*Milli, c.resourcesAt, q.FinishesAt)
+	c.stock = Accrue(c.stock, ProductionPerHour(levels, c.racket), StorageCap(levels)*Milli, c.resourcesAt, q.FinishesAt)
 	if q.FinishesAt.After(c.resourcesAt) {
 		c.resourcesAt = q.FinishesAt
 	}
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO city_buildings (city_id, slot, building, level) VALUES ($1, $2, $3, $4)
-		 ON CONFLICT (city_id, slot) DO UPDATE SET level = EXCLUDED.level
-		 WHERE city_buildings.building = EXCLUDED.building`,
+		`INSERT INTO hideout_buildings (hideout_id, slot, building, level) VALUES ($1, $2, $3, $4)
+		 ON CONFLICT (hideout_id, slot) DO UPDATE SET level = EXCLUDED.level
+		 WHERE hideout_buildings.building = EXCLUDED.building`,
 		c.id, q.Slot, q.Building, q.TargetLevel); err != nil {
-		return false, fmt.Errorf("city: apply level: %w", err)
+		return false, fmt.Errorf("hideout: apply level: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE build_queue SET status = 'DONE', completed_at = finishes_at WHERE id = $1 AND status = 'BUILDING'`,
 		q.ID); err != nil {
-		return false, fmt.Errorf("city: close build: %w", err)
+		return false, fmt.Errorf("hideout: close build: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE scheduled_events SET status = 'DONE', processed_at = $3
 		 WHERE kind = $1 AND ref_id = $2 AND status = 'PENDING'`,
 		EventBuildComplete, q.ID, now); err != nil {
-		return false, fmt.Errorf("city: close event: %w", err)
+		return false, fmt.Errorf("hideout: close event: %w", err)
 	}
 	return true, s.loadBuildings(ctx, tx, c)
 }
 
-func (s *Service) persistStock(ctx context.Context, tx pgx.Tx, c *cityRow) error {
+func (s *Service) persistStock(ctx context.Context, tx pgx.Tx, c *hideoutRow) error {
 	_, err := tx.Exec(ctx,
-		`UPDATE cities SET ice_milli = $2, fish_milli = $3, stone_milli = $4, crystal_milli = $5,
-		 salt_milli = $6, resources_at = $7 WHERE id = $1`,
-		c.id, c.stock[Ice], c.stock[Fish], c.stock[Stone], c.stock[Crystal], c.stock[Salt], c.resourcesAt)
+		`UPDATE hideouts SET fish_milli = $2, ice_milli = $3, pearls_milli = $4, contraband_milli = $5,
+		 arms_milli = $6, resources_at = $7 WHERE id = $1`,
+		c.id, c.stock[Fish], c.stock[Ice], c.stock[Pearls], c.stock[Contraband], c.stock[Arms], c.resourcesAt)
 	if err != nil {
-		return fmt.Errorf("city: persist stock: %w", err)
+		return fmt.Errorf("hideout: persist stock: %w", err)
 	}
 	return nil
 }
 
-func (s *Service) activeQueue(ctx context.Context, tx pgx.Tx, cityID string) (*QueueItem, error) {
+func (s *Service) activeQueue(ctx context.Context, tx pgx.Tx, hideoutID string) (*QueueItem, error) {
 	var q QueueItem
 	var cost []byte
 	err := tx.QueryRow(ctx,
 		`SELECT id, slot, building, target_level, cost, started_at, finishes_at
-		 FROM build_queue WHERE city_id = $1 AND status = 'BUILDING'`, cityID).
+		 FROM build_queue WHERE hideout_id = $1 AND status = 'BUILDING'`, hideoutID).
 		Scan(&q.ID, &q.Slot, &q.Building, &q.TargetLevel, &cost, &q.StartedAt, &q.FinishesAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("city: active queue: %w", err)
+		return nil, fmt.Errorf("hideout: active queue: %w", err)
 	}
 	if err := json.Unmarshal(cost, &q.Cost); err != nil {
-		return nil, fmt.Errorf("city: decode cost: %w", err)
+		return nil, fmt.Errorf("hideout: decode cost: %w", err)
 	}
 	return &q, nil
 }
 
-func (s *Service) view(ctx context.Context, tx pgx.Tx, c *cityRow, at time.Time) (View, error) {
+func (s *Service) view(ctx context.Context, tx pgx.Tx, c *hideoutRow, at time.Time) (View, error) {
 	levels := c.levels()
-	perHour := ProductionPerHour(levels, c.luxury)
+	perHour := ProductionPerHour(levels, c.racket)
 	capUnits := StorageCap(levels)
 	q, err := s.activeQueue(ctx, tx, c.id)
 	if err != nil {
 		return View{}, err
 	}
 	return View{
-		ID: c.id, Name: c.name, IslandID: c.islandID, IslandName: c.islandName, Luxury: c.luxury,
+		ID: c.id, Name: c.name, DistrictID: c.districtID, DistrictName: c.districtName, Racket: c.racket,
 		At:        at,
 		Stock:     Accrue(c.stock, perHour, capUnits*Milli, c.resourcesAt, at),
 		PerHour:   perHour,
@@ -259,7 +259,7 @@ func (s *Service) view(ctx context.Context, tx pgx.Tx, c *cityRow, at time.Time)
 	}, nil
 }
 
-// Get returns the player's city, creating it on first visit and finishing
+// Get returns the player's hideout, creating it on first visit and finishing
 // any construction that is due. It writes only when something changed.
 func (s *Service) Get(ctx context.Context, userID string) (View, error) {
 	now := s.now()
@@ -269,7 +269,7 @@ func (s *Service) Get(ctx context.Context, userID string) (View, error) {
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	c, err := s.lockCityByUser(ctx, tx, userID, now)
+	c, err := s.lockHideoutByUser(ctx, tx, userID, now)
 	if err != nil {
 		return View{}, err
 	}
@@ -302,7 +302,7 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	c, err := s.lockCityByUser(ctx, tx, userID, now)
+	c, err := s.lockHideoutByUser(ctx, tx, userID, now)
 	if err != nil {
 		return View{}, err
 	}
@@ -310,7 +310,7 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 		return View{}, err
 	}
 	levels := c.levels()
-	c.stock = Accrue(c.stock, ProductionPerHour(levels, c.luxury), StorageCap(levels)*Milli, c.resourcesAt, now)
+	c.stock = Accrue(c.stock, ProductionPerHour(levels, c.racket), StorageCap(levels)*Milli, c.resourcesAt, now)
 	if now.After(c.resourcesAt) {
 		c.resourcesAt = now
 	}
@@ -335,10 +335,10 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 		}
 		building = current.Key
 		target = current.Level + 1
-	case slot == TownHallSlot:
-		building = TownHall
+	case slot == HeadquartersSlot:
+		building = Headquarters
 	default:
-		if building == TownHall {
+		if building == Headquarters {
 			return View{}, ErrSlotMismatch
 		}
 		if _, exists := levels[building]; exists {
@@ -349,16 +349,16 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 	if !ok {
 		return View{}, ErrUnknownBuilding
 	}
-	if slot == TownHallSlot && building != TownHall {
+	if slot == HeadquartersSlot && building != Headquarters {
 		return View{}, ErrSlotMismatch
 	}
 	if target > MaxLevel {
 		return View{}, ErrMaxLevel
 	}
-	if building != TownHall && target > levels[TownHall] {
-		return View{}, ErrTownHallTooLow
+	if building != Headquarters && target > levels[Headquarters] {
+		return View{}, ErrHeadquartersTooLow
 	}
-	cost := UpgradeCost(spec, target, c.luxury)
+	cost := UpgradeCost(spec, target, c.racket)
 	if !CanAfford(c.stock, cost) {
 		return View{}, ErrInsufficientStock
 	}
@@ -371,15 +371,15 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 	finishes := now.Add(UpgradeTime(spec, target))
 	var queueID string
 	if err := tx.QueryRow(ctx,
-		`INSERT INTO build_queue (city_id, slot, building, target_level, cost, started_at, finishes_at)
+		`INSERT INTO build_queue (hideout_id, slot, building, target_level, cost, started_at, finishes_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
 		c.id, slot, building, target, costJSON, now, finishes).Scan(&queueID); err != nil {
-		return View{}, fmt.Errorf("city: enqueue: %w", err)
+		return View{}, fmt.Errorf("hideout: enqueue: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO scheduled_events (kind, ref_id, city_id, due_at) VALUES ($1, $2, $3, $4)`,
+		`INSERT INTO scheduled_events (kind, ref_id, hideout_id, due_at) VALUES ($1, $2, $3, $4)`,
 		EventBuildComplete, queueID, c.id, finishes); err != nil {
-		return View{}, fmt.Errorf("city: schedule: %w", err)
+		return View{}, fmt.Errorf("hideout: schedule: %w", err)
 	}
 	if err := s.persistStock(ctx, tx, c); err != nil {
 		return View{}, err
@@ -391,27 +391,27 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 	return v, tx.Commit(ctx)
 }
 
-// ProcessDue completes due constructions for up to `limit` cities and
+// ProcessDue completes due constructions for up to `limit` hideouts and
 // returns how many it completed. Safe to run from several workers at once:
-// a city locked by a player request or another worker is skipped (that
+// a hideout locked by a player request or another worker is skipped (that
 // holder completes it), and completion itself is idempotent.
 func (s *Service) ProcessDue(ctx context.Context, limit int) (int, error) {
 	now := s.now()
 	rows, err := s.pool.Query(ctx,
-		`SELECT city_id FROM scheduled_events
+		`SELECT hideout_id FROM scheduled_events
 		 WHERE status = 'PENDING' AND kind = $1 AND due_at <= $2
 		 ORDER BY due_at LIMIT $3`, EventBuildComplete, now, limit)
 	if err != nil {
-		return 0, fmt.Errorf("city: due events: %w", err)
+		return 0, fmt.Errorf("hideout: due events: %w", err)
 	}
-	var cityIDs []string
+	var hideoutIDs []string
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
 			return 0, err
 		}
-		cityIDs = append(cityIDs, id)
+		hideoutIDs = append(hideoutIDs, id)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -419,8 +419,8 @@ func (s *Service) ProcessDue(ctx context.Context, limit int) (int, error) {
 	}
 
 	done := 0
-	for _, id := range cityIDs {
-		ok, err := s.processCity(ctx, id, now)
+	for _, id := range hideoutIDs {
+		ok, err := s.processHideout(ctx, id, now)
 		if err != nil {
 			return done, err
 		}
@@ -431,20 +431,20 @@ func (s *Service) ProcessDue(ctx context.Context, limit int) (int, error) {
 	return done, nil
 }
 
-func (s *Service) processCity(ctx context.Context, cityID string, now time.Time) (bool, error) {
+func (s *Service) processHideout(ctx context.Context, hideoutID string, now time.Time) (bool, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	c, err := scanCity(tx.QueryRow(ctx,
-		`SELECT `+cityColumns+` FROM cities c JOIN islands i ON i.id = c.island_id
-		 WHERE c.id = $1 FOR UPDATE OF c SKIP LOCKED`, cityID))
+	c, err := scanHideout(tx.QueryRow(ctx,
+		`SELECT `+hideoutColumns+` FROM hideouts h JOIN districts d ON d.id = h.district_id
+		 WHERE h.id = $1 FOR UPDATE OF h SKIP LOCKED`, hideoutID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil // busy elsewhere (or deleted): its holder completes it
 	}
 	if err != nil {
-		return false, fmt.Errorf("city: lock for event: %w", err)
+		return false, fmt.Errorf("hideout: lock for event: %w", err)
 	}
 	if err := s.loadBuildings(ctx, tx, c); err != nil {
 		return false, err

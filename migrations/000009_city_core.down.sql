@@ -1,5 +1,0 @@
-DROP TABLE IF EXISTS scheduled_events;
-DROP TABLE IF EXISTS build_queue;
-DROP TABLE IF EXISTS city_buildings;
-DROP TABLE IF EXISTS cities;
-DROP TABLE IF EXISTS islands;
