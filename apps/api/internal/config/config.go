@@ -33,9 +33,13 @@ type Config struct {
 	AdminWithdrawalThreshold  int64
 
 	MaxActivePlayers int
-	GameTimezone     string
-	LoadoutLockTime  string
-	FightTime        string
+
+	// ValkeyURL (redis://host:6379/0) enables rate limits shared across API
+	// replicas. Empty keeps them process-local.
+	ValkeyURL       string
+	GameTimezone    string
+	LoadoutLockTime string
+	FightTime       string
 
 	// FakeMoneyMode accepts any well-formed tx hash as a verified deposit.
 	// When false, chain verification is required (not yet implemented).
@@ -88,6 +92,7 @@ func Load() (Config, error) {
 		AdminWithdrawalThreshold:  int64(getEnvInt("ADMIN_WITHDRAWAL_TWO_MAN_THRESHOLD_COINS", 50000)),
 
 		MaxActivePlayers: getEnvInt("MAX_ACTIVE_PLAYERS", 1000),
+		ValkeyURL:        getEnv("VALKEY_URL", ""),
 		GameTimezone:     getEnv("GAME_TIMEZONE", "UTC"),
 		LoadoutLockTime:  getEnv("LOADOUT_LOCK_TIME", "23:55"),
 		FightTime:        getEnv("FIGHT_TIME", "00:00"),
