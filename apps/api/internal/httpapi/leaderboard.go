@@ -1,8 +1,11 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strconv"
+
+	"pengu/internal/store"
 )
 
 type leaderboardEntry struct {
@@ -27,8 +30,10 @@ type leaderboardResponse struct {
 
 func (s *Server) handleLeaderboard(w http.ResponseWriter, r *http.Request) {
 	period := r.URL.Query().Get("period")
-	if period == "" {
-		period = "global"
+	switch period {
+	case "weekly", "streak":
+	default:
+		period = "global" // the store treats unknown periods as global; normalise so cache keys stay bounded
 	}
 	limitStr := r.URL.Query().Get("limit")
 	limit := 50
@@ -42,7 +47,12 @@ func (s *Server) handleLeaderboard(w http.ResponseWriter, r *http.Request) {
 		userID = user.ID
 	}
 
-	rows, err := s.store.Leaderboard(r.Context(), period, limit, userID)
+	// The public board is identical for every caller, so serve it from a
+	// short-lived shared cache instead of re-aggregating all fights per hit.
+	key := period + ":" + strconv.Itoa(limit)
+	rows, err := s.leaderboardCache.Get(r.Context(), key, func(ctx context.Context) ([]store.LeaderboardRow, error) {
+		return s.store.Leaderboard(ctx, period, limit, "")
+	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
 		return
