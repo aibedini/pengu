@@ -155,6 +155,31 @@ func (s *Store) PlayersWithFightTonight(ctx context.Context, night string) (map[
 	return out, rows.Err()
 }
 
+// RefundedPlayersTonight returns users whose stake for night was already
+// refunded (ledger idempotency key refund:{night}:{user_id}). A retried
+// night run must not pair them again: their stake has left escrow.
+func (s *Store) RefundedPlayersTonight(ctx context.Context, night string) (map[string]bool, error) {
+	prefix := "refund:" + night + ":"
+	rows, err := s.pool.Query(ctx,
+		`SELECT substr(idempotency_key, length($1) + 1) FROM ledger_transactions
+		 WHERE reason = 'fight_stake_refund' AND starts_with(idempotency_key, $1)`,
+		prefix,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("store: refunded players: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // --- Combatants & snapshots ---
 
 // CombatStats is a player's fully-resolved fighting state for one night.

@@ -1,4 +1,4 @@
-.PHONY: dev dev-web dev-api dev-worker migrate-up migrate-down db-up db-down test-api build backup
+.PHONY: dev dev-web dev-api dev-worker migrate-up migrate-down db-up db-down test-api build backup graph
 
 # --- local dev ---
 db-up:
@@ -35,3 +35,8 @@ stack-down:
 # --- backups (see scripts/backup.sh; destination must be offsite) ---
 backup:
 	bash scripts/backup.sh
+
+# --- knowledge graph for AI agents (graphify; AST-only, no API cost) ---
+# pip install "graphifyy[sql]"   # [sql] also indexes migrations/*.sql
+graph:
+	graphify update .
