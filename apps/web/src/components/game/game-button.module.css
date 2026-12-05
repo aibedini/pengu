@@ -1,0 +1,119 @@
+.button {
+  --game-button-text: #4a0000;
+  --game-button-text-shadow: 0 2px 4px rgb(0 0 0 / 30%);
+  --game-button-text-stroke: transparent;
+  --game-button-text-stroke-width: 0px;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  min-width: min(100%, 11.25rem);
+  max-width: 100%;
+  cursor: pointer;
+  place-items: center;
+  border: 0;
+  padding: 0 2.5rem;
+  color: var(--game-button-text);
+  background: transparent;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 45%));
+  transition:
+    transform 100ms ease,
+    filter 100ms ease,
+    opacity 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.artwork {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.label {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.0375rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: var(--game-button-text-shadow);
+  -webkit-text-stroke-color: var(--game-button-text-stroke);
+  -webkit-text-stroke-width: var(--game-button-text-stroke-width);
+  paint-order: stroke fill;
+  transform: translateY(-1px);
+  user-select: none;
+}
+
+.compact {
+  height: 3.5rem;
+  padding-inline: 1.75rem;
+  font-size: 0.8125rem;
+}
+
+.default {
+  height: 4.375rem;
+  font-size: 1rem;
+}
+
+.large {
+  height: 5.25rem;
+  padding-inline: 2.5rem;
+  font-size: clamp(0.875rem, 4vw, 1.1875rem);
+}
+
+.button[data-art-state="loading"] .artwork {
+  opacity: 0;
+}
+
+.button[data-art-state="loading"]::before,
+.button[data-art-state="error"]::before {
+  position: absolute;
+  z-index: -1;
+  inset: 14% 3%;
+  content: "";
+  border: 2px solid rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 7%);
+}
+
+.button[data-art-state="error"]::before {
+  border-color: rgb(242 85 90 / 48%);
+}
+
+.button:hover:not(:disabled) {
+  filter: drop-shadow(0 8px 18px rgb(0 0 0 / 50%)) brightness(1.07);
+}
+
+.button:active:not(:disabled) {
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 40%)) brightness(0.97);
+  transform: translateY(3px) scale(0.99);
+}
+
+.button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-ice) 76%, white);
+  outline-offset: 4px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  filter: grayscale(0.72) drop-shadow(0 5px 5px rgb(0 0 0 / 22%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .artwork {
+    transition-duration: 0.01ms;
+  }
+
+  .button:active:not(:disabled) {
+    transform: none;
+  }
+}

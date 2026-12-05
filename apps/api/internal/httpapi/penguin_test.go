@@ -9,7 +9,7 @@ import (
 
 func TestLoadoutLockedAt(t *testing.T) {
 	utc := time.UTC
-	tehran, err := time.LoadLocation("Asia/Tehran") // UTC+3:30, exercises non-UTC tz
+	localZone, err := time.LoadLocation("Asia/Kathmandu") // UTC+5:45, exercises a non-UTC offset.
 	if err != nil {
 		t.Fatalf("load tz: %v", err)
 	}
@@ -35,12 +35,12 @@ func TestLoadoutLockedAt(t *testing.T) {
 		{"after fight time", at(utc, 2026, 8, 10, 0, 30, 0), utc, "23:55", "00:00", false, false},
 		{"morning same day", at(utc, 2026, 8, 9, 9, 0, 0), utc, "23:55", "00:00", false, false},
 
-		// Same window in a non-UTC timezone (half-hour offset).
-		{"tehran before lock", at(tehran, 2026, 8, 9, 23, 54, 59), tehran, "23:55", "00:00", false, false},
-		{"tehran inside window", at(tehran, 2026, 8, 9, 23, 56, 0), tehran, "23:55", "00:00", false, true},
-		{"tehran at fight time", at(tehran, 2026, 8, 10, 0, 0, 0), tehran, "23:55", "00:00", false, false},
-		// The same instant as "tehran inside window", expressed in UTC.
-		{"utc view of tehran window", at(utc, 2026, 8, 9, 20, 26, 0), tehran, "23:55", "00:00", false, true},
+		// Same window in a non-UTC timezone with a fractional-hour offset.
+		{"local zone before lock", at(localZone, 2026, 8, 9, 23, 54, 59), localZone, "23:55", "00:00", false, false},
+		{"local zone inside window", at(localZone, 2026, 8, 9, 23, 56, 0), localZone, "23:55", "00:00", false, true},
+		{"local zone at fight time", at(localZone, 2026, 8, 10, 0, 0, 0), localZone, "23:55", "00:00", false, false},
+		// The same instant as "local zone inside window", expressed in UTC.
+		{"utc view of local window", at(utc, 2026, 8, 9, 18, 11, 0), localZone, "23:55", "00:00", false, true},
 
 		// Window that does not cross midnight (lock < fight same day).
 		{"same-day window before", at(utc, 2026, 8, 9, 20, 59, 0), utc, "21:00", "22:00", false, false},

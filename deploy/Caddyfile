@@ -25,7 +25,12 @@
 	}
 
 	# API: never cache (balances, wallet, deposit verification are authenticated)
-	handle_path /api/* {
+	handle /healthz {
+		header Cache-Control "no-store"
+		reverse_proxy api:8080
+	}
+
+	handle /api/* {
 		header Cache-Control "no-store"
 		reverse_proxy api:8080 {
 			header_up X-Forwarded-For {client_ip}
@@ -48,7 +53,7 @@
 # Path=/admin/v1, SameSite=Strict) are fully isolated from player traffic.
 # Production: set ADMIN_DOMAIN (e.g. admin.penguinworld.example) and point
 # ADMIN_WEBAUTHN_RP_ID / ADMIN_WEBAUTHN_ORIGINS at this origin in .env.
-admin.{$ADMIN_DOMAIN:localhost} {
+{$ADMIN_DOMAIN:admin.localhost} {
 	encode zstd gzip
 
 	header {
