@@ -6,15 +6,15 @@ import { useRouter } from "next/navigation";
 import { Lock, Minus, Plus, Swords } from "lucide-react";
 import { toast } from "sonner";
 
-import { ApiError, getFightBuild, putFightBuild } from "@/lib/api";
-import type { FightBuild, FightBuildState, FightCard } from "@/lib/types";
+import { ApiError, getFightBuild, putFightBuild, runSandbox } from "@/lib/api";
+import type { FightBuild, FightBuildState, FightCard, SandboxResult } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { OpponentPanel } from "@/components/game/opponent-panel";
-import { cardName, finisherName, num, perkName, statName } from "@/lib/fa";
+import { cardName, dummyName, finisherName, num, perkName, statName } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 
 type StatKey = "power" | "guard" | "speed" | "tactics";
@@ -57,6 +57,7 @@ export default function FightPlanPage() {
   const [error, setError] = React.useState<ApiError | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
+  const [trial, setTrial] = React.useState<SandboxResult | null>(null);
 
   const apply = React.useCallback((s: FightBuildState) => {
     setState(s);
@@ -113,6 +114,24 @@ export default function FightPlanPage() {
       toast.success("نقشه‌ات ذخیره شد. امشب با همین می‌ری تو دعوا.");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "یه مشکلی پیش اومد. دوباره امتحان کن.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function tryAgainst(dummy: string) {
+    if (!draft) return;
+    setBusy(true);
+    try {
+      setTrial(await runSandbox(draft, dummy));
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError && err.status === 429
+          ? "تمرین‌های امروزت تموم شد."
+          : err instanceof ApiError
+            ? err.message
+            : "یه مشکلی پیش اومد. دوباره امتحان کن."
+      );
     } finally {
       setBusy(false);
     }
@@ -269,6 +288,28 @@ export default function FightPlanPage() {
           })}
         </div>
         <p className="text-[11px] text-text-muted">سطح ۳ دو تا و سطح ۶ سه تا مهارت می‌تونی برداری.</p>
+      </section>
+
+      <section aria-label="تمرین با آدمک" className="flex flex-col gap-2">
+        <span className="text-[11px] font-medium tracking-[0.16em] text-text-muted">تمرین با آدمک</span>
+        <Card className="flex flex-col gap-3 p-3">
+          <p className="text-xs text-text-muted">
+            همین نقشه رو (حتی قبل از ذخیره) صد بار جلوی یه آدمک امتحان کن. فقط برای یاد گرفتنه و حریف امشبت نیست.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {Object.keys(dummyName).map((d) => (
+              <Button key={d} size="sm" variant="secondary" disabled={busy || !valid} onClick={() => tryAgainst(d)}>
+                {dummyName[d]}
+              </Button>
+            ))}
+          </div>
+          {trial && (
+            <p className="text-sm">
+              جلوی {dummyName[trial.dummy]} از {num(trial.runs)} دعوا {num(Math.round(trial.winRate * trial.runs))} تا رو بردی.
+              <span className="text-xs text-text-muted"> ({num(trial.runsLeft)} تمرین دیگه برای امروز)</span>
+            </p>
+          )}
+        </Card>
       </section>
 
       <div className="flex items-center justify-between gap-3">

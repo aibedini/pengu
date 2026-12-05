@@ -195,6 +195,22 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   and with every one-card change (6 alternatives) and returns win rates, best first; `best` is set
   when a change gains more than 2 points. Cached after the first request. Older-engine fights
   answer 409.
+- **Hidden rating:** Glicko-2 (`ratings.mmr` = rounded rating, plus `rd`, `vol`, `last_night`),
+  start 1000, RD 350 down to 50, tau 0.5; RD widens for nights without a fight. Matchmaking never
+  pairs ratings more than 300 apart, or levels more than 3 apart.
+- **Leagues and seasons:** a season is 28 nights (season 1 starts 2026-12-07). Visible league points:
+  a night win +20..+30, a loss −15..−25, by how strong the opponent was. Leagues every 300 points:
+  STREET, ALLEY, DISTRICT, CITY (3 divisions of 100 each, 3 lowest); the top 100 of CITY are
+  GODFATHER. A new season starts from half of last season's points. `GET /season`. Screen `/season`.
+  Practice nights don't move league points. Season-end rewards are not built yet.
+- **Street fights** (`GET /street`, `POST /street/fight` with Idempotency-Key): 5 tickets a game day,
+  against the saved build ("ghost") of a random real fighter within 3 levels. Win 15 fish + 8 XP,
+  draw 10 + 5, loss 5 + 3. Never coins, never the night rating. Screen `/street`.
+- **Sandbox** (`POST /battle/sandbox {build, dummy}`): 100 fights of a (possibly unsaved) build
+  against a public dummy (heavy, fast, clever, balanced), 30 runs a day. Never tonight's opponent.
+- **Practice nights:** a fighter's first `PRACTICE_NIGHTS` (default 3) nights have no stake and no
+  turf stake; they only meet other practice fighters and earn fish (30/20/10) and XP. Notification
+  payload has `practice: true` and `fish`.
 - **Verify:** `GET /battle/fights/{id}/verify` returns seed, inputs, secret hash, and (after the
   night) the secret and `seedMatches`.
 - **Turf score** is shrunk toward 50%: (wins + draws/2 + 10) / (fighters + 20). A fight against your

@@ -211,6 +211,12 @@ function describe(n: GameNotification): { text: string; href?: string } {
       const r = String(p.result);
       const word = r === "WIN" ? "بردی" : r === "LOSS" ? "باختی" : "مساوی کردی";
       const delta = Number(p.coinsDelta);
+      if (p.practice) {
+        return {
+          text: `دعوای تمرینی دیشب رو ${word} (${num(Number(p.fish))} ماهی)`,
+          href: p.fightId ? `/battle/result/${p.fightId}` : "/battle",
+        };
+      }
       return {
         text: `دعوای دیشب رو ${word} (${signed(delta)} سکه)`,
         href: p.fightId ? `/battle/result/${p.fightId}` : "/battle",

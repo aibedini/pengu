@@ -39,6 +39,10 @@ import type {
   FightBuildState,
   OpponentResponse,
   FightAnalysis,
+  SeasonResponse,
+  StreetBoard,
+  StreetFightResult,
+  SandboxResult,
 } from "./types";
 import { errorText } from "./fa";
 
@@ -115,6 +119,22 @@ export function getOpponent(): Promise<OpponentResponse> {
 
 export function getFightAnalysis(fightId: string): Promise<FightAnalysis> {
   return request<FightAnalysis>(`/battle/fights/${fightId}/analysis`);
+}
+
+export function getSeason(): Promise<SeasonResponse> {
+  return request<SeasonResponse>("/season");
+}
+
+export function getStreet(): Promise<StreetBoard> {
+  return request<StreetBoard>("/street");
+}
+
+export function streetFight(key: string = idempotencyKey()): Promise<StreetFightResult> {
+  return request<StreetFightResult>("/street/fight", { method: "POST", headers: { "Idempotency-Key": key } });
+}
+
+export function runSandbox(build: FightBuild, dummy: string): Promise<SandboxResult> {
+  return request<SandboxResult>("/battle/sandbox", { method: "POST", body: JSON.stringify({ build, dummy }) });
 }
 
 export function getPenguin(): Promise<PenguinResponse> {

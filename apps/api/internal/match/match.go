@@ -14,6 +14,8 @@ const (
 	MaxCombatRatingGap = 0.40
 	MaxLevelDiff       = 3
 	RecentNights       = 3 // avoid rematches from the last N nights
+	// MaxRatingGap: hidden ratings further apart than this never fight.
+	MaxRatingGap = 300
 	// RivalWindow is how many compatible candidates (in MMR order) Pair
 	// looks through for a rival-district opponent before settling for a
 	// teammate.
@@ -32,6 +34,13 @@ type Candidate struct {
 	// Pair prefers opponents from a rival district so turf wars are
 	// decided between families, not inside one.
 	Team int
+	// Cluster groups accounts that look like one person (shared device,
+	// wallet, network or referral chain). Same non-empty cluster never
+	// fights: it would let one person move money between accounts.
+	Cluster string
+	// Practice marks a new player's stake-free night; practice fighters
+	// only meet each other.
+	Practice bool
 }
 
 // Pairing is a matched fight; A and B are stable positions (not sides).
@@ -50,6 +59,15 @@ func compatible(a, b Candidate, recentOpponents map[string]map[string]bool) bool
 		return false
 	}
 	if diff := a.Level - b.Level; diff > MaxLevelDiff || diff < -MaxLevelDiff {
+		return false
+	}
+	if gap := a.MMR - b.MMR; gap > MaxRatingGap || gap < -MaxRatingGap {
+		return false
+	}
+	if a.Cluster != "" && a.Cluster == b.Cluster {
+		return false
+	}
+	if a.Practice != b.Practice {
 		return false
 	}
 	if recentOpponents[a.UserID][b.UserID] {

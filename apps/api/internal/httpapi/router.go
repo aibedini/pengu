@@ -205,12 +205,19 @@ func (s *Server) Router() http.Handler {
 		r.Route("/dev", func(r chi.Router) {
 			r.Post("/run-fight", s.handleDevRunFight)
 		})
+		r.With(s.requireAuth).Get("/season", s.handleSeason)
+		r.Route("/street", func(r chi.Router) {
+			r.Use(s.requireAuth)
+			r.Get("/", s.handleStreet)
+			r.Post("/fight", s.handleStreetFight)
+		})
 		r.Route("/battle", func(r chi.Router) {
 			r.With(s.requireAuth).Get("/today", s.handleBattleToday)
 			r.With(s.requireAuth).Get("/fights/{fightId}", s.handleFightDetail)
 			r.With(s.requireAuth).Get("/fights/{fightId}/verify", s.handleFightVerify)
 			r.With(s.requireAuth).Get("/build", s.handleGetFightBuild)
 			r.With(s.requireAuth).Get("/opponent", s.handleOpponent)
+			r.With(s.requireAuth).Post("/sandbox", s.handleSandbox)
 			r.With(s.requireAuth).Get("/fights/{fightId}/analysis", s.handleFightAnalysis)
 			r.With(s.requireAuth).Put("/build", s.handlePutFightBuild)
 		})

@@ -760,6 +760,40 @@ paths:
         '200': { description: 'runs, baseline, whatIfs[] {phase, card, winRate, delta}, best', content: { application/json: { schema: { type: object } } } }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/battle/sandbox:
+    post:
+      tags: [battle]
+      summary: 'Try a build 100 times against a public dummy (heavy, fast, clever, balanced); 30 runs a day'
+      security: [{ session: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [build, dummy], properties: { build: { $ref: '#/components/schemas/FightBuild' }, dummy: { type: string, enum: [heavy, fast, clever, balanced] } } } } } }
+      responses:
+        '200': { description: 'dummy, runs, winRate, drawRate, runsLeft, sampleResult, events, exchanges', content: { application/json: { schema: { type: object } } } }
+        '400': { description: Invalid build or dummy }
+        '429': { description: No runs left today }
+  /api/v1/season:
+    get:
+      tags: [battle]
+      summary: Current 28-night season, your league points, league/division and the top 20
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'season, startsOn, endsOn, nightsLeft, me, placement, top[]', content: { application/json: { schema: { type: object } } } }
+  /api/v1/street:
+    get:
+      tags: [battle]
+      summary: Street-fight tickets left today and your last 10 street fights
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'ticketsLeft, ticketsMax, recent[]', content: { application/json: { schema: { type: object } } } }
+  /api/v1/street/fight:
+    post:
+      tags: [battle]
+      summary: 'One street fight against a ghost (a real fighter''s saved build). Fish and XP only; 5 a day'
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { description: 'id, result, fish, xp, ticketsLeft, ghost, exchanges, hpA, hpB, events', content: { application/json: { schema: { type: object } } } }
+        '429': { description: No tickets left today }
   /api/v1/battle/build:
     get:
       tags: [battle]

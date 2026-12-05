@@ -105,6 +105,14 @@ export default function BattlePage() {
     <main className="flex flex-1 flex-col gap-6 px-4 py-6">
       <header className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold tracking-tighter">دعوا</h1>
+        <div className="flex gap-1">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/street">دعوای کوچه</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/season">لیگ</Link>
+          </Button>
+        </div>
         <Badge
           variant={
             data.phase === "SETTLED"

@@ -616,6 +616,23 @@ export function fightLabel(label: string | undefined, type: string): string {
   return label;
 }
 
+/** Leagues, lowest to highest. */
+export const leagueName: Record<string, string> = {
+  STREET: "خیابون",
+  ALLEY: "کوچه",
+  DISTRICT: "محله",
+  CITY: "شهر",
+  GODFATHER: "پدرخوانده",
+};
+
+/** Practice dummies. */
+export const dummyName: Record<string, string> = {
+  heavy: "آدمک سنگین",
+  fast: "آدمک فرز",
+  clever: "آدمک زرنگ",
+  balanced: "آدمک معمولی",
+};
+
 /** Fight plan cards. */
 export const cardName: Record<string, string> = {
   RUSH: "یورش",

@@ -101,3 +101,41 @@ func TestPlanningNightUsesFixedPairsAndFrozenBuilds(t *testing.T) {
 		t.Fatalf("fights: %d", n)
 	}
 }
+
+// New fighters' first nights are practice: no stake moves, they only meet
+// each other, and the loser still gets fish.
+func TestPracticeNightHasNoStake(t *testing.T) {
+	st := testStore(t)
+	lg := ledger.New(st.Pool())
+	cfg := testConfig()
+	cfg.PracticeNights = 3
+	svc := night.New(cfg, st, lg)
+	ctx := context.Background()
+	nightDate := time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC)
+
+	a := provisionUser(t, st, lg, "new-a", 1000)
+	b := provisionUser(t, st, lg, "new-b", 10) // practice needs no stake (100)
+	if locked, _, err := svc.LockPhase(ctx, nightDate); err != nil || locked != 2 {
+		t.Fatalf("lock: %d %v", locked, err)
+	}
+	if esc, _ := lg.EscrowBalance(ctx); esc != 0 {
+		t.Fatalf("practice escrowed %d", esc)
+	}
+	if err := svc.RunNight(ctx, nightDate); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if cashOf(t, lg, a) != 1000 || cashOf(t, lg, b) != 10 {
+		t.Fatalf("practice moved coins: %d %d", cashOf(t, lg, a), cashOf(t, lg, b))
+	}
+	var fights int
+	if err := st.Pool().QueryRow(ctx, `SELECT count(*) FROM fights WHERE night = '2026-08-21' AND settled_at IS NOT NULL`).Scan(&fights); err != nil || fights != 1 {
+		t.Fatalf("practice fight not settled: %d %v", fights, err)
+	}
+	// Rated now: the hidden rating moved and RD shrank.
+	for _, u := range []string{a, b} {
+		var rd float64
+		if err := st.Pool().QueryRow(ctx, `SELECT rd FROM ratings WHERE user_id = $1`, u).Scan(&rd); err != nil || rd >= 350 {
+			t.Fatalf("rating not updated for %s: %v %v", u, rd, err)
+		}
+	}
+}

@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS night_practice;
+DROP TABLE IF EXISTS street_fights;
+DROP TABLE IF EXISTS battle_daily_usage;
+DROP TABLE IF EXISTS season_standings;
+ALTER TABLE ratings DROP COLUMN IF EXISTS last_night, DROP COLUMN IF EXISTS vol, DROP COLUMN IF EXISTS rd;

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"sort"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 
 	"pengu/internal/config"
 	"pengu/internal/fight"
+	"pengu/internal/hideout"
+	"pengu/internal/league"
 	"pengu/internal/ledger"
 	"pengu/internal/match"
 	"pengu/internal/social"
@@ -30,16 +33,24 @@ const (
 	XPDraw = 15
 )
 
+// Practice-night fish rewards (never coins).
+const (
+	PracticeFishWin  = 30
+	PracticeFishDraw = 20
+	PracticeFishLoss = 10
+)
+
 // Service runs the night cycle.
 type Service struct {
-	cfg    config.Config
-	store  *store.Store
-	ledger *ledger.Service
+	cfg     config.Config
+	store   *store.Store
+	ledger  *ledger.Service
+	hideout *hideout.Service
 }
 
 // New builds a Service.
 func New(cfg config.Config, st *store.Store, lg *ledger.Service) *Service {
-	return &Service{cfg: cfg, store: st, ledger: lg}
+	return &Service{cfg: cfg, store: st, ledger: lg, hideout: hideout.New(st.Pool())}
 }
 
 func nightString(t time.Time) string { return t.Format("2006-01-02") }
@@ -98,6 +109,12 @@ func (s *Service) LockPlayers(ctx context.Context, night time.Time, players []st
 // lockOne locks one player's loadout and escrows their stake atomically.
 // Returns false when the player can't cover the stake.
 func (s *Service) lockOne(ctx context.Context, userID, night string, stake int64) (bool, error) {
+	// A new fighter's first nights are practice: no stake, no turf.
+	if fights, err := s.store.RatedFights(ctx, userID); err != nil {
+		return false, err
+	} else if fights < s.cfg.PracticeNights {
+		return s.store.LockPractice(ctx, userID, night)
+	}
 	bal, err := s.ledger.Balances(ctx, userID)
 	if err != nil {
 		return false, err
@@ -301,6 +318,10 @@ func (s *Service) matchmake(ctx context.Context, night string, statsByUser map[s
 	if err != nil {
 		return nil, nil, err
 	}
+	practice, err := s.store.PracticePlayers(ctx, night)
+	if err != nil {
+		return nil, nil, err
+	}
 	ids := make([]string, 0, len(statsByUser))
 	for id := range statsByUser {
 		ids = append(ids, id)
@@ -311,7 +332,7 @@ func (s *Service) matchmake(ctx context.Context, night string, statsByUser map[s
 		cs := statsByUser[id]
 		candidates = append(candidates, match.Candidate{
 			UserID: cs.UserID, MMR: cs.MMR, CombatRating: cs.CombatRating, Level: cs.Level,
-			Team: teams[cs.UserID],
+			Team: teams[cs.UserID], Practice: practice[cs.UserID],
 		})
 	}
 	recent := map[string]map[string]bool{}
@@ -478,6 +499,18 @@ func (s *Service) settleFight(ctx context.Context, night, fightID string, a, b s
 		return nil
 	}
 
+	practice, err := s.store.IsPractice(ctx, night, a.UserID)
+	if err != nil {
+		return err
+	}
+	if practice {
+		if err := s.applyOutcome(ctx, tx, night, fightID, a, b, o.Result, 0, 0, mirrorResult(o.Result), true,
+			participantNarrative{explanationsA, recommendationA}, participantNarrative{explanationsB, recommendationB}); err != nil {
+			return err
+		}
+		return tx.Commit(ctx)
+	}
+
 	// Payouts from escrow (winner/loser or draw split).
 	stake := s.cfg.FightStakeCoins
 	var payoutA, payoutB int64
@@ -509,14 +542,7 @@ func (s *Service) settleFight(ctx context.Context, night, fightID string, a, b s
 	}
 
 	// Outcome deltas per side.
-	resultB := fight.Loss
-	switch o.Result {
-	case fight.Loss:
-		resultB = fight.Win
-	case fight.Draw:
-		resultB = fight.Draw
-	}
-	if err := s.applyOutcome(ctx, tx, fightID, a, b, o.Result, payoutA-stake, payoutB, resultB,
+	if err := s.applyOutcome(ctx, tx, night, fightID, a, b, o.Result, payoutA-stake, payoutB-stake, mirrorResult(o.Result), false,
 		participantNarrative{explanationsA, recommendationA}, participantNarrative{explanationsB, recommendationB}); err != nil {
 		return err
 	}
@@ -530,59 +556,77 @@ type participantNarrative struct {
 	recommendation *string
 }
 
-func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, fightID string, a, b store.CombatStats, resultA string, netA, payoutB int64, resultB string, narrativeA, narrativeB participantNarrative) error {
-	stake := s.cfg.FightStakeCoins
-	mmrA, err := s.store.GetRating(ctx, a.UserID)
+func mirrorResult(r string) string {
+	switch r {
+	case fight.Win:
+		return fight.Loss
+	case fight.Loss:
+		return fight.Win
+	}
+	return fight.Draw
+}
+
+// applyOutcome writes both sides' results: coins delta, XP, the hidden
+// Glicko-2 rating, season league points and the notification. Practice
+// fights pay fish instead of coins.
+func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, night, fightID string, a, b store.CombatStats, resultA string, netA, netB int64, resultB string, practice bool, narrativeA, narrativeB participantNarrative) error {
+	gA, err := s.store.GetGlicko(ctx, a.UserID, night)
 	if err != nil {
 		return err
 	}
-	mmrB, err := s.store.GetRating(ctx, b.UserID)
+	gB, err := s.store.GetGlicko(ctx, b.UserID, night)
 	if err != nil {
 		return err
 	}
+	season := league.SeasonOf(night)
 
 	type side struct {
-		cs        store.CombatStats
+		userID    string
 		result    string
 		net       int64
-		score     float64
+		me, opp   match.Glicko
 		narrative participantNarrative
 	}
-	scoreA := map[string]float64{fight.Win: 1.0, fight.Loss: 0.0, fight.Draw: 0.5}[resultA]
 	sides := []side{
-		{a, resultA, netA, scoreA, narrativeA},
-		{b, resultB, payoutB - stake, 1.0 - scoreA, narrativeB},
+		{a.UserID, resultA, netA, gA, gB, narrativeA},
+		{b.UserID, resultB, netB, gB, gA, narrativeB},
 	}
 	for _, sd := range sides {
 		var xp int64
+		var score float64
+		var fish int64
 		switch sd.result {
 		case fight.Win:
-			xp = XPWin
+			xp, score, fish = XPWin, 1, PracticeFishWin
 		case fight.Loss:
-			xp = XPLoss
+			xp, score, fish = XPLoss, 0, PracticeFishLoss
 		default:
-			xp = XPDraw
+			xp, score, fish = XPDraw, 0.5, PracticeFishDraw
 		}
-		var delta int
-		var newMMR int
-		if sd.cs.UserID == a.UserID {
-			delta = match.EloDelta(mmrA, mmrB, sd.score)
-			newMMR = mmrA + delta
+		next := sd.me.Update(sd.opp, score)
+		delta := int(math.Round(next.Rating - sd.me.Rating))
+		if err := s.store.UpdateFightPlayerResult(ctx, tx, fightID, sd.userID, sd.result, sd.net, xp, delta, sd.narrative.explanation, sd.narrative.recommendation); err != nil {
+			return err
+		}
+		if err := s.store.AddXP(ctx, tx, sd.userID, int(xp)); err != nil {
+			return err
+		}
+		payload := map[string]any{"fightId": fightID, "result": sd.result, "coinsDelta": sd.net, "xp": xp}
+		if practice {
+			if err := s.hideout.AddGoods(ctx, tx, sd.userID, map[string]int64{hideout.Fish: fish}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			payload["practice"], payload["fish"] = true, fish
 		} else {
-			delta = match.EloDelta(mmrB, mmrA, sd.score)
-			newMMR = mmrB + delta
+			// League points only move on real nights.
+			if err := s.store.AddLeaguePoints(ctx, tx, season, sd.userID, match.LeaguePointsDelta(sd.me.Expected(sd.opp), score), sd.result); err != nil {
+				return err
+			}
 		}
-		if err := s.store.UpdateFightPlayerResult(ctx, tx, fightID, sd.cs.UserID, sd.result, sd.net, xp, delta, sd.narrative.explanation, sd.narrative.recommendation); err != nil {
+		if err := social.Notify(ctx, tx, sd.userID, social.KindFightResult, payload); err != nil {
 			return err
 		}
-		if err := s.store.AddXP(ctx, tx, sd.cs.UserID, int(xp)); err != nil {
-			return err
-		}
-		if err := social.Notify(ctx, tx, sd.cs.UserID, social.KindFightResult, map[string]any{
-			"fightId": fightID, "result": sd.result, "coinsDelta": sd.net, "xp": xp}); err != nil {
-			return err
-		}
-		if err := s.store.UpsertRating(ctx, tx, sd.cs.UserID, newMMR, sd.result); err != nil {
+		if err := s.store.SaveGlicko(ctx, tx, sd.userID, night, next, sd.result); err != nil {
 			return err
 		}
 	}
@@ -591,6 +635,9 @@ func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, fightID string, a
 
 // refundStake returns an unmatched player's escrowed stake.
 func (s *Service) refundStake(ctx context.Context, night, userID string) error {
+	if practice, err := s.store.IsPractice(ctx, night, userID); err != nil || practice {
+		return err // practice fighters staked nothing
+	}
 	stake := s.cfg.FightStakeCoins
 	tx, err := s.store.BeginTx(ctx)
 	if err != nil {

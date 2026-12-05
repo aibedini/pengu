@@ -122,7 +122,13 @@ export type FightEventType =
   | "BLEED"
   | "FREEZE"
   | "SHIELD"
-  | "RAGE";
+  | "RAGE"
+  | "CARD"
+  | "EDGE"
+  | "FINISHER"
+  | "PARRY"
+  | "PERK"
+  | "JUDGES";
 
 export type FightActor = "PLAYER" | "OPPONENT" | "SYSTEM";
 
@@ -790,4 +796,68 @@ export interface FightAnalysis {
   baseline: number;
   whatIfs: FightWhatIf[];
   best: FightWhatIf | null;
+}
+
+export interface LeaguePlacement {
+  league: "STREET" | "ALLEY" | "DISTRICT" | "CITY" | "GODFATHER";
+  division: number;
+  nextAt: number;
+  floorAt: number;
+  godfather: boolean;
+}
+
+export interface SeasonStanding {
+  username?: string;
+  points: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  rank: number;
+}
+
+export interface SeasonResponse {
+  season: number;
+  startsOn: string;
+  endsOn: string;
+  nightsLeft: number;
+  me: SeasonStanding;
+  placement: LeaguePlacement;
+  top: (SeasonStanding & { username: string; placement: LeaguePlacement })[];
+}
+
+export interface StreetFightRow {
+  id: string;
+  ghostName: string;
+  result: "WIN" | "LOSS" | "DRAW";
+  fish: number;
+  xp: number;
+  createdAt: string;
+}
+
+export interface StreetBoard {
+  ticketsLeft: number;
+  ticketsMax: number;
+  recent: StreetFightRow[];
+}
+
+export interface StreetFightResult {
+  id: string;
+  result: "WIN" | "LOSS" | "DRAW";
+  fish: number;
+  xp: number;
+  ticketsLeft: number;
+  ghost: { username: string; level: number };
+  exchanges: number;
+  events: FightEvent[];
+}
+
+export interface SandboxResult {
+  dummy: string;
+  runs: number;
+  winRate: number;
+  drawRate: number;
+  runsLeft: number;
+  sampleResult: "WIN" | "LOSS" | "DRAW";
+  events: FightEvent[];
+  exchanges: number;
 }

@@ -47,7 +47,10 @@ type Config struct {
 	// PairingTime is when stakes are escrowed and tonight's opponents are
 	// announced (planning night). Builds stay editable until LoadoutLockTime.
 	PairingTime string
-	FightTime   string
+	// PracticeNights: a new fighter's first N nights have no stake (fish
+	// and XP only, against other new fighters). 0 turns practice off.
+	PracticeNights int
+	FightTime      string
 
 	// FakeMoneyMode accepts any well-formed tx hash as a verified deposit.
 	// When false, chain verification is required (not yet implemented).
@@ -125,6 +128,7 @@ func Load() (Config, error) {
 		GameTimezone:      getEnv("GAME_TIMEZONE", "UTC"),
 		LoadoutLockTime:   getEnv("LOADOUT_LOCK_TIME", "23:55"),
 		PairingTime:       getEnv("PAIRING_TIME", "22:00"),
+		PracticeNights:    getEnvInt("PRACTICE_NIGHTS", 3),
 		FightTime:         getEnv("FIGHT_TIME", "00:00"),
 		FakeMoneyMode:     getEnvBool("FAKE_MONEY_MODE", true),
 
