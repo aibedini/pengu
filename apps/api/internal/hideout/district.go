@@ -55,7 +55,8 @@ func (s *Service) MoveDistrict(ctx context.Context, userID string, districtID in
 		return View{}, ErrSameDistrict
 	}
 	var name, racket string
-	if err := tx.QueryRow(ctx, `SELECT name, racket FROM districts WHERE id = $1`, districtID).Scan(&name, &racket); err != nil {
+	var worksLevel int
+	if err := tx.QueryRow(ctx, `SELECT name, racket, works_level FROM districts WHERE id = $1`, districtID).Scan(&name, &racket, &worksLevel); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return View{}, ErrUnknownDistrict
 		}
@@ -75,7 +76,7 @@ func (s *Service) MoveDistrict(ctx context.Context, userID string, districtID in
 		`UPDATE hideouts SET district_id = $2, district_changed_at = $3 WHERE id = $1`, c.id, districtID, now); err != nil {
 		return View{}, fmt.Errorf("hideout: move: %w", err)
 	}
-	c.districtID, c.districtName, c.racket = districtID, name, racket
+	c.districtID, c.districtName, c.racket, c.worksLevel = districtID, name, racket, worksLevel
 	v, err := s.view(ctx, tx, c, now)
 	if err != nil {
 		return View{}, err

@@ -15,6 +15,7 @@ const (
 	eventBuildStarted  = "build_started"
 	eventDistrictMoved = "district_moved"
 	eventResearched    = "researched"
+	eventDonated       = "donated"
 )
 
 // onGameEvent re-checks achievements after a player action. Failures are

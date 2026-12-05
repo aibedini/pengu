@@ -99,3 +99,14 @@ func TestOptionsReflectHideout(t *testing.T) {
 		t.Fatalf("cold storage must miss HQ 6 and stash 5: %+v", o.Missing)
 	}
 }
+
+func TestDistrictWorksBoostsRacket(t *testing.T) {
+	base := ProductionPerHour(Levels{Racket: 4}, Pearls)
+	up := ProductionPerHour(Levels{Racket: 4, worksLevelKey: 4}, Pearls)
+	if up[Pearls] != base[Pearls]*120/100 || up[Fish] != base[Fish] {
+		t.Fatalf("works 4 = +20%% pearls only: %v vs %v", up, base)
+	}
+	if WorksCost(1) != 2000 || WorksCost(2) != 3000 {
+		t.Fatalf("works cost %d %d", WorksCost(1), WorksCost(2))
+	}
+}

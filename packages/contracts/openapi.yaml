@@ -266,6 +266,45 @@ paths:
         '404': { description: Unknown research }
         '409': { description: REQUIREMENT_NOT_MET (already done or prerequisites missing) or INSUFFICIENT_RESOURCES (not enough know-how) }
         '429': { description: RATE_LIMITED }
+  /api/v1/district/works:
+    get:
+      tags: [turf]
+      summary: The player's district works, a shared project every family there pays fish into.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DistrictWorks' }
+  /api/v1/district/works/donate:
+    post:
+      tags: [turf]
+      summary: Give fish from the hideout to the district works. Levels up as often as the pool allows.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fish]
+              properties:
+                fish: { type: integer, minimum: 10, maximum: 1000000 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [works, leveledUp]
+                properties:
+                  works: { $ref: '#/components/schemas/DistrictWorks' }
+                  leveledUp: { type: boolean }
+        '400': { description: INVALID_REQUEST }
+        '409': { description: INSUFFICIENT_RESOURCES or WORKS_MAXED }
+        '429': { description: RATE_LIMITED }
   /api/v1/hideout/district:
     post:
       tags: [hideout, turf]
@@ -1146,6 +1185,29 @@ components:
         requires: { type: array, items: { type: string } }
         missing: { type: array, items: { type: string }, description: Prerequisites not researched yet }
         researched: { type: boolean }
+    DistrictWorks:
+      type: object
+      required: [districtId, districtName, racket, level, maxLevel, progress, nextCost, bonusPct, nextBonusPct, myFish, topDonors]
+      properties:
+        districtId: { type: integer }
+        districtName: { type: string }
+        racket: { $ref: '#/components/schemas/RacketKey' }
+        level: { type: integer }
+        maxLevel: { type: integer }
+        progress: { type: integer, description: Fish pooled toward the next level }
+        nextCost: { type: integer, nullable: true, description: Null at max level }
+        bonusPct: { type: integer, description: District-good production bonus for every family here }
+        nextBonusPct: { type: integer }
+        myFish: { type: integer, description: Fish this player has given in total }
+        topDonors:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [username, fish]
+            properties:
+              username: { type: string }
+              fish: { type: integer }
     BuildingRequirement:
       type: object
       required: [building, level]

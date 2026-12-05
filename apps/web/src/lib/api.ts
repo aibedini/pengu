@@ -6,6 +6,7 @@ import type {
   ChatMessage,
   Conversation,
   GameNotification,
+  DistrictWorks,
   Hideout,
   HideoutCatalog,
   ProgressResponse,
@@ -226,6 +227,17 @@ export function upgradeBuilding(slot: number, building?: string): Promise<Hideou
 
 export function research(tech: string): Promise<Hideout> {
   return request<Hideout>(`/hideout/research/${encodeURIComponent(tech)}`, { method: "POST" });
+}
+
+export function getDistrictWorks(): Promise<DistrictWorks> {
+  return request<DistrictWorks>("/district/works");
+}
+
+export function donateToWorks(fish: number): Promise<{ works: DistrictWorks; leveledUp: boolean }> {
+  return request<{ works: DistrictWorks; leveledUp: boolean }>("/district/works/donate", {
+    method: "POST",
+    body: JSON.stringify({ fish }),
+  });
 }
 
 export function moveDistrict(districtId: number): Promise<Hideout> {

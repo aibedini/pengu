@@ -108,6 +108,7 @@ var Catalog = []Achievement{
 	{"new_turf", "New Turf", "Move your family to another district.", 10, 100},
 	{"bright_idea", "Bright Idea", "Finish your first research.", 15, 150},
 	{"mastermind", "Mastermind", "Finish 8 researches.", 120, 1200},
+	{"patron", "Patron", "Give 1,000 fish to your district works.", 40, 300},
 }
 
 // Errors.
@@ -239,8 +240,8 @@ func (s *Service) reward(ctx context.Context, tx pgx.Tx, userID string, xp int, 
 }
 
 type counters struct {
-	messages, builds, hqLevel, level, wins, turfWins, bestStreak, research int
-	moved                                                                  bool
+	messages, builds, hqLevel, level, wins, turfWins, bestStreak, research, donated int
+	moved                                                                           bool
 }
 
 func (s *Service) counters(ctx context.Context, userID string) (counters, error) {
@@ -256,8 +257,9 @@ func (s *Service) counters(ctx context.Context, userID string) (counters, error)
 		  (SELECT count(*) FROM turf_members WHERE user_id = $1 AND outcome = 'WON'),
 		  COALESCE((SELECT best FROM player_streaks WHERE user_id = $1), 0),
 		  COALESCE((SELECT district_changed_at IS NOT NULL FROM hideouts WHERE user_id = $1), false),
-		  (SELECT count(*) FROM hideout_research r JOIN hideouts h ON h.id = r.hideout_id WHERE h.user_id = $1)`, userID).
-		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research)
+		  (SELECT count(*) FROM hideout_research r JOIN hideouts h ON h.id = r.hideout_id WHERE h.user_id = $1),
+		  COALESCE((SELECT sum(fish_total) FROM district_donations WHERE user_id = $1), 0)`, userID).
+		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research, &c.donated)
 	return c, err
 }
 
@@ -276,6 +278,7 @@ func earned(c counters) map[string]bool {
 		"new_turf":       c.moved,
 		"bright_idea":    c.research >= 1,
 		"mastermind":     c.research >= 8,
+		"patron":         c.donated >= 1000,
 	}
 }
 

@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Countdown } from "@/components/game/countdown";
+import { DistrictWorksCard } from "@/components/game/district-works";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { goodMeta } from "@/components/game/goods";
@@ -136,6 +137,8 @@ export default function CityPage() {
           </Link>
         </Button>
       </Card>
+
+      <DistrictWorksCard key={turf.me.districtId} />
 
       {latest?.outcome && (
         <Card className="flex items-center gap-3 p-4">
