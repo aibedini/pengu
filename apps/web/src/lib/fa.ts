@@ -1558,3 +1558,26 @@ export const boardText = {
   emptySub: "اولین دعواهای شبانه که تموم بشه، جدول پر می‌شه.",
   watch: "فیلم آخرین دعوات",
 };
+
+/** /play/wallet (handoff 28): read-only balances and activity. */
+export const walletText = {
+  title: "موجودی",
+  sub: "هرچی داری و هرچی جابه‌جا شده.",
+  back: "برگرد",
+  test: "این نسخه‌ی آزمایشیه: سکه‌ها تستی‌ان و پول واقعی جابه‌جا نمی‌شه.",
+  testTag: "تستی",
+  fish: "ماهی",
+  fishNote: "پول خیابون؛ با ساختمون‌ها و کار و بار درمیاد.",
+  coins: "سکه",
+  coinsNote: "برای دعوای شبانه و بازار شب.",
+  reserved: (n: number) => `${num(n)} سکه کنار گذاشته شده (دعوای امشب یا برداشت در راه)`,
+  vouchers: "ژتون",
+  vouchersNote: "فقط برای خرید تو بازی؛ برداشت نمی‌شه.",
+  activity: "تاریخچه",
+  activitySub: "همه‌ی جابه‌جایی‌های سکه و ژتون، تازه‌ترین بالا.",
+  all: "همه",
+  coinsOnly: "سکه",
+  vouchersOnly: "ژتون",
+  empty: "هنوز تراکنشی نداری.",
+  unavailable: "موجودی الان در دسترس نیست. یه کم بعد دوباره سر بزن.",
+};

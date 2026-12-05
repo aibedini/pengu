@@ -677,7 +677,9 @@ truth.
   `GET /progress`, rank ladder, quick links, settings: language (Persian only for now), "less
   motion" saved on the device as `html.reduce-motion`, sign out via `POST /auth/logout`), `/play/leaderboard` (26: global/weekly/streak tabs, podium, "same score" tags, top 50 then 100,
   your own row pinned below when outside the list; `GET /leaderboard` is public but marks
-  `isCurrentUser` when a session cookie comes with it), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
+  `isCurrentUser` when a session cookie comes with it), `/play/wallet` (28: read-only fish, test coins with reserved amount, non-withdrawable vouchers,
+  ledger activity with a currency filter; deposits and withdrawals stay on the classic `/wallet`
+  until real payments are allowed), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
   countdown from `refreshesAt`, owned marks from `GET /penguin`, a detail sheet with price, balance
   and balance after; short balance links to the wallet; no stats or effect texts because gear is
   cosmetic).
