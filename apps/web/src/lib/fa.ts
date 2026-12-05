@@ -1146,3 +1146,37 @@ export const opsText = {
 export function hideoutName(name: string): string {
   return !name || name === "Safehouse" ? "مخفیگاه" : name;
 }
+
+/** Second safehouse under /play (handoff page 12). */
+export const branchText = {
+  title: "مخفیگاه‌هات",
+  sub: (n: number, max: number) => `${num(n)} از ${num(max)} · تیمت تو جنگ محله‌ها همیشه محله‌ی خونه‌ته`,
+  home: "خونه",
+  active: "الان اینجایی",
+  goThere: "برو اونجا",
+  went: (n: string) => `رفتی ${n}`,
+  hqLine: (n: number) => `ساختمان اصلی سطح ${num(n)}`,
+  send: "فرستادن جنس",
+  sendFrom: (n: string) => `از ${n}`,
+  sendTo: (n: string) => `بفرست به ${n}`,
+  sendNote: (have: string, pct: number, arrive: string) => `${have} تا داری. ${num(pct)}٪ تو راه از دست می‌ره، پس ${arrive} تا می‌رسه.`,
+  sent: (n: string) => `فرستادی به ${n}`,
+  newTitle: "یه مخفیگاه دوم بزن",
+  newAbout: "تو یه محله‌ی دیگه شعبه بزن تا جنس اونجا رو هم داشته باشی. ساختمون‌ها و نیروهای هر مخفیگاه جدان.",
+  needs: "چی لازمه",
+  needHq: (n: number) => `ساختمان اصلی خونه سطح ${num(n)}`,
+  needTech: (name: string) => `ترفند «${name}»`,
+  needCost: "خرجش (از مخفیگاهی که الان توشی)",
+  pickDistrict: "کدوم محله؟",
+  taken: "اینجا مخفیگاه داری",
+  nameLabel: "اسمش (اگه خواستی)",
+  found: "بزن بریم",
+  confirmTitle: (d: string) => `تو ${d} مخفیگاه بزنیم؟`,
+  confirmBody: "خرجش همین الان برداشته می‌شه و نمی‌شه پسش گرفت.",
+  yes: "آره، بزن",
+  no: "نه هنوز",
+  founded: "مخفیگاه تازه‌ت آماده‌ست!",
+  full: "به بیشترین تعداد مخفیگاه رسیدی.",
+  failed: "یه مشکلی پیش اومد. دوباره امتحان کن.",
+  toResearch: "برو تحقیق",
+};

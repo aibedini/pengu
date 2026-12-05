@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { ApiError, getRaidBoard, raidHideout, scoutHideout } from "@/lib/api";
 import type { GoodKey, RaidBoard, RaidTarget, ScoutResult } from "@/lib/types";
-import { ago, districtName, goodName, hideoutName, num, opsText as t, short, timeLeft } from "@/lib/fa";
+import { ago, districtName, goodName, hideoutName, jobName, num, opsText as t, short, timeLeft } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/game/error-state";
@@ -273,11 +273,11 @@ function OpsInner() {
                             <dd className="font-bold tabular-nums">{num(rep.defensePower)}</dd>
                           </div>
                           <div className="rounded-lg bg-background/50 p-2">
-                            <dt className="text-text-muted">{t.muscle("")}</dt>
+                            <dt className="text-text-muted">{jobName.muscle}</dt>
                             <dd className="font-bold tabular-nums">{num(rep.muscle)}</dd>
                           </div>
                           <div className="rounded-lg bg-background/50 p-2">
-                            <dt className="text-text-muted">{t.lookouts("")}</dt>
+                            <dt className="text-text-muted">{jobName.lookouts}</dt>
                             <dd className="font-bold tabular-nums">{num(rep.lookouts)}</dd>
                           </div>
                         </dl>

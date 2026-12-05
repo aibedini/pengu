@@ -648,7 +648,7 @@ truth.
   `cityText`, `workshopText`, `godfatherText` and so on, one object per area.
 - **Built so far:** `/play` (safehouse yard, handoff 02), `/play/building/[slot]` (03), `/play/queue`
   (04), `/play/city` (05), `/play/district` (workshop, 06), `/play/godfather` (13), `/play/market` (08-10, tabs buy/sell/mine/storage
-  in `?tab=`), `/play/research` (07), `/play/crew` (11), `/play/raids` (15, `?tab=intel` for 14),
+  in `?tab=`), `/play/research` (07), `/play/crew` (11), `/play/raids` (15, `?tab=intel` for 14), `/play/hideouts` (12),
   `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.
