@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Countdown } from "@/components/game/countdown";
 import { DistrictWorksCard } from "@/components/game/district-works";
+import { GodfatherCard } from "@/components/game/godfather-card";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { goodMeta } from "@/components/game/goods";
@@ -137,6 +138,8 @@ export default function CityPage() {
           </Link>
         </Button>
       </Card>
+
+      <GodfatherCard />
 
       <DistrictWorksCard key={turf.me.districtId} />
 

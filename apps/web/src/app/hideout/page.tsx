@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Clock, Hammer, Lightbulb, Lock, Map as MapIcon, Plus, Warehouse } from "lucide-react";
+import { Check, Clock, Hammer, Lightbulb, Lock, HardHat, Plus, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 
 import { ApiError, getHideout, upgradeBuilding } from "@/lib/api";
@@ -178,7 +178,11 @@ export default function HideoutPage() {
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tighter">HIDEOUT</h1>
           <p className="text-xs text-text-muted">
-            {hideout.district.name} · runs {goodMeta[racket].label.toLowerCase()}
+            <Link href="/hideouts" className="underline-offset-2 hover:underline">
+              {hideout.name}
+              {hideout.isHome ? " (home)" : ""}
+            </Link>{" "}
+            · {hideout.district.name} · runs {goodMeta[racket].label.toLowerCase()}
           </p>
         </div>
         <div className="flex gap-1">
@@ -188,8 +192,8 @@ export default function HideoutPage() {
             </Link>
           </Button>
           <Button asChild variant="ghost" size="sm">
-            <Link href="/city">
-              <MapIcon /> City
+            <Link href="/crew">
+              <HardHat /> Crew
             </Link>
           </Button>
         </div>
