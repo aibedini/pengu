@@ -10,7 +10,7 @@ import (
 
 // CatalogVersion identifies the balance numbers below. Bump it whenever a
 // formula or constant changes so stored data can be interpreted.
-const CatalogVersion = "hideout-v1.1.0"
+const CatalogVersion = "hideout-v1.2.0"
 
 // Goods. Fish is the street currency every hideout earns; each district
 // controls one racket good.
@@ -37,13 +37,14 @@ const (
 	SmugglerDock = "smuggler_dock"
 	NightCrew    = "night_crew"
 	ColdStorage  = "cold_storage"
+	CountingRoom = "counting_room"
 )
 
 // Slot layout: slot 0 always holds the headquarters; slots 1..MaxSlot-1
 // take any other building, one of each type.
 const (
 	HeadquartersSlot = 0
-	MaxSlot          = 10
+	MaxSlot          = 12
 	MaxLevel         = 30
 
 	// Milli is the storage unit: 1 good = 1000 milli.
@@ -75,6 +76,7 @@ type BuildingSpec struct {
 	Description string
 	Effect      string // what each level does, in one line
 	Requires    []Requirement
+	Tech        string // research needed to found it ("" = none)
 }
 
 // Catalog is the ordered list of buildings players can construct.
@@ -91,27 +93,35 @@ var Catalog = []BuildingSpec{
 	{Key: Racket, Name: "Racket", FishBase: 200, FishGrowth: 1.5, TimeBase: 180 * time.Second, TimeGrowth: 1.35,
 		Description: "Runs the district's racket and produces its good.",
 		Effect:      "+25 of the district good per hour per level."},
+	{Key: CountingRoom, Name: "Counting room", FishBase: 100, FishGrowth: 1.45, TimeBase: 150 * time.Second, TimeGrowth: 1.35,
+		Description: "Penguin accountants who know where every fish went.",
+		Effect:      "+10 know-how per hour per level. Know-how pays for research."},
 	{Key: Speakeasy, Name: "Speakeasy", FishBase: 300, FishGrowth: 1.5, TimeBase: 600 * time.Second, TimeGrowth: 1.35,
-		Requires:    []Requirement{{Headquarters, 2}, {FishMarket, 3}},
+		Requires: []Requirement{{Headquarters, 2}, {FishMarket, 3}}, Tech: TechProhibition,
 		Description: "A back-room bar where the neighbourhood spends its fish.",
 		Effect:      "+3% fish production per level, up to +90%."},
 	{Key: UnionHall, Name: "Union hall", FishBase: 350, FishGrowth: 1.5, RacketFrom: 2, RacketBase: 60, TimeBase: 720 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechLaborOrganizing,
 		Requires:    []Requirement{{Headquarters, 3}, {Racket, 3}},
 		Description: "The family runs the workers who run the racket.",
 		Effect:      "+3% district-good production per level, up to +90%."},
 	{Key: FixerOffice, Name: "Fixer's office", FishBase: 400, FishGrowth: 1.45, TimeBase: 900 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechBribery,
 		Requires:    []Requirement{{Headquarters, 3}},
 		Description: "A fixer who knows which inspector to pay.",
 		Effect:      "-1% fish cost of construction per level, up to -50%."},
 	{Key: SmugglerDock, Name: "Smuggler's dock", FishBase: 450, FishGrowth: 1.45, RacketFrom: 1, RacketBase: 80, TimeBase: 900 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechNightBoats,
 		Requires:    []Requirement{{Headquarters, 4}, {Racket, 2}},
 		Description: "Night boats that bring goods in without paperwork.",
 		Effect:      "-1% district-good cost of construction per level, up to -50%."},
 	{Key: NightCrew, Name: "Night crew", FishBase: 600, FishGrowth: 1.5, RacketFrom: 1, RacketBase: 120, TimeBase: 1200 * time.Second, TimeGrowth: 1.4,
+		Tech:        TechOffTheBooks,
 		Requires:    []Requirement{{Headquarters, 5}, {FixerOffice, 2}},
 		Description: "Builders who work after dark and ask no questions.",
 		Effect:      "-2% construction time per level, up to -40%."},
 	{Key: ColdStorage, Name: "Cold storage", FishBase: 700, FishGrowth: 1.5, RacketFrom: 1, RacketBase: 150, TimeBase: 900 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechRefrigeration,
 		Requires:    []Requirement{{Headquarters, 6}, {StashHouse, 5}},
 		Description: "A big freezer by the docks. Big, but not hidden.",
 		Effect:      "+5,000 storage for every good per level."},
@@ -158,8 +168,10 @@ func ProductionPerHour(levels Levels, racket string) map[string]int64 {
 	for _, r := range AllResources {
 		out[r] = 0
 	}
-	out[Fish] = boosted(30+40*int64(levels[FishMarket]), levels[Speakeasy], 3, 90)
-	out[racket] += boosted(25*int64(levels[Racket]), levels[UnionHall], 3, 90)
+	b := bonuses(levels)
+	out[Fish] = boosted(30+40*int64(levels[FishMarket]), levels[Speakeasy], 3, 90) * int64(100+b.FishPct) / 100
+	out[racket] += boosted(25*int64(levels[Racket]), levels[UnionHall], 3, 90) * int64(100+b.RacketPct) / 100
+	out[Knowhow] = 10 * int64(levels[CountingRoom]) * int64(100+b.KnowhowPct) / 100
 	return out
 }
 
@@ -178,12 +190,14 @@ func reduced(n int64, level, pctPerLevel, maxPct int) int64 {
 // ConstructionCost is UpgradeCost after the hideout's discount buildings.
 func ConstructionCost(spec BuildingSpec, level int, racket string, levels Levels) Cost {
 	c := UpgradeCost(spec, level, racket)
+	cut := bonuses(levels).CostCutPct
 	for r, v := range c {
 		if r == Fish {
-			c[r] = reduced(v, levels[FixerOffice], 1, 50)
+			v = reduced(v, levels[FixerOffice], 1, 50)
 		} else {
-			c[r] = reduced(v, levels[SmugglerDock], 1, 50)
+			v = reduced(v, levels[SmugglerDock], 1, 50)
 		}
+		c[r] = reduced(v, cut, 1, 50)
 	}
 	return c
 }
@@ -209,5 +223,6 @@ func MissingRequirements(spec BuildingSpec, levels Levels) []Requirement {
 
 // StorageCap returns the per-good storage cap in whole units.
 func StorageCap(levels Levels) int64 {
-	return 2000 + 3000*int64(levels[StashHouse]) + 5000*int64(levels[ColdStorage])
+	base := 2000 + 3000*int64(levels[StashHouse]) + 5000*int64(levels[ColdStorage])
+	return base * int64(100+bonuses(levels).StoragePct) / 100
 }

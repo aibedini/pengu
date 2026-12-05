@@ -106,6 +106,8 @@ var Catalog = []Achievement{
 	{"turf_dynasty", "Dynasty", "Win 5 turf wars with your district.", 150, 1500},
 	{"loyal_7", "Loyal", "Keep a 7-day streak.", 50, 500},
 	{"new_turf", "New Turf", "Move your family to another district.", 10, 100},
+	{"bright_idea", "Bright Idea", "Finish your first research.", 15, 150},
+	{"mastermind", "Mastermind", "Finish 8 researches.", 120, 1200},
 }
 
 // Errors.
@@ -237,8 +239,8 @@ func (s *Service) reward(ctx context.Context, tx pgx.Tx, userID string, xp int, 
 }
 
 type counters struct {
-	messages, builds, hqLevel, level, wins, turfWins, bestStreak int
-	moved                                                        bool
+	messages, builds, hqLevel, level, wins, turfWins, bestStreak, research int
+	moved                                                                  bool
 }
 
 func (s *Service) counters(ctx context.Context, userID string) (counters, error) {
@@ -253,8 +255,9 @@ func (s *Service) counters(ctx context.Context, userID string) (counters, error)
 		  (SELECT count(*) FROM fight_players WHERE user_id = $1 AND result = 'WIN'),
 		  (SELECT count(*) FROM turf_members WHERE user_id = $1 AND outcome = 'WON'),
 		  COALESCE((SELECT best FROM player_streaks WHERE user_id = $1), 0),
-		  COALESCE((SELECT district_changed_at IS NOT NULL FROM hideouts WHERE user_id = $1), false)`, userID).
-		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved)
+		  COALESCE((SELECT district_changed_at IS NOT NULL FROM hideouts WHERE user_id = $1), false),
+		  (SELECT count(*) FROM hideout_research r JOIN hideouts h ON h.id = r.hideout_id WHERE h.user_id = $1)`, userID).
+		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research)
 	return c, err
 }
 
@@ -271,6 +274,8 @@ func earned(c counters) map[string]bool {
 		"turf_dynasty":   c.turfWins >= 5,
 		"loyal_7":        c.bestStreak >= 7,
 		"new_turf":       c.moved,
+		"bright_idea":    c.research >= 1,
+		"mastermind":     c.research >= 8,
 	}
 }
 

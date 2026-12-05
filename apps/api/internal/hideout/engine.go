@@ -35,6 +35,8 @@ func Accrue(stock Stock, perHour map[string]int64, capMilli int64, from, to time
 			out[r] = cur + gain
 		}
 	}
+	// Know-how has no cap.
+	out[Knowhow] += perHour[Knowhow] * ms / 3600
 	return out
 }
 

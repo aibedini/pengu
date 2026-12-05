@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Clock, Hammer, Lock, Map as MapIcon, Plus, Warehouse } from "lucide-react";
+import { Check, Clock, Hammer, Lightbulb, Lock, Map as MapIcon, Plus, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 
 import { ApiError, getHideout, upgradeBuilding } from "@/lib/api";
@@ -19,7 +19,7 @@ import { buildingIcon, buildingLabel, compact, formatDuration, goodMeta } from "
 import { cn } from "@/lib/utils";
 
 /** Lots in a hideout; lot 0 is always the headquarters. Matches hideout.MaxSlot. */
-const SLOTS = 10;
+const SLOTS = 12;
 
 /** Seconds elapsed on the client clock since the server snapshot. */
 function useNow(intervalMs = 1000) {
@@ -125,12 +125,20 @@ export default function HideoutPage() {
     if (g.amount >= hideout.capacity) return g.amount;
     return Math.min(hideout.capacity, g.amount + g.perHour * elapsedH);
   };
+  const knowhow = hideout.knowhow.amount + hideout.knowhow.perHour * elapsedH;
   const bySlot = new Map(hideout.options.filter((o) => o.slot !== null).map((o) => [o.slot as number, o]));
   const unbuilt = hideout.options.filter((o) => o.level === 0);
   const queue = hideout.queue;
   const affordable = (o: HideoutOption) => !!o.next && costEntries(o.next.cost).every(([k, v]) => stock(k) >= v);
   const canBuild = (o: HideoutOption) =>
-    !queue && busySlot === null && !!o.next && !o.needsHeadquarters && o.missing.length === 0 && affordable(o);
+    !queue &&
+    busySlot === null &&
+    !!o.next &&
+    !o.needsHeadquarters &&
+    !o.needsTech &&
+    o.missing.length === 0 &&
+    affordable(o);
+  const isLocked = (o: HideoutOption) => o.needsTech || o.missing.length > 0;
   const firstEmpty = Array.from({ length: SLOTS }, (_, i) => i).find((i) => !bySlot.has(i) && queue?.slot !== i);
   const opened = openLot === null ? null : (bySlot.get(openLot) ?? null);
 
@@ -153,9 +161,12 @@ export default function HideoutPage() {
     );
   }
 
+  const techName = (key: string) => hideout.techs.find((t) => t.key === key)?.name ?? key;
+
   /** Why the next level cannot start yet, or null when only stock or the queue matter. */
   function blocker(o: HideoutOption): string | null {
     if (!o.next) return "Max level";
+    if (o.needsTech && o.tech) return `Needs research: ${techName(o.tech)}`;
     if (o.missing.length > 0) return `Needs ${o.missing.map(requirementText).join(" · ")}`;
     if (o.needsHeadquarters) return `Needs Headquarters ${o.next.level}`;
     return null;
@@ -170,11 +181,18 @@ export default function HideoutPage() {
             {hideout.district.name} · runs {goodMeta[racket].label.toLowerCase()}
           </p>
         </div>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/city">
-            <MapIcon /> City
-          </Link>
-        </Button>
+        <div className="flex gap-1">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/research">
+              <Lightbulb /> Research
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/city">
+              <MapIcon /> City
+            </Link>
+          </Button>
+        </div>
       </header>
 
       {/* Goods */}
@@ -195,8 +213,14 @@ export default function HideoutPage() {
           );
         })}
       </Card>
-      <p className="-mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
-        <Warehouse className="size-3" /> Storage holds {compact(hideout.capacity)} of each good
+      <p className="-mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-text-muted">
+        <span className="flex items-center gap-1.5">
+          <Warehouse className="size-3" /> Storage holds {compact(hideout.capacity)} of each good
+        </span>
+        <Link href="/research" className="flex items-center gap-1.5 tabular-nums hover:text-text-primary">
+          <Lightbulb className="size-3" /> {compact(knowhow)} know-how
+          {hideout.knowhow.perHour > 0 && ` · +${hideout.knowhow.perHour}/h`}
+        </Link>
       </p>
 
       {/* Construction */}
@@ -321,10 +345,10 @@ export default function HideoutPage() {
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-5 pt-0">
                 {unbuilt.length === 0 && <p className="text-sm text-text-muted">Every building is already standing.</p>}
                 {[...unbuilt]
-                  .sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0))
+                  .sort((a, b) => Number(isLocked(a)) - Number(isLocked(b)))
                   .map((o) => {
                     const Icon = buildingIcon[o.building];
-                    const locked = o.missing.length > 0;
+                    const locked = isLocked(o);
                     return (
                       <Card key={o.building} className={cn("flex flex-col gap-2 p-4", locked && "opacity-70")}>
                         <div className="flex items-start gap-3">
@@ -336,8 +360,17 @@ export default function HideoutPage() {
                             <p className="text-xs text-text-muted">{o.effect}</p>
                           </div>
                         </div>
-                        {o.requires.length > 0 && (
+                        {(o.requires.length > 0 || o.tech) && (
                           <p className="flex flex-wrap gap-x-3 text-[11px] text-text-muted">
+                            {o.tech && (
+                              <Link
+                                href="/research"
+                                className={cn("inline-flex items-center gap-1", o.needsTech ? "text-danger" : "text-success")}
+                              >
+                                {o.needsTech ? <Lock className="size-3" /> : <Check className="size-3" />}
+                                Research: {techName(o.tech)}
+                              </Link>
+                            )}
                             {o.requires.map((r) => {
                               const met = !o.missing.some((m) => m.building === r.building);
                               return (
