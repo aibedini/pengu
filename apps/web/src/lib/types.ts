@@ -304,7 +304,36 @@ export type LeaderboardPeriod = "global" | "weekly" | "streak";
 
 export type GoodKey = "fish" | "ice" | "pearls" | "contraband" | "arms";
 export type RacketKey = Exclude<GoodKey, "fish">;
-export type BuildingKey = "headquarters" | "stash_house" | "fish_market" | "racket";
+export type BuildingKey =
+  | "headquarters"
+  | "stash_house"
+  | "fish_market"
+  | "racket"
+  | "speakeasy"
+  | "union_hall"
+  | "fixer_office"
+  | "smuggler_dock"
+  | "night_crew"
+  | "cold_storage";
+
+export interface BuildingRequirement {
+  building: BuildingKey;
+  level: number;
+}
+
+/** One catalog building as this hideout sees it; costs already include discounts. */
+export interface HideoutOption {
+  building: BuildingKey;
+  name: string;
+  description: string;
+  effect: string;
+  level: number;
+  slot: number | null;
+  next: { level: number; cost: Record<string, number>; buildSeconds: number } | null;
+  requires: BuildingRequirement[];
+  missing: BuildingRequirement[];
+  needsHeadquarters: boolean;
+}
 
 export interface HideoutGood {
   key: GoodKey;
@@ -336,13 +365,17 @@ export interface Hideout {
   goods: HideoutGood[];
   buildings: HideoutBuilding[];
   queue: HideoutQueue | null;
+  options: HideoutOption[];
 }
 
 export interface HideoutCatalog {
   version: string;
   buildings: {
     key: BuildingKey;
+    name: string;
     description: string;
+    effect: string;
+    requires: BuildingRequirement[];
     /** cost under "racket" means the district's racket good */
     levels: { level: number; cost: Record<string, number>; buildSeconds: number }[];
   }[];

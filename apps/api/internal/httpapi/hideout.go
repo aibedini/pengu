@@ -48,6 +48,39 @@ type hideoutDTO struct {
 	Goods      []hideoutGoodDTO     `json:"goods"`
 	Buildings  []hideoutBuildingDTO `json:"buildings"`
 	Queue      *hideoutQueueDTO     `json:"queue"`
+	Options    []hideoutOptionDTO   `json:"options"`
+}
+
+type requirementDTO struct {
+	Building string `json:"building"`
+	Level    int    `json:"level"`
+}
+
+type nextLevelDTO struct {
+	Level        int              `json:"level"`
+	Cost         map[string]int64 `json:"cost"`
+	BuildSeconds int64            `json:"buildSeconds"`
+}
+
+type hideoutOptionDTO struct {
+	Building    string           `json:"building"`
+	Name        string           `json:"name"`
+	Description string           `json:"description"`
+	Effect      string           `json:"effect"`
+	Level       int              `json:"level"`
+	Slot        *int             `json:"slot"`
+	Next        *nextLevelDTO    `json:"next"`
+	Requires    []requirementDTO `json:"requires"`
+	Missing     []requirementDTO `json:"missing"`
+	NeedsHQ     bool             `json:"needsHeadquarters"`
+}
+
+func toRequirementDTOs(rs []hideout.Requirement) []requirementDTO {
+	out := make([]requirementDTO, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, requirementDTO{Building: r.Building, Level: r.Level})
+	}
+	return out
 }
 
 type hideoutDistrictDTO struct {
@@ -70,6 +103,22 @@ func toHideoutDTO(v hideout.View) hideoutDTO {
 	}
 	for _, b := range v.Buildings {
 		out.Buildings = append(out.Buildings, hideoutBuildingDTO{Slot: b.Slot, Building: b.Key, Level: b.Level})
+	}
+	out.Options = make([]hideoutOptionDTO, 0, len(v.Options))
+	for _, o := range v.Options {
+		d := hideoutOptionDTO{
+			Building: o.Spec.Key, Name: o.Spec.Name, Description: o.Spec.Description, Effect: o.Spec.Effect,
+			Level: o.Level, Requires: toRequirementDTOs(o.Spec.Requires), Missing: toRequirementDTOs(o.Missing),
+			NeedsHQ: o.NeedsHQ,
+		}
+		if o.Slot >= 0 {
+			slot := o.Slot
+			d.Slot = &slot
+		}
+		if n := o.Next; n != nil {
+			d.Next = &nextLevelDTO{Level: n.Level, Cost: n.Cost, BuildSeconds: n.Seconds}
+		}
+		out.Options = append(out.Options, d)
 	}
 	if q := v.Queue; q != nil {
 		out.Queue = &hideoutQueueDTO{
@@ -121,7 +170,7 @@ func (s *Server) handleUpgradeBuilding(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, CodeInvalidRequest, err.Error())
 	case errors.Is(err, hideout.ErrQueueBusy):
 		writeError(w, http.StatusConflict, CodeQueueBusy, "a construction is already in progress")
-	case errors.Is(err, hideout.ErrMaxLevel), errors.Is(err, hideout.ErrHeadquartersTooLow):
+	case errors.Is(err, hideout.ErrMaxLevel), errors.Is(err, hideout.ErrHeadquartersTooLow), errors.Is(err, hideout.ErrLocked):
 		writeError(w, http.StatusConflict, CodeRequirementNotMet, err.Error())
 	case errors.Is(err, hideout.ErrInsufficientStock):
 		writeError(w, http.StatusConflict, CodeInsufficientStock, "not enough resources")
@@ -138,7 +187,10 @@ type catalogLevelDTO struct {
 
 type catalogBuildingDTO struct {
 	Key         string            `json:"key"`
+	Name        string            `json:"name"`
 	Description string            `json:"description"`
+	Effect      string            `json:"effect"`
+	Requires    []requirementDTO  `json:"requires"`
 	Levels      []catalogLevelDTO `json:"levels"`
 }
 
@@ -153,7 +205,8 @@ func (s *Server) handleHideoutCatalog(w http.ResponseWriter, _ *http.Request) {
 		Buildings []catalogBuildingDTO `json:"buildings"`
 	}{Version: hideout.CatalogVersion}
 	for _, spec := range hideout.Catalog {
-		b := catalogBuildingDTO{Key: spec.Key, Description: spec.Description}
+		b := catalogBuildingDTO{Key: spec.Key, Name: spec.Name, Description: spec.Description,
+			Effect: spec.Effect, Requires: toRequirementDTOs(spec.Requires)}
 		for lvl := 1; lvl <= hideoutCatalogLevels; lvl++ {
 			b.Levels = append(b.Levels, catalogLevelDTO{
 				Level:        lvl,

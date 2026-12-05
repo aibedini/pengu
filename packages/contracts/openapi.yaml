@@ -230,10 +230,16 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [key, description, levels]
+                      required: [key, name, description, effect, requires, levels]
                       properties:
                         key: { $ref: '#/components/schemas/BuildingKey' }
+                        name: { type: string }
                         description: { type: string }
+                        effect: { type: string, description: What each level does }
+                        requires:
+                          type: array
+                          description: Building levels needed before this building can be founded
+                          items: { $ref: '#/components/schemas/BuildingRequirement' }
                         levels:
                           type: array
                           items:
@@ -986,7 +992,7 @@ components:
         message: { type: string }
     GoodKey: { type: string, enum: [fish, ice, pearls, contraband, arms] }
     RacketKey: { type: string, enum: [ice, pearls, contraband, arms], description: "The good a district's racket produces" }
-    BuildingKey: { type: string, enum: [headquarters, stash_house, fish_market, racket] }
+    BuildingKey: { type: string, enum: [headquarters, stash_house, fish_market, racket, speakeasy, union_hall, fixer_office, smuggler_dock, night_crew, cold_storage] }
     ResourceCost:
       type: object
       description: Whole units per good key ("racket" in the catalog = the racket good of the hideout's district).
@@ -1026,7 +1032,7 @@ components:
         lastDay: { type: string, format: date, nullable: true }
     Hideout:
       type: object
-      required: [id, name, district, serverTime, capacity, goods, buildings, queue]
+      required: [id, name, district, serverTime, capacity, goods, buildings, queue, options]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -1068,6 +1074,42 @@ components:
             cost: { $ref: '#/components/schemas/ResourceCost' }
             startedAt: { type: string, format: date-time }
             finishesAt: { type: string, format: date-time }
+        options:
+          type: array
+          description: >
+            Every catalog building as this hideout sees it, in catalog order. Costs and
+            times already include the hideout's discount buildings; the server decides.
+          items:
+            type: object
+            required: [building, name, description, effect, level, slot, next, requires, missing, needsHeadquarters]
+            properties:
+              building: { $ref: '#/components/schemas/BuildingKey' }
+              name: { type: string }
+              description: { type: string }
+              effect: { type: string }
+              level: { type: integer, description: 0 when not built }
+              slot: { type: integer, nullable: true }
+              next:
+                nullable: true
+                description: Null at max level
+                type: object
+                required: [level, cost, buildSeconds]
+                properties:
+                  level: { type: integer }
+                  cost: { $ref: '#/components/schemas/ResourceCost' }
+                  buildSeconds: { type: integer }
+              requires: { type: array, items: { $ref: '#/components/schemas/BuildingRequirement' } }
+              missing:
+                type: array
+                description: Unmet requirements to found the building (empty once built)
+                items: { $ref: '#/components/schemas/BuildingRequirement' }
+              needsHeadquarters: { type: boolean, description: Next level is above the headquarters level }
+    BuildingRequirement:
+      type: object
+      required: [building, level]
+      properties:
+        building: { $ref: '#/components/schemas/BuildingKey' }
+        level: { type: integer }
     SensitiveAction:
       type: object
       required: [reason]

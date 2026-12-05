@@ -1,4 +1,21 @@
-import { Crosshair, Fish, Gem, Package, Snowflake, type LucideIcon } from "lucide-react";
+import {
+  Briefcase,
+  Crosshair,
+  Fish,
+  Gem,
+  Handshake,
+  Landmark,
+  Moon,
+  Package,
+  Refrigerator,
+  Ship,
+  Snowflake,
+  Store,
+  Users,
+  Warehouse,
+  Wine,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { BuildingKey, GoodKey } from "@/lib/types";
 
@@ -16,6 +33,25 @@ export const buildingLabel: Record<BuildingKey, string> = {
   stash_house: "Stash house",
   fish_market: "Fish market",
   racket: "Racket",
+  speakeasy: "Speakeasy",
+  union_hall: "Union hall",
+  fixer_office: "Fixer's office",
+  smuggler_dock: "Smuggler's dock",
+  night_crew: "Night crew",
+  cold_storage: "Cold storage",
+};
+
+export const buildingIcon: Record<BuildingKey, LucideIcon> = {
+  headquarters: Landmark,
+  stash_house: Warehouse,
+  fish_market: Store,
+  racket: Briefcase,
+  speakeasy: Wine,
+  union_hall: Users,
+  fixer_office: Handshake,
+  smuggler_dock: Ship,
+  night_crew: Moon,
+  cold_storage: Refrigerator,
 };
 
 /** Whole units, compact: 1250 -> 1.3k. */
