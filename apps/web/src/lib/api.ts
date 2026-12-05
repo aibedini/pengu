@@ -27,6 +27,14 @@ import type {
   PurchaseResult,
   WalletResponse,
   Withdrawal,
+  CrewJob,
+  Expansion,
+  FavorKey,
+  Godfather,
+  Mentor,
+  RaidBoard,
+  RaidResult,
+  ScoutResult,
 } from "./types";
 
 /**
@@ -259,6 +267,62 @@ export function buyOffer(id: string, quantity: number): Promise<TradeOffer> {
 
 export function cancelOffer(id: string): Promise<TradeOffer> {
   return request<TradeOffer>(`/trade/offers/${id}/cancel`, { method: "POST" });
+}
+
+export function hireCrew(count: number): Promise<Hideout> {
+  return request<Hideout>("/hideout/crew/hire", { method: "POST", body: JSON.stringify({ count }) });
+}
+
+export function dismissCrew(count: number): Promise<Hideout> {
+  return request<Hideout>("/hideout/crew/dismiss", { method: "POST", body: JSON.stringify({ count }) });
+}
+
+export function assignCrew(jobs: Record<CrewJob, number>): Promise<Hideout> {
+  return request<Hideout>("/hideout/crew", { method: "PUT", body: JSON.stringify({ jobs }) });
+}
+
+export function getRaidBoard(): Promise<RaidBoard> {
+  return request<RaidBoard>("/raids");
+}
+
+export function scoutHideout(hideoutId: string): Promise<ScoutResult> {
+  return request<ScoutResult>(`/raids/${hideoutId}/scout`, { method: "POST" });
+}
+
+export function raidHideout(hideoutId: string): Promise<RaidResult> {
+  return request<RaidResult>(`/raids/${hideoutId}/attack`, { method: "POST" });
+}
+
+export function getHideouts(): Promise<Expansion> {
+  return request<Expansion>("/hideouts");
+}
+
+export function foundHideout(districtId: number, name: string): Promise<Hideout> {
+  return request<Hideout>("/hideouts", { method: "POST", body: JSON.stringify({ districtId, name }) });
+}
+
+export function selectHideout(id: string): Promise<Hideout> {
+  return request<Hideout>(`/hideouts/${id}/select`, { method: "POST" });
+}
+
+export function transferGoods(to: string, goods: Record<string, number>): Promise<Hideout> {
+  return request<Hideout>("/hideouts/transfer", { method: "POST", body: JSON.stringify({ to, goods }) });
+}
+
+export function getGodfather(): Promise<Godfather> {
+  return request<Godfather>("/godfather");
+}
+
+export function claimFavor(favor: FavorKey): Promise<Godfather> {
+  return request<Godfather>("/godfather/claim", { method: "POST", body: JSON.stringify({ favor }) });
+}
+
+export function getMentor(): Promise<Mentor> {
+  return request<Mentor>("/mentor");
+}
+
+export function claimMentor(): Promise<{ mentor: Mentor; rewardFish: number; rewardXp: number }> {
+  return request<{ mentor: Mentor; rewardFish: number; rewardXp: number }>("/mentor/claim", { method: "POST" });
 }
 
 export function moveDistrict(districtId: number): Promise<Hideout> {

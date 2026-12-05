@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   ArrowRight,
+  Building2,
+  HardHat,
   Check,
   Copy,
   Flame,
@@ -28,6 +30,7 @@ import { Progress } from "@/components/ui/progress";
 import { Countdown } from "@/components/game/countdown";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
+import { MentorCard } from "@/components/game/mentor-card";
 import { PenguinRenderer } from "@/components/game/penguin-renderer";
 import { WalletBalance } from "@/components/game/wallet-balance";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -241,6 +244,8 @@ export default function HomePage() {
         </Link>
       </Button>
 
+      <MentorCard />
+
       {/* The city */}
       <div className="grid grid-cols-2 gap-3">
         {[
@@ -248,6 +253,9 @@ export default function HomePage() {
           { href: "/city", label: "The city", hint: "Tonight's turf war", icon: MapIcon },
           { href: "/research", label: "Research", hint: "Unlock buildings", icon: Lightbulb },
           { href: "/trade", label: "Goods market", hint: "Buy and sell goods", icon: ArrowLeftRight },
+          { href: "/crew", label: "Crew", hint: "Hire and give jobs", icon: HardHat },
+          { href: "/raids", label: "Raids", hint: "Scout and rob rivals", icon: Swords },
+          { href: "/hideouts", label: "Hideouts", hint: "Second hideout", icon: Building2 },
           { href: "/leaderboard", label: "Rankings", hint: "Top fighters", icon: Trophy },
           { href: "/profile", label: "Profile", hint: "Rank and medals", icon: Users },
         ].map(({ href, label, hint, icon: Icon }) => (

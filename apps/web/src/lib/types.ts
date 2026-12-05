@@ -387,6 +387,149 @@ export interface Hideout {
   options: HideoutOption[];
   knowhow: { amount: number; perHour: number };
   techs: Tech[];
+  /** The home hideout's district is the family's turf-war team. */
+  isHome: boolean;
+  /** Raids against this hideout are blocked until then. */
+  shieldUntil: string | null;
+  crew: Crew;
+}
+
+export type CrewJob = "fishers" | "runners" | "accountants" | "muscle" | "lookouts";
+
+export interface Crew {
+  total: number;
+  idle: number;
+  /** Housing: 10 + 10 per headquarters level. */
+  cap: number;
+  /** Percent, 20..150. Scales what fishers, runners and accountants make. */
+  morale: number;
+  hireFish: number;
+  jobs: Record<CrewJob, number>;
+}
+
+export interface RaidTarget {
+  hideoutId: string;
+  name: string;
+  owner: string;
+  districtId: number;
+  districtName: string;
+  headquarters: number;
+}
+
+export interface ScoutReport {
+  name: string;
+  owner: string;
+  districtName: string;
+  headquarters: number;
+  goods: Record<string, number>;
+  protected: number;
+  muscle: number;
+  lookouts: number;
+  defensePower: number;
+  shieldUntil: string | null;
+}
+
+export interface ScoutResult {
+  id: string;
+  hideoutId: string;
+  success: boolean;
+  report: ScoutReport | null;
+  createdAt: string;
+}
+
+export interface RaidResult {
+  won: boolean;
+  chance: number;
+  attackPower: number;
+  defensePower: number;
+  loot: Record<string, number>;
+  muscleLost: number;
+  defenderLost: number;
+}
+
+export interface RaidLogEntry {
+  id: string;
+  role: "attacker" | "defender";
+  opponent: string;
+  hideoutName: string;
+  /** From this player's side. */
+  won: boolean;
+  attackPower: number;
+  defensePower: number;
+  loot: Record<string, number>;
+  muscleLost: number;
+  createdAt: string;
+}
+
+export interface RaidBoard {
+  headquarters: number;
+  muscle: number;
+  lookouts: number;
+  attackPower: number;
+  defensePower: number;
+  protected: number;
+  nextRaidAt: string | null;
+  shieldUntil: string | null;
+  canRaid: boolean;
+  minHeadquarters: number;
+  scoutFish: number;
+  targets: RaidTarget[];
+  raids: RaidLogEntry[];
+  scoutReports: ScoutResult[];
+}
+
+export interface HideoutSummary {
+  id: string;
+  name: string;
+  districtId: number;
+  districtName: string;
+  racket: RacketKey;
+  isHome: boolean;
+  active: boolean;
+  headquarters: number;
+  selectedAt: string;
+}
+
+export interface Expansion {
+  hideouts: HideoutSummary[];
+  max: number;
+  canFound: boolean;
+  minHeadquarters: number;
+  tech: string;
+  /** "racket" means the active hideout's district good. */
+  cost: Record<string, number>;
+  transferFeePct: number;
+}
+
+export type FavorKey = "tribute" | "shield" | "recruits";
+
+export interface Godfather {
+  night: string | null;
+  districtId: number | null;
+  districtName: string | null;
+  eligible: boolean;
+  claimed: FavorKey | null;
+  favors: { key: FavorKey; name: string; description: string }[];
+}
+
+export interface MentorStep {
+  key: string;
+  title: string;
+  line: string;
+  goal: string;
+  href: string;
+  rewardFish: number;
+  rewardXp: number;
+  done: boolean;
+  claimed: boolean;
+}
+
+export interface Mentor {
+  step: number;
+  finished: boolean;
+  current: MentorStep | null;
+  ready: boolean;
+  steps: MentorStep[];
 }
 
 export interface HideoutCatalog {
@@ -480,7 +623,10 @@ export type NotificationKind =
   | "turf_result"
   | "achievement"
   | "streak"
-  | "trade_sold";
+  | "trade_sold"
+  | "mentor"
+  | "raided"
+  | "scout_caught";
 
 export interface GameNotification {
   id: number;

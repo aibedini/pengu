@@ -3,7 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftRight, Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox } from "lucide-react";
+import { ArrowLeftRight,
+  Eye,
+  GraduationCap,
+  ShieldAlert, Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -194,6 +197,9 @@ const alertIcon: Record<NotificationKind, typeof Bell> = {
   achievement: Medal,
   streak: Flame,
   trade_sold: ArrowLeftRight,
+  mentor: GraduationCap,
+  raided: ShieldAlert,
+  scout_caught: Eye,
 };
 
 function describe(n: GameNotification): { text: string; href?: string } {
@@ -228,6 +234,17 @@ function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `Day ${p.day} streak claimed: +${p.fish} fish`, href: "/profile" };
     case "trade_sold":
       return { text: `${p.buyer} bought ${p.qty} ${p.good} from you: +${p.fish} fish`, href: `/trade?good=${p.good}` };
+    case "mentor":
+      return { text: `Mission done: ${p.title} (+${p.fish} fish, +${p.xp} XP)`, href: "/home" };
+    case "raided":
+      return {
+        text: p.lost
+          ? `${p.from} raided ${p.hideout} and got away with goods`
+          : `${p.from} tried to raid ${p.hideout}. Your muscle threw them out`,
+        href: "/raids",
+      };
+    case "scout_caught":
+      return { text: `Your lookouts caught a spy from ${p.from}`, href: "/raids" };
   }
 }
 
