@@ -29,6 +29,9 @@
   /* Currency */
   --color-cash-coin: #f2b03d;
   --color-voucher: #d9e7f5;
+  /* Primary gold (main actions in the /play UI) */
+  --color-gold: #d3ac68;
+  --color-on-gold: #1a1206;
 
   /* Semantics */
   --color-combat: #f2555a;
@@ -112,4 +115,45 @@ html[dir="rtl"] * {
 
 html[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left, .lucide-send, .lucide-send-horizontal) {
   transform: scaleX(-1);
+}
+
+/*
+ * Frozen Noir: the publish UI under /play. It re-points the same tokens, so every
+ * shared component (Card, Button, Badge…) takes the new palette inside .theme-noir
+ * and the classic UI keeps its own. Contract: Pengu_Page_Handoff/00 (colors, 12px
+ * surface radius, 44px touch targets, reduced motion).
+ */
+.theme-noir {
+  --color-background: #0b111b;
+  --color-surface: #172332;
+  --color-surface-elevated: #1e2d40;
+  --color-border: #24354b;
+  --color-border-strong: #334965;
+  --color-text-primary: #eaf1f8;
+  --color-text-muted: #93a4ba;
+  --color-ice: #89c7e4;
+  --color-ice-dim: #4f88a6;
+  --color-on-ice: #08131c;
+  --color-cash-coin: #d3ac68;
+  --color-gold: #d3ac68;
+  --color-on-gold: #1a1206;
+  --color-voucher: #9774c9;
+  --color-combat: #bc5055;
+  --color-danger: #bc5055;
+  background-color: var(--color-background);
+}
+
+.theme-noir :focus-visible {
+  outline: 2px solid var(--color-ice);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-noir *,
+  .theme-noir *::before,
+  .theme-noir *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

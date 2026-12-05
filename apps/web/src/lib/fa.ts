@@ -800,3 +800,64 @@ const ledgerReasons: Record<string, string> = {
 export function ledgerReason(reason: string): string {
   return ledgerReasons[reason] ?? "تراکنش";
 }
+
+// ---------- Publish UI (/play) ----------
+
+/** Words for the new game shell under /play. */
+export const playText = {
+  nav: { safehouse: "مخفیگاه", city: "شهر", market: "بازار", battle: "دعوا", more: "بیشتر" },
+  navLabel: "منوی بازی",
+  level: (n: number) => `سطح ${num(n)}`,
+  xpLeft: (xp: number, need: number) => `${num(xp)} از ${num(need)} امتیاز تا سطح بعد`,
+  testMoney: "تستی",
+  testMoneyNote: "سکه‌ها فعلاً تستی‌اند و پول واقعی نیستن.",
+  unread: (n: number) => (n > 0 ? `اعلان‌ها، ${num(n)} تا نخونده` : "اعلان‌ها"),
+  offline: "اینترنت قطعه. عددهایی که می‌بینی شاید قدیمی باشن.",
+  signedOut: "اول باید وارد بازی بشی.",
+  signIn: "ورود به بازی",
+  loadFailed: "اطلاعاتت نیومد. یه بار دیگه امتحان کن.",
+  retry: "دوباره",
+  resources: "دارایی‌ها",
+  fish: "ماهی",
+  knowhow: "فوت‌وفن",
+  coins: "سکه",
+  vouchers: "ژتون",
+  moreTitle: "بیشتر",
+  moreIntro: "هر چیزی که تو منوی پایین جا نشد، اینجاست.",
+  classicUi: "نسخه‌ی قبلی بازی",
+  classicUiNote: "همون صفحه‌های قبلی، برای وقتی که چیزی رو اینجا پیدا نکردی.",
+};
+
+/** The More page: groups of secondary screens. Keep hrefs under /play. */
+export const playMore: { title: string; items: { key: string; href: string; name: string; about: string }[] }[] = [
+  {
+    title: "کار و بار",
+    items: [
+      { key: "research", href: "/play/research", name: "تحقیق", about: "ترفندهای تازه یاد بگیر." },
+      { key: "crew", href: "/play/crew", name: "نیروها", about: "نیرو بگیر و بهشون کار بده." },
+      { key: "operations", href: "/play/raids", name: "عملیات", about: "دستبرد بزن، جنس بیار." },
+      { key: "intelligence", href: "/play/raids", name: "خبرچین‌ها", about: "قبل از دستبرد، خبر بیار." },
+      { key: "hideouts", href: "/play/hideouts", name: "مخفیگاه دوم", about: "یه پاتوق تو محله‌ی دیگه." },
+    ],
+  },
+  {
+    title: "رفیق‌ها",
+    items: [{ key: "social", href: "/play/messages", name: "پیام‌ها و خبرها", about: "با بقیه حرف بزن، خبرها رو بخون." }],
+  },
+  {
+    title: "پیشرفت",
+    items: [
+      { key: "missions", href: "/play/missions", name: "مأموریت‌ها", about: "کار روزانه و هفتگی، جایزه بگیر." },
+      { key: "season", href: "/play/season", name: "فصل و لیگ", about: "رتبه‌ت تو این فصل و جایزه‌ی آخرش." },
+      { key: "leaderboard", href: "/play/leaderboard", name: "بهترین‌ها", about: "ببین کی بالای جدوله." },
+      { key: "penguin", href: "/play/penguin", name: "پنگوئن من", about: "لباس و وسایل پنگوئنت." },
+    ],
+  },
+  {
+    title: "حساب",
+    items: [
+      { key: "profile", href: "/play/profile", name: "پروفایل و تنظیمات", about: "مدال‌ها، رتبه و تنظیمات." },
+      { key: "wallet", href: "/play/wallet", name: "موجودی", about: "سکه‌ها و تاریخچه‌ی خرج و دخل." },
+    ],
+  },
+];

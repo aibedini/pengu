@@ -588,8 +588,13 @@ truth.
 - **Stack:** Next.js **16.3** (App Router), React 19, Tailwind CSS v4, Radix primitives, lucide-react
   icons and sonner toasts. **Warning:** this Next.js version has breaking changes from what most AIs
   know. Read `apps/web/node_modules/next/dist/docs/` before using any Next API you are not sure of.
-- **Layout:** `apps/web/src/app/<route>/page.tsx`. Pages are client components (`"use client"`) that
-  fetch through `lib/api.ts`.
+- **Two UIs side by side.** The current test UI lives in the route group `apps/web/src/app/(classic)/`
+  (URLs unchanged: `/home`, `/hideout`, …) with its own layout (`(classic)/layout.tsx`: phone column
+  plus the six-tab bottom nav). The **publish UI** lives under **`/play`** (`apps/web/src/app/play/`),
+  built from the art handoff ("Frozen Noir", 29 pages). Do not change one UI while building the
+  other. At launch the landing page will send players to `/play`.
+- **Layout:** `apps/web/src/app/(classic)/<route>/page.tsx` for the classic UI. Pages are client
+  components (`"use client"`) that fetch through `lib/api.ts`.
 - **Bottom nav** (`components/layout/bottom-nav.tsx`) has exactly six items: Home, Hideout, City,
   Battle, Inbox (unread badge) and Wallet. Reach other screens through Home quick links and page
   headers. Do not add a seventh tab.
@@ -609,6 +614,35 @@ truth.
   text-muted, ice, ice-dim, on-ice, cash-coin, voucher, combat, danger, success, and the rarity
   colours. Fonts: `font-display` (Space Grotesk) for titles and numbers, `font-sans` (Inter) for
   body. Easing: `ease-out-expo`.
+
+### The /play UI (publish version)
+
+- **Shell** (`app/play/layout.tsx`): wraps everything in `.theme-noir`, which re-points the same
+  tokens to the Frozen Noir palette (background `#0B111B`, surface `#172332`, ice/accent `#89C7E4`,
+  gold `#D3AC68` for main actions via `bg-gold text-on-gold`, voucher `#9774C9`, danger `#BC5055`).
+  Shared components (Card, Button, Badge) pick up the new colours by themselves. Focus rings and
+  reduced motion are set there too.
+- **HUD** (`components/play/hud.tsx`): rank avatar, name, level and XP bar (links to profile), the
+  unread bell, and five balances: fish, your district's good, know-how, coins and vouchers. Coins
+  carry a «تستی» tag while `GET /home` says `fakeMoneyMode: true`; never hide it.
+- **Shell data** (`components/play/shell-data.tsx`): `useShell()` gives `me`, `home`, `hideout`,
+  `progress`, `unread`, `loading`, `error` ("signedOut" shows a sign-in card), `online` (offline
+  banner) and `refresh()`. Call `refresh()` after any action that moves balances or XP. It re-polls
+  every 30 s while the tab is visible.
+- **Nav** (`components/play/play-nav.tsx`): exactly five tabs, Safehouse `/play`, City
+  `/play/city`, Market `/play/market`, Battle `/play/battle`, More `/play/more`. Bottom bar below
+  1024 px, side rail above. Everything else is reached from **More** (list in `playMore`, fa.ts).
+- **Art** (`components/play/art.tsx`, `<Art src="buildings/headquarters" size={48} />`): PNGs in
+  `apps/web/public/play/<group>/<name>.png` (buildings, characters, districts, environment,
+  equipment, goods, loot, navigation, portraits, ranks, resources). Artwork only; buttons and
+  controls use lucide icons. The current files are small prototype crops: when better art comes,
+  replace the file under the same name.
+- **Interim pages:** a `/play/...` page that is only `export { default } from
+  "@/app/(classic)/.../page"` still shows the classic screen inside the new shell. Replace it with
+  its handoff design; keep the URL.
+- **Words:** shell text is in `playText` and `playMore` in `lib/fa.ts`.
+- Targets: 360, 390, 768 and 1440 px wide, 44 px touch targets, logical CSS (`ps-`, `me-`,
+  `start-`), numbers inside `<bdi>`.
 
 ### Page pattern (copy it exactly)
 ```tsx

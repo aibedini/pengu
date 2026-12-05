@@ -2056,7 +2056,7 @@ components:
         balances: { $ref: '#/components/schemas/Balances' }
     HomeResponse:
       type: object
-      required: [balances, stats, layers, fightCountdownSeconds, readiness, dailyPrep, marketRefreshSeconds, admissionStatus]
+      required: [balances, stats, layers, fightCountdownSeconds, readiness, dailyPrep, marketRefreshSeconds, admissionStatus, fakeMoneyMode]
       properties:
         balances: { $ref: '#/components/schemas/Balances' }
         stats: { $ref: '#/components/schemas/Stats' }
@@ -2073,6 +2073,7 @@ components:
             prepPointsCap: { type: integer }
         marketRefreshSeconds: { type: integer }
         admissionStatus: { $ref: '#/components/schemas/AdmissionStatus' }
+        fakeMoneyMode: { type: boolean, description: 'True while coins are test money (FAKE_MONEY_MODE). Show it next to every coin balance.' }
     BattleTodayResponse:
       type: object
       required: [phase, countdownSeconds, eligible, loadoutLocked, stakeCoins, opponentIntel, latestFight]

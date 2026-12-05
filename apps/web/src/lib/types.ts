@@ -216,6 +216,8 @@ export interface HomeResponse {
   };
   marketRefreshSeconds: number;
   admissionStatus: AdmissionStatus;
+  /** True while coins are test money. Show it next to every coin balance. */
+  fakeMoneyMode: boolean;
 }
 
 export interface MarketCatalog {

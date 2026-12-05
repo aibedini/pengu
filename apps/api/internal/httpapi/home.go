@@ -29,6 +29,9 @@ type homeResponse struct {
 	DailyPrep             dailyPrepDTO `json:"dailyPrep"`
 	MarketRefreshSeconds  int64        `json:"marketRefreshSeconds"`
 	AdmissionStatus       string       `json:"admissionStatus"`
+	// FakeMoneyMode is true while coins are test money (no real payments).
+	// The UI must show it next to every coin balance.
+	FakeMoneyMode bool `json:"fakeMoneyMode"`
 }
 
 // handleHome implements GET /api/v1/home.
@@ -116,6 +119,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 			ReservedCashCoins: balances.ReservedCashCoins,
 		},
 		Stats:                 penguin.Stats,
+		FakeMoneyMode:         s.cfg.FakeMoneyMode,
 		Layers:                penguin.Layers,
 		FightCountdownSeconds: int64(fightAt.Sub(local).Seconds()),
 		Readiness:             readiness,
