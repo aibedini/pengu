@@ -79,6 +79,11 @@ type Option struct {
 	Missing   []Requirement // unmet requirements to found it (level 0 only)
 	NeedsTech bool          // Spec.Tech is not researched yet (level 0 only)
 	NeedsHQ   bool          // next level is above the headquarters level
+	// Gain is what the next level adds, measured by the same formulas the
+	// hideout runs on: per-hour production by resource, "storage" (per-good
+	// cap), "crewCap" and "morale". Only non-zero entries. Effects that are
+	// not a number here (cost and time cuts) are described by Spec.Effect.
+	Gain map[string]int64
 }
 
 // NextLevel is the price and duration of the next level of a building.
@@ -105,6 +110,7 @@ func options(buildings []Building, levels Levels, racket string) []Option {
 			o.Next = &NextLevel{Level: next, Cost: ConstructionCost(spec, next, racket, levels),
 				Seconds: int64(ConstructionTime(spec, next, levels).Seconds())}
 			o.NeedsHQ = spec.Key != Headquarters && next > levels[Headquarters]
+			o.Gain = nextLevelGain(levels, racket, spec.Key)
 		}
 		if o.Level == 0 {
 			o.Missing = MissingRequirements(spec, levels)
@@ -113,6 +119,33 @@ func options(buildings []Building, levels Levels, racket string) []Option {
 		out = append(out, o)
 	}
 	return out
+}
+
+// nextLevelGain compares the hideout's numbers now with the same hideout
+// after one more level of building key.
+func nextLevelGain(levels Levels, racket, key string) map[string]int64 {
+	after := make(Levels, len(levels)+1)
+	for k, v := range levels {
+		after[k] = v
+	}
+	after[key]++
+	gain := map[string]int64{}
+	before, next := ProductionPerHour(levels, racket), ProductionPerHour(after, racket)
+	for r, v := range next {
+		if d := v - before[r]; d != 0 {
+			gain[r] = d
+		}
+	}
+	if d := StorageCap(after) - StorageCap(levels); d != 0 {
+		gain["storage"] = d
+	}
+	if d := int64(CrewCap(after) - CrewCap(levels)); d != 0 {
+		gain["crewCap"] = d
+	}
+	if d := int64(Morale(after) - Morale(levels)); d != 0 {
+		gain["morale"] = d
+	}
+	return gain
 }
 
 // Service runs hideout operations against Postgres.

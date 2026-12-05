@@ -345,6 +345,11 @@ export interface HideoutOption {
   /** Research needed before it can be founded. */
   tech: string | null;
   needsTech: boolean;
+  /**
+   * What the next level adds, from the server's formulas: per-hour production
+   * by resource ("fish", racket good, "knowhow"), "storage", "crewCap", "morale".
+   */
+  gain: Record<string, number>;
 }
 
 export type TechBranch = "streets" | "brains" | "docks";

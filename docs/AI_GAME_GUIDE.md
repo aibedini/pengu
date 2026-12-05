@@ -305,8 +305,10 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   countdown from `queue.finishesAt` and re-fetch when it hits zero.
 - A new building (level 1) also needs its `requires` (other building levels) and its `tech`
   (research). Use the server's `options[]`: `next` (the cost and time of the next level, with
-  discounts already applied), `missing`, `needsTech` and `needsHeadquarters`. **Do not recompute
-  costs.**
+  discounts already applied), `missing`, `needsTech`, `needsHeadquarters` and `gain` (what the next
+  level adds, from the same formulas the hideout runs on: per-hour production by resource such as
+  `{"fish": 40}`, `storage`, `crewCap`, `morale`; empty for effects that are not a number, like cost
+  or time cuts, which only `effect` describes). **Do not recompute costs or gains.**
 - Upgrade: `POST /hideout/buildings/{slot}/upgrade` with `{ "building": "<key>" }` for an empty slot,
   or an empty body to upgrade what is there.
 

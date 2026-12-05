@@ -861,3 +861,64 @@ export const playMore: { title: string; items: { key: string; href: string; name
     ],
   },
 ];
+
+/** Safehouse screens under /play (handoff pages 02-04). */
+export const safehouseText = {
+  title: "مخفیگاه من",
+  hqLevel: (n: number) => `ساختمان اصلی سطح ${num(n)}`,
+  tasks: "کارهای امروز",
+  tasksCount: (done: number, all: number) => `${num(done)}/${num(all)}`,
+  building: "در حال ساخت",
+  idle: "بنّاها بیکارن",
+  idleHint: "یه زمین رو بزن و یه چیزی بساز.",
+  emptyLot: "زمین خالی",
+  emptyLotLabel: (n: number) => `زمین ${num(n)}، خالی`,
+  lotLabel: (name: string, level: number) => `${name}، سطح ${num(level)}`,
+  lockedLot: "فعلاً چیزی نمی‌شه ساخت",
+  pickTitle: "اینجا چی بسازیم؟",
+  pickNote: "از هر ساختمون فقط یکی می‌تونی داشته باشی.",
+  allBuilt: "همه‌ی ساختمون‌ها رو ساختی!",
+  build: "بساز",
+  details: "جزئیات",
+  close: "بستن",
+  levelOf: (n: number, max?: number) => (max ? `سطح ${num(n)} از ${num(max)}` : `سطح ${num(n)}`),
+  started: (name: string) => `بنّاها رفتن سراغ ${name}`,
+  startFailed: "ساختن شروع نشد. دوباره امتحان کن.",
+  loadFailed: "مخفیگاهت نیومد. یه بار دیگه امتحان کن.",
+  research: "تحقیق",
+  needs: "لازم داره",
+  back: "برگشت به مخفیگاه",
+  whatItDoes: "چی بهت می‌ده",
+  nextAdds: (n: number) => `سطح ${num(n)} اضافه می‌کنه`,
+  noNumber: "اثرش عدد ثابتی نیست؛ متن بالا رو ببین.",
+  costOf: (n: number) => `خرج سطح ${num(n)}`,
+  prereqs: "پیش‌نیازها",
+  maxed: "به آخرین سطح رسیده",
+  hqCap: (n: number) => `هیچ ساختمونی از ساختمان اصلی بالاتر نمی‌ره. اول ساختمان اصلی رو برسون سطح ${num(n)}.`,
+  goHq: "برو سراغ ساختمان اصلی",
+  needTech: (name: string) => `اول باید ترفند «${name}» رو یاد بگیری.`,
+  goResearch: "برو تحقیق",
+  queueBusy: "بنّاها سر یه ساختمون دیگه‌ن. هر بار فقط یه کار.",
+  seeQueue: "ببین چی داره ساخته می‌شه",
+  short: "یه کم جنس کم داری. صبر کن تا انبار پر بشه.",
+  upgradingNow: "داره ساخته می‌شه",
+  emptyHere: "این زمین خالیه.",
+  queueTitle: "صف ساخت",
+  queueRule: "هر مخفیگاه هر بار فقط یه ساختمون می‌سازه. کار که تموم شد، خودش ثبت می‌شه.",
+  startedAt: "شروع",
+  endsAt: "تموم می‌شه",
+  left: "مونده",
+  done: "تموم شد! داریم ثبتش می‌کنیم…",
+  idleCta: "برو یه چیزی بساز",
+  paid: "خرجی که دادی",
+};
+
+/** Labels for HideoutOption.gain keys. */
+export function gainText(key: string, value: number): string {
+  if (key === "storage") return `${signed(value)} جای انبار برای هر جنس`;
+  if (key === "crewCap") return `${signed(value)} جای نیرو`;
+  if (key === "morale") return `${signed(value)}٪ روحیه`;
+  if (key === "knowhow") return `${signed(value)} فوت‌وفن در ساعت`;
+  const good = goodName[key as GoodKey];
+  return `${signed(value)} ${good ?? key} در ساعت`;
+}

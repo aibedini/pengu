@@ -10,6 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-ice text-on-ice hover:bg-ice/90",
+        // main action in the /play UI
+        gold: "bg-gold font-semibold text-on-gold hover:bg-gold/90",
         secondary:
           "bg-surface-elevated text-text-primary border border-border hover:border-border-strong",
         ghost: "text-text-muted hover:bg-surface-elevated hover:text-text-primary",

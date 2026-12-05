@@ -1677,7 +1677,7 @@ components:
             times already include the hideout's discount buildings; the server decides.
           items:
             type: object
-            required: [building, name, description, effect, level, slot, next, requires, missing, needsHeadquarters, tech, needsTech]
+            required: [building, name, description, effect, level, slot, next, requires, missing, needsHeadquarters, tech, needsTech, gain]
             properties:
               building: { $ref: '#/components/schemas/BuildingKey' }
               name: { type: string }
@@ -1702,6 +1702,10 @@ components:
               needsHeadquarters: { type: boolean, description: Next level is above the headquarters level }
               tech: { type: string, nullable: true, description: Research needed before it can be founded }
               needsTech: { type: boolean, description: That research is not done yet (false once built) }
+              gain:
+                type: object
+                additionalProperties: { type: integer, format: int64 }
+                description: 'What the next level adds, computed by the server formulas: per-hour production by resource (fish, the racket good, knowhow), storage (per-good cap), crewCap, morale. Only non-zero entries; empty at max level or for effects that are not a number (cost/time cuts, see effect).'
         knowhow:
           type: object
           description: Research points from the counting room. No storage cap.

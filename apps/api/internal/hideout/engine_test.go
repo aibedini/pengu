@@ -69,3 +69,22 @@ func TestPayAndAfford(t *testing.T) {
 		t.Fatalf("Pay = %v (input mutated: %v)", got, s)
 	}
 }
+
+func TestNextLevelGain(t *testing.T) {
+	levels := Levels{Headquarters: 1}
+	g := nextLevelGain(levels, Ice, FishMarket)
+	if g[Fish] != 40 || len(g) != 1 {
+		t.Fatalf("fish market gain = %v, want fish +40 only", g)
+	}
+	g = nextLevelGain(levels, Ice, StashHouse)
+	if g["storage"] != 3000 {
+		t.Fatalf("stash house gain = %v, want storage +3000", g)
+	}
+	g = nextLevelGain(levels, Ice, Headquarters)
+	if g["crewCap"] != 10 {
+		t.Fatalf("headquarters gain = %v, want crewCap +10", g)
+	}
+	if levels[FishMarket] != 0 {
+		t.Fatal("nextLevelGain changed the input levels")
+	}
+}

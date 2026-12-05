@@ -106,6 +106,9 @@ type hideoutOptionDTO struct {
 	NeedsHQ     bool             `json:"needsHeadquarters"`
 	Tech        *string          `json:"tech"`
 	NeedsTech   bool             `json:"needsTech"`
+	// Gain: what the next level adds (per-hour production by resource,
+	// "storage", "crewCap", "morale"). Empty at max level.
+	Gain map[string]int64 `json:"gain"`
 }
 
 func toRequirementDTOs(rs []hideout.Requirement) []requirementDTO {
@@ -142,7 +145,10 @@ func toHideoutDTO(v hideout.View) hideoutDTO {
 		d := hideoutOptionDTO{
 			Building: o.Spec.Key, Name: o.Spec.Name, Description: o.Spec.Description, Effect: o.Spec.Effect,
 			Level: o.Level, Requires: toRequirementDTOs(o.Spec.Requires), Missing: toRequirementDTOs(o.Missing),
-			NeedsHQ: o.NeedsHQ, NeedsTech: o.NeedsTech,
+			NeedsHQ: o.NeedsHQ, NeedsTech: o.NeedsTech, Gain: o.Gain,
+		}
+		if d.Gain == nil {
+			d.Gain = map[string]int64{}
 		}
 		if o.Spec.Tech != "" {
 			tech := o.Spec.Tech
