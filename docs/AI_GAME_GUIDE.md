@@ -1,0 +1,595 @@
+# Pengu: the complete guide for AI agents
+
+This is the single document an AI (ChatGPT, Claude, Gemini, Codex, Cursor or any other) must read
+before designing or building any screen of Pengu. It explains the game world, every system, every
+number, every endpoint and every rule the UI must respect. Read the whole file. When this guide and
+the code disagree, the code and `packages/contracts/openapi.yaml` win. Report the difference and do
+not invent a third version.
+
+Last full review: 2026-12-05 (after PRs #12 and #13).
+
+---
+
+## 0. Ten rules you must never break
+
+1. **The server decides everything.** Fight results, raid results, loot, costs, timers, production,
+   rewards and rankings come from the API. The client only sends *intent* ("build this", "raid that")
+   and *displays* what the server returns. Never compute a result locally and show it as real.
+2. **Coins are real money.** 1 coin = 1,000 toman (`coinValueToman` in `/wallet` and `/turf`). Coins
+   only move in the night fight, the turf war, activation, deposits and withdrawals. No building,
+   research, crew, raid, trade, favour, mission or achievement ever gives, takes or converts coins.
+   Never write UI copy that suggests otherwise (no "buy coins with fish", no "win coins in a raid").
+3. **Buildings and research never change fight power.** They affect goods only. Do not show "+5%
+   attack" or anything like it on a building.
+4. **Only call endpoints that exist** in `packages/contracts/openapi.yaml`. If a screen needs data
+   that no endpoint returns, stop and ask for an endpoint. Do not fake it with mock data in
+   production code.
+5. **Never trust the client clock for game logic.** Use the server's `serverTime`, `finishesAt`,
+   `countdownSeconds` and similar fields. A local ticking clock is fine for *display*, starting from
+   the server value.
+6. **Amounts are whole integers** in API responses (goods, fish, coins, know-how). The database
+   stores milli-units, but you never see them. Never show decimals for goods.
+7. **Errors come as `{ "code": "...", "message": "..." }`.** Branch on `code`, never on `message`.
+   HTTP 401 means "not logged in": send the player to `/dev-login` (test build) or the login screen.
+8. **Use the existing design system** (`apps/web/src/components/ui/*` and the tokens in
+   `apps/web/src/app/globals.css`). No raw hex colours, no new UI libraries, no new fonts.
+9. **Do not copy Ikariam or any other game.** Pengu borrows *mechanics* only. Never use Ikariam
+   (Gameforge) names, art, icons, text or layouts. All names in this guide are Pengu's own.
+10. **Fake-money mode is on** (`FAKE_MONEY_MODE=true`). There is no real payment gateway. Real-money
+    staking is legally risky in Iran; never add a toman payment flow without the owner's explicit
+    decision and legal advice.
+
+---
+
+## 1. The world and tone
+
+**Pengu** is a realistic crime city where every inhabitant is a penguin. There are no islands, no
+sea map and no fantasy. It is one frozen city split between mafia families.
+
+- The **player** is the boss of a young family. They start with one hideout called *Safehouse*
+  and 500 fish.
+- The city has **four districts**. Each one controls one racket (one good):
+
+| id | District | Racket good |
+|---|---|---|
+| 1 | Old Quarter | ice |
+| 2 | Pearl Row | pearls |
+| 3 | Dockside | contraband |
+| 4 | Iron Yard | arms |
+
+- **District = team.** Every family in a district fights as one team in the nightly turf war,
+  shares a district chat room and pays into the same district works.
+- **Mafia ranks** by level: Associate (1), Soldier (3), Capo (6), Consigliere (10), Underboss (15),
+  Boss (20), Godfather (30). Level = 1 + floor(sqrt(XP / 40)).
+- **The mentor** is *Nonno Frost*, an old consigliere who teaches new bosses through ten missions.
+
+**Tone of copy:** short, dry, noir and a little funny. English is the current UI language and a
+Persian version is planned. Examples already in the app include "Steal goods from rival districts.
+Never coins.", "The godfather remembers his friends" and "Your muscle threw them out". Avoid emoji
+in copy. Avoid exclamation marks except on wins.
+
+**Visual style:** dark, icy, neo-noir, mobile-first. Ice blue is the accent, gold is for coins and
+combat red is for fights and raids.
+
+---
+
+## 2. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Coin** (Cash coin) | Real-money unit, 1 coin = 1,000 toman. Shown in gold (`text-cash-coin`). Withdrawable. |
+| **Voucher coin** | Gift coin from activation, referrals and tasks. Spendable in the night market only. Never withdrawable, never staked, never transferred. Shown in silver (`text-voucher`). |
+| **Fish** | Street currency of the hideout game. Pays for buildings, crew, scouting, trade, donations and expansion. **Not money.** |
+| **Goods** | fish + the four racket goods (ice, pearls, contraband, arms). `GoodKey`. Racket goods = `RacketKey`. |
+| **Know-how** | Research points made by the counting room and accountants. No storage cap. Not tradeable. |
+| **Hideout** | A family base: 12 lots (slots 0–11), buildings, goods, crew. Slot 0 is always Headquarters. |
+| **Home hideout** | The first hideout. Its district is the family's turf team and chat room. |
+| **Active hideout** | The hideout the player is working in now (the last one selected). Every `/hideout`, crew, trade, works and raid call uses it. |
+| **Crew** | Penguins living in a hideout. Hired with fish and given jobs. |
+| **Morale** | Crew satisfaction in percent (20–150). It scales what fishers, runners and accountants produce. |
+| **Muscle / Lookouts** | Crew jobs for raiding/defending and for scouting. |
+| **Turf war** | Nightly team battle between districts for coins. |
+| **Godfather favour** | A daily perk for fighters of the district that holds the city. |
+| **District works** | A shared district project funded with fish that boosts the district good for everyone. |
+| **Penguin** | The player's fighter: stats, equipment, stance. Separate from the hideout. |
+
+---
+
+## 3. A player's day (the core loop)
+
+1. **Open the app → Home.** See the countdown to the midnight fight, readiness, daily prep, the
+   mentor card, quick links and the night market.
+2. **Claim the daily streak.** The reward grows each day: 100 fish on day 1, +50 per day until day 7,
+   and day 7 adds +300 fish and +40 XP.
+3. **Hideout.** Collect goods, which accrue lazily and tick up live. Start one construction at a
+   time.
+4. **Crew.** Hire penguins and give them jobs.
+5. **Research.** Spend know-how to unlock buildings and bonuses.
+6. **Goods market.** Buy the goods your district does not make and sell yours.
+7. **City.** Donate to the district works, check the godfather favour, see the map and last night's
+   war.
+8. **Raids.** Scout and raid rival districts for goods.
+9. **Penguin and night market.** Equip items for tonight's fight.
+10. **Inbox.** Use DMs, the district chat and alerts.
+11. **23:55 (game time) lock.** Loadouts freeze. Each eligible fighter escrows 100 coins for their
+    own fight and 20 coins for their district.
+12. **00:00 fight.** Matchmaking (rival districts preferred), deterministic simulation and
+    settlement. The next morning the results are in Battle, City and alerts.
+
+Game time zone: `GAME_TIMEZONE` (default UTC). Lock: `LOADOUT_LOCK_TIME` 23:55. Fight: `FIGHT_TIME`
+00:00.
+
+---
+
+## 4. Money: coins, the ledger and the night
+
+All coin changes go through an append-only double-entry ledger with idempotency keys. The UI
+never changes balances itself: re-fetch `/wallet` or `/home` after any money action.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| ACTIVATION_DEPOSIT_USDT | 10 | Deposit needed to activate an INVITED account |
+| ACTIVATION_CASH_COINS | 1000 | Coins credited on activation |
+| ACTIVATION_VOUCHER_COINS | 500 | Voucher coins credited on activation |
+| FIGHT_STAKE_COINS | 100 | Escrowed per fighter at lock |
+| FIGHT_WINNER_PAYOUT / LOSER / DRAW | 150 / 50 / 100 | Returned after the fight |
+| TURF_STAKE_COINS | 20 | District stake per fighter |
+| TURF_HOUSE_CUT_PCT | 0 | House cut of the turf pot |
+| COINS_PER_USDT | 100 | Deposit/withdrawal conversion |
+| WITHDRAWAL_FEE_USDT | 1 | Withdrawal fee |
+| COIN_VALUE_TOMAN | 1000 | Display value of one coin |
+| DISTRICT_MOVE_COOLDOWN_HOURS | 168 | One district move per week |
+| MAX_ACTIVE_PLAYERS | 0 | 0 = no player cap |
+
+**Turf war settlement:** districts are ranked by score = (wins + draws/2) ÷ fighters. The top
+district's fighters split the whole turf pot (every district's 20-coin stakes, minus the house cut).
+The other districts' fighters lose their stake. Ties at the top share the pot. If everyone ties, or
+only one district fought, everyone is refunded.
+
+**Account states** (`admissionStatus`): `WAITLISTED` → `INVITED` → `ACTIVE`, or `SUSPENDED`.
+Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0x` + 64 hex works.
+
+---
+
+## 5. The penguin and the night fight
+
+- **Stats:** power, guard, speed, tactics, plus level, combatRating and XP. HP = 100 + 5 × guard.
+- **Equipment slots:** HEAD, BODY, GADGET, TACTIC. Rarity runs COMMON < RARE < EPIC < LEGENDARY
+  (tokens `--color-common/rare/epic/legendary`).
+- **Stance:** AGGRESSIVE, BALANCED or DEFENSIVE. The equipped tactic item sets it ("Frozen
+  Bulwark" → defensive; "Slipstream Feint" and "Peck Order" → aggressive). Otherwise the stat
+  build decides. The player does not pick a stance directly.
+- **Engine v1.1.0** is deterministic and server-side. It has up to 30 rounds, an energy economy
+  (start 60, max 100, +25 per round), moves (quick, heavy, block, dodge, counter, special), crits,
+  and statuses (FREEZE, BLEED, SHIELD, RAGE, STUN).
+- **The client only replays `FightDetail.events`.** Never simulate. Each event has `seq`, `type`,
+  `actor` (PLAYER/OPPONENT/SYSTEM) and `data` (amount, crit, HP, energy). `explanation[]` and
+  `recommendation` are server text to display.
+- **Night market:** `GET /market/catalog` returns 6 items that rotate daily, the same for everyone,
+  and refresh at midnight. `POST /market/purchase` pays with cash or voucher coins. The item shown is
+  the item received.
+- **Loadout:** `PUT /penguin/loadout` (Idempotency-Key header) is rejected after the lock (409).
+- **Daily tasks** (`/tasks`): open_intel, review_replay, configure_loadout, training (3×) and
+  visit_market. They reward XP, voucher coins and prep points (prep points add a small power boost,
+  capped).
+- **Battle phases** (`/battle/today`): PREP → LOCKED → FIGHTING → SETTLED. **Readiness** (`/home`):
+  READY, NEEDS_COINS, NEEDS_LOADOUT or LOCKED.
+
+---
+
+## 6. The hideout
+
+### 6.1 Goods and accrual
+- Production is lazy: `amount = stored + perHour × elapsed`, capped per good by `capacity`.
+  Know-how is uncapped. The server returns `amount` at `serverTime` and `perHour`, and the client may
+  animate `amount + perHour × (now − fetchedAt)` for display, clamped to `capacity` (except
+  know-how). Re-fetch after every action.
+- The base income is 30 fish per hour with no buildings.
+- Rewards, trades, loot and transfers can push a good above `capacity`. Production of that good then
+  pauses until it drops below. Show the amount as is and do not clamp a stored value.
+
+### 6.2 Lots and the build queue
+- There are 12 lots. Slot 0 is Headquarters (HQ). Slots 1–11 hold any other building, one of each
+  type.
+- **One construction at a time per hideout** (409 `BUILD_QUEUE_BUSY`).
+- No building can be above the HQ level (`needsHeadquarters`). The maximum level is 30. The longest
+  build is 24 hours.
+- A finished build completes on the next request, or within about 2 seconds via the worker. Show a
+  countdown from `queue.finishesAt` and re-fetch when it hits zero.
+- A new building (level 1) also needs its `requires` (other building levels) and its `tech`
+  (research). Use the server's `options[]`: `next` (the cost and time of the next level, with
+  discounts already applied), `missing`, `needsTech` and `needsHeadquarters`. **Do not recompute
+  costs.**
+- Upgrade: `POST /hideout/buildings/{slot}/upgrade` with `{ "building": "<key>" }` for an empty slot,
+  or an empty body to upgrade what is there.
+
+### 6.3 Building catalog (v hideout-v1.3.0)
+Cost of level L = round(fishBase × growth^(L−1)) fish. From `racketFrom` on, it also costs
+round(racketBase × growth^(L−racketFrom)) of the **active hideout's district good**. Time =
+timeBase × timeGrowth^(L−1). The exact table for all 30 levels is at `GET /hideout/catalog`.
+
+| key | Name | L1 fish | Effect per level | Needs to found |
+|---|---|---|---|---|
+| headquarters | Headquarters | 250 (+district good from L3) | Caps every other building's level; crew housing +10; morale +2 | always there |
+| fish_market | Fish market | 120 | +40 fish/h | — |
+| racket | Racket | 200 | +25 district good/h | — |
+| stash_house | Stash house | 160 | +3,000 storage per good; +300 raid-protected per good | — |
+| counting_room | Counting room | 100 | +10 know-how/h | — |
+| speakeasy | Speakeasy | 300 | +3% fish (max +90%); morale +4 | Prohibition, HQ 2, Fish market 3 |
+| union_hall | Union hall | 350 (+good from L2) | +3% district good (max +90%) | Labor organizing, HQ 3, Racket 3 |
+| fixer_office | Fixer's office | 400 | −1% fish build cost (max −50%) | Bribery, HQ 3 |
+| smuggler_dock | Smuggler's dock | 450 (+good from L1) | −1% district-good build cost (max −50%) | Night boats, HQ 4, Racket 2 |
+| night_crew | Night crew | 600 (+good from L1) | −2% build time (max −40%) | Off the books, HQ 5, Fixer's office 2 |
+| cold_storage | Cold storage | 700 (+good from L1) | +5,000 storage per good | Refrigeration, HQ 6, Stash house 5 |
+
+Storage cap per good = (2,000 + 3,000 × stash + 5,000 × cold) × (100 + research storage %) / 100.
+
+### 6.4 Research (know-how)
+Research is instant. You pay know-how and the effect applies from that moment. There are 13 techs
+in 3 branches (`POST /hideout/research/{tech}`):
+
+| Branch | key | Name | Cost | Requires | Effect |
+|---|---|---|---|---|---|
+| streets | protection_money | Protection money | 40 | — | +5% fish |
+| streets | prohibition | Prohibition | 90 | protection_money | Unlocks speakeasy |
+| streets | labor_organizing | Labor organizing | 150 | protection_money | Unlocks union hall |
+| streets | cooked_books | Cooked books | 400 | prohibition, labor_organizing | +10% fish and district good |
+| brains | ledgers | Ledgers | 30 | — | +10% know-how |
+| brains | bribery | Bribery | 120 | ledgers | Unlocks fixer's office |
+| brains | off_the_books | Off the books | 350 | bribery | Unlocks night crew |
+| brains | franchise | Franchise | 500 | bribery | Allows a second hideout |
+| brains | think_tank | Think tank | 700 | off_the_books, cooked_books | +20% know-how |
+| docks | loose_floorboards | Loose floorboards | 50 | — | +10% storage |
+| docks | night_boats | Night boats | 150 | loose_floorboards | Unlocks smuggler's dock |
+| docks | refrigeration | Refrigeration | 300 | night_boats | Unlocks cold storage |
+| docks | bulk_deals | Bulk deals | 500 | refrigeration | −5% build cost |
+
+Research is stored **per hideout**. A second hideout starts with none.
+
+### 6.5 Crew and morale (Ikariam's population/satisfaction, re-themed)
+- **Housing (cap)** = 10 + 10 × HQ level.
+- **Hire:** 25 fish each, 1–500 per call, up to the cap (409 `CREW_HOUSING_FULL`).
+- **Dismiss:** idle crew only, with no refund.
+- **Jobs** (`PUT /hideout/crew` with all five counts at once; the sum must be ≤ total):
+
+| job | Output per penguin per hour at 100% morale |
+|---|---|
+| fishers | +3 fish |
+| runners | +2 of the hideout's district good |
+| accountants | +1 know-how |
+| muscle | none. Raids: attack 10 each; defence 12 each |
+| lookouts | none. Scouting and catching spies |
+
+- Crew output is added to the building base before the percent bonuses, so speakeasy and union hall
+  boost it too.
+- **Morale %** = 80 + 4 × speakeasy + 2 × HQ + 2 × district works level − floor(crew total / 4),
+  clamped to 20–150. Show it with a short hint about what raises and lowers it.
+- Every crew change settles goods first, so production numbers in the response are already new.
+
+### 6.6 District works (Ikariam's island donation, re-themed)
+- Every family in a district pays fish into one pool (`POST /district/works/donate`, 10 to
+  1,000,000 fish).
+- Level n costs 2,000 × 1.5^(n−1) fish, up to level 20.
+- Each level gives **+5% district good** to every hideout in that district and +2 morale.
+- `GET /district/works` shows the level, progress, next cost, my total and the top 10 donors. It
+  uses the **active** hideout's district.
+
+### 6.7 Goods market (trading post)
+- Only racket goods can be sold, not fish. Price 1–1,000 fish per unit, quantity 1–100,000, at most
+  5 open offers.
+- Goods leave the seller's hideout at listing (escrow) and come back if the offer is cancelled.
+- Buyers may buy part of an offer. The buyer pays price × qty; the seller gets that **minus 2%,
+  which is burnt**.
+- `GET /trade?good=ice` returns the 30 cheapest open offers and my offers. Buying your own offer
+  gives 403. A sold-out or cancelled offer gives 409 `OFFER_GONE`.
+
+### 6.8 Raids and scouting (Ikariam's pillage and spies, re-themed)
+**Goods only. Coins never move.**
+
+- **Who can be raided:** a hideout in **another district**, owned by another player, where both
+  sides have **HQ ≥ 3** (new families are safe) and the target's HQ is no more than 3 below the
+  attacker's.
+- **Scout** (`POST /raids/{hideoutId}/scout`) costs 20 fish and needs ≥ 1 lookout. Success chance =
+  (myLookouts + 1) ÷ (myLookouts + 1 + theirLookouts). On success you get a report: goods, protected
+  amount, muscle, lookouts, defence and shield. On failure you lose 1 lookout and the target gets a
+  `scout_caught` alert.
+- **Raid** (`POST /raids/{hideoutId}/attack`) needs ≥ 1 muscle.
+  - Attack = 10 × muscle. Defence = 12 × muscle + 10 × HQ. Win chance = attack ÷ (attack + defence).
+  - Win: carry = 25 × muscle goods. Loot is taken from what is above the target's **protected**
+    amount (300 + 300 × stash house level, per good), split in proportion. The attacker loses 10% of
+    their muscle and the defender loses 20%.
+  - Loss: the attacker loses 30% of their muscle and the defender loses 10%.
+  - Losses are rounded down.
+  - Cooldown: one raid per hideout every **30 minutes** (409 `RAID_COOLDOWN` with `until`). The
+    target gets a **3-hour shield** (409 `TARGET_SHIELDED`).
+  - The defender gets a `raided` alert.
+- **Board** (`GET /raids`) returns own attack, defence, protected amount, nextRaidAt, shieldUntil,
+  canRaid, up to 20 targets nearest in HQ level, the last 20 raids from both sides (`won` is from
+  *this* player's side) and the last 10 scouting reports.
+- The UI must never show a guaranteed outcome. Showing "chance ≈ attack/(attack+defence)" from a
+  scout report is fine; label it an estimate.
+
+### 6.9 Second hideout (Ikariam's palace/colonies, re-themed)
+- At most **2 hideouts**, one per district.
+- Requirements are checked on the **home** hideout: HQ ≥ 6 and the *franchise* research. The price
+  is paid from the **active** hideout: 4,000 fish + 1,000 of its district good.
+- The new hideout starts with HQ 1 and 500 fish and becomes active.
+- `POST /hideouts/{id}/select` switches the active hideout. `GET /hideouts` lists them, active first,
+  with `isHome`.
+- `POST /hideouts/transfer` ships goods from the active hideout to another of your own. **5% of each
+  good, rounded up, is lost on the way.**
+- **The turf team, district chat and district moves always use the home hideout.** Works, raids,
+  trade and crew use the active one.
+
+### 6.10 Godfather favours (Ikariam's temple/miracles, re-themed)
+- After each turf war, the district that won "holds the city". Each player who **fought for that
+  district and won** may claim **one** favour for that night, until the next war settles:
+  - **Tribute:** 300 + 100 × district works level fish into the active hideout.
+  - **Protection:** every hideout of the family is shielded from raids for 12 hours.
+  - **Recruits:** +10 crew in the active hideout, up to housing (409 `CREW_HOUSING_FULL` if full).
+- `GET /godfather` returns night, districtName, `eligible`, `claimed` and `favors[]`.
+  `POST /godfather/claim {favor}` returns 403 `NOT_GODFATHER` or 409 `ALREADY_CLAIMED`.
+
+### 6.11 District move
+`POST /hideout/district {districtId}` moves the **home** hideout, once a week. It cannot move into
+the district of your other hideout (400 `INVALID_REQUEST`). Tonight's team is already frozen at lock, so a move
+counts from the next night.
+
+---
+
+## 7. Progression
+
+- **XP and level:** level = 1 + floor(sqrt(XP / 40)). XP for level n = 40 × (n−1)². Ranks are in
+  section 1.
+- **Streak:** `POST /streak/claim` once per game day; missing a day resets it. Rewards are fish and
+  XP, never coins.
+- **Achievements** (`GET /progress`) are unlocked automatically by the server and pay XP and fish:
+
+| key | Title | Condition | XP | Fish |
+|---|---|---|---|---|
+| first_words | First Words | Send a message | 10 | 50 |
+| first_brick | Laying Bricks | Start a construction | 10 | 100 |
+| headquarters_5 | Solid Front | HQ level 5 | 60 | 500 |
+| made_man | Made Penguin | Level 3 | 30 | 300 |
+| capo | Capo | Level 6 | 80 | 800 |
+| first_blood | First Blood | 1 night win | 20 | 200 |
+| enforcer | Enforcer | 10 night wins | 100 | 1000 |
+| turf_king | Turf King | 1 turf war won | 50 | 500 |
+| turf_dynasty | Dynasty | 5 turf wars won | 150 | 1500 |
+| loyal_7 | Loyal | 7-day streak | 50 | 500 |
+| new_turf | New Turf | Move district | 10 | 100 |
+| bright_idea | Bright Idea | 1 research | 15 | 150 |
+| mastermind | Mastermind | 8 researches | 120 | 1200 |
+| patron | Patron | Donate 1,000 fish | 40 | 300 |
+| first_deal | First Deal | A market trade | 15 | 100 |
+| full_house | Full House | Crew of 20 in one hideout | 25 | 200 |
+| first_heist | First Heist | Win a raid | 30 | 200 |
+| eyes_everywhere | Eyes Everywhere | A successful scout | 15 | 100 |
+
+- **Mentor** (`GET /mentor`, `POST /mentor/claim`): Nonno Frost's 10 missions are claimed **in
+  order**. Each is checked on the server from real state (409 `NOT_READY` otherwise). `current.href`
+  is the route where the mission is done.
+
+| # | key | Goal | Fish | XP |
+|---|---|---|---|---|
+| 1 | fish_market | Build a fish market | 100 | 10 |
+| 2 | headquarters_2 | HQ level 2 | 150 | 10 |
+| 3 | counting_room | Build a counting room | 150 | 15 |
+| 4 | research | First research | 200 | 15 |
+| 5 | streak | Claim the daily reward | 100 | 10 |
+| 6 | hire | Crew of 5 | 150 | 15 |
+| 7 | assign | 5 crew with jobs | 150 | 15 |
+| 8 | donate | 100 fish to district works | 200 | 20 |
+| 9 | trade | Buy or sell on the market | 250 | 25 |
+| 10 | district_chat | Write in the district chat | 500 | 50 |
+
+  The card hides when `finished` is true.
+
+---
+
+## 8. Social
+
+- **DMs:** `GET /messages` (conversations), `GET /messages/{username}` (history, marks read),
+  `POST /messages/{username}` (1–500 characters, rate-limited). If you blocked the player, or they
+  blocked you, the response is 403.
+- **District chat:** `GET /district-chat?after=<id>` to poll, `POST /district-chat`. The room is the
+  **home** district's.
+- **Blocks:** `PUT/DELETE /blocks/{username}`.
+- **Notifications:** `GET /notifications` (newest 50), `POST /notifications/read`. The badge comes
+  from `GET /unread`; poll about every 30 seconds. **There are no WebSockets, so poll.**
+
+| kind | payload fields | Suggested text and link |
+|---|---|---|
+| message | from | "{from} sent you a message" → /messages/{from} |
+| build_complete | building, level | "{Building} reached level {level}" → /hideout |
+| fight_result | result, … | Night result → /battle |
+| turf_result | outcome, … | Turf result → /city |
+| achievement | key, title, xp, fish | "Achievement unlocked: …" → /profile |
+| streak | day, fish, xp | → /profile |
+| trade_sold | buyer, good, qty, fish | → /trade?good= |
+| mentor | key, title, fish, xp | "Mission done: …" → /home |
+| raided | from, hideout, lost (bool), loot, muscleLost | lost=true: "{from} raided {hideout}…"; false: "…your muscle threw them out" → /raids |
+| scout_caught | from | "Your lookouts caught a spy from {from}" → /raids |
+
+Every `kind` must have a case in the client's switch. When a new kind is added on the server, add
+it here and in `NotificationKind`.
+
+---
+
+## 9. API conventions
+
+- **Base:** `/api/v1` on the same origin. Next rewrites `/api/*` to the Go API in development, and
+  Caddy does it in production.
+- **Auth:** HttpOnly cookie `pengu_session`. Always `credentials: "include"`. Nothing goes in
+  localStorage.
+- **Errors:** `{ code, message }`. Common codes: INVALID_REQUEST, NOT_FOUND, RATE_LIMITED,
+  INSUFFICIENT_RESOURCES, REQUIREMENT_NOT_MET, BUILD_QUEUE_BUSY, ALREADY_CLAIMED, CREW_HOUSING_FULL,
+  INVALID_TARGET, TARGET_SHIELDED, RAID_COOLDOWN, CREW_REQUIRED, MAX_HIDEOUTS, DISTRICT_TAKEN,
+  NOT_GODFATHER, NOT_READY, TOO_MANY_OFFERS, OFFER_GONE and WORKS_MAXED.
+- **Rate limits:** hideout-type actions allow 2/s per user with a burst of 5, messages 1/s with a
+  burst of 5, and auth 10/min per IP. A 429 should show a calm toast ("Slow down") with no retry
+  loop.
+- **Idempotency-Key** is required on loadout, purchase, deposit and withdrawal calls (money and
+  inventory). The client helper `idempotencyKey()` makes one. Reuse the same key when retrying the
+  same intent.
+- **Dates** are ISO-8601 UTC strings. Display them in the player's local time.
+- **Typed client:** add every call to `apps/web/src/lib/api.ts` and every shape to
+  `apps/web/src/lib/types.ts`, mirroring the contract. Never `fetch` directly from a page.
+
+### Endpoint index (player API)
+
+| Area | Method and path |
+|---|---|
+| Auth | POST /auth/signup, POST /auth/login, POST /auth/logout, GET /auth/me |
+| Admission | GET /admission/status, GET /admission/position, POST /activation |
+| Home | GET /home |
+| Penguin | GET /penguin, PUT /penguin/loadout |
+| Night market | GET /market/catalog, POST /market/purchase |
+| Tasks | GET /tasks, POST /tasks/{taskKey}/complete |
+| Battle | GET /battle/today, GET /battle/fights/{fightId} |
+| Hideout | GET /hideout, GET /hideout/catalog, POST /hideout/buildings/{slot}/upgrade, POST /hideout/research/{tech}, POST /hideout/district |
+| Crew | PUT /hideout/crew, POST /hideout/crew/hire, POST /hideout/crew/dismiss |
+| Hideouts | GET /hideouts, POST /hideouts, POST /hideouts/{id}/select, POST /hideouts/transfer |
+| Raids | GET /raids, POST /raids/{hideoutId}/scout, POST /raids/{hideoutId}/attack |
+| City | GET /turf, GET /district/works, POST /district/works/donate, GET /godfather, POST /godfather/claim |
+| Trade | GET /trade?good=, POST /trade/offers, POST /trade/offers/{id}/buy, POST /trade/offers/{id}/cancel |
+| Social | GET/POST /messages, GET/POST /messages/{username}, GET/POST /district-chat, PUT/DELETE /blocks/{username}, GET /notifications, POST /notifications/read, GET /unread |
+| Progress | GET /progress, POST /streak/claim, GET /mentor, POST /mentor/claim |
+| Wallet | GET /wallet, POST /wallet/link/nonce, POST /wallet/link, POST /deposits, POST /withdrawals, POST /withdrawals/{id}/cancel |
+| Rankings | GET /leaderboard?period=global\|weekly\|streak, GET /leaderboard/me |
+| Dev only | POST /dev/run-fight (404 in production) |
+
+Request and response bodies: read `packages/contracts/openapi.yaml`. It is the single source of
+truth.
+
+---
+
+## 10. Frontend architecture
+
+- **Stack:** Next.js **16.3** (App Router), React 19, Tailwind CSS v4, Radix primitives, lucide-react
+  icons and sonner toasts. **Warning:** this Next.js version has breaking changes from what most AIs
+  know. Read `apps/web/node_modules/next/dist/docs/` before using any Next API you are not sure of.
+- **Layout:** `apps/web/src/app/<route>/page.tsx`. Pages are client components (`"use client"`) that
+  fetch through `lib/api.ts`.
+- **Bottom nav** (`components/layout/bottom-nav.tsx`) has exactly six items: Home, Hideout, City,
+  Battle, Inbox (unread badge) and Wallet. Reach other screens through Home quick links and page
+  headers. Do not add a seventh tab.
+- **Routes:** `/` (landing), `/dev-login`, `/activate`, `/home`, `/hideout`, `/hideouts`, `/crew`,
+  `/research`, `/trade`, `/raids`, `/city`, `/battle`, `/battle/result/...`, `/penguin`, `/market`,
+  `/messages`, `/messages/[username]`, `/profile`, `/leaderboard`, `/wallet` and `/design-lab`
+  (components showcase).
+- **UI kit** (`components/ui`): badge (variants: default, outline, ice, gold, silver, success,
+  danger, combat), button (primary, secondary, ghost, danger, combat, outline; sizes sm, md, lg,
+  icon, icon-sm; `asChild` for links), card, dialog, input, progress, separator, sheet, skeleton,
+  sonner and tabs.
+- **Game components** (`components/game`): LoadingState, ErrorState, EmptyState, Countdown,
+  goods.tsx (`goodMeta`, `buildingLabel`, `buildingIcon`, `compact()`, `formatDuration()`),
+  DistrictWorksCard, MentorCard, GodfatherCard, PenguinRenderer, WalletBalance, cash-coin,
+  voucher-coin, rarity-badge, fight-card, replay-player and others.
+- **Tokens:** background, surface, surface-elevated, border, border-strong, text-primary,
+  text-muted, ice, ice-dim, on-ice, cash-coin, voucher, combat, danger, success, and the rarity
+  colours. Fonts: `font-display` (Space Grotesk) for titles and numbers, `font-sans` (Inter) for
+  body. Easing: `ease-out-expo`.
+
+### Page pattern (copy it exactly)
+```tsx
+<main className="flex flex-1 flex-col gap-4 px-4 py-6">
+  <header className="flex items-center justify-between">
+    <div>
+      <h1 className="font-display text-2xl font-bold tracking-tighter">TITLE</h1>
+      <p className="text-xs text-text-muted">subtitle</p>
+    </div>
+    <Button asChild variant="ghost" size="sm"><Link href="/x"><Icon /> X</Link></Button>
+  </header>
+  ...
+</main>
+```
+- Loading: `<LoadingState rows={n} />` inside main. Error: `<ErrorState message onRetry />` in a
+  centred main. 401: `router.replace("/dev-login")`.
+- Section label: `text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted`.
+- Icon tile: `flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated`.
+- Feedback after every action: `toast.success` or `toast.error(err.message)`. Disable buttons while
+  busy. Re-fetch or replace state from the response.
+- Numbers: `tabular-nums`. Compact big numbers with `compact()`.
+- Design for **390 px wide first**, with no horizontal scroll and touch targets of at least 32 px.
+
+---
+
+## 11. Screen-by-screen spec
+
+| Route | Data | Must show | Actions |
+|---|---|---|---|
+| /home | /home, /me, /progress, /mentor | Fight countdown, readiness badge, daily prep, **mentor card**, quick links (hideout, city, research, trade, crew, raids, hideouts, rankings, profile), night market timer, referral code | Claim streak, mentor claim/go, (dev) run fake fight |
+| /hideout | /hideout | Name (+"home") linking to /hideouts, district, goods with live ticking and per hour, capacity, 12-lot grid, build queue countdown, building sheet (effect, next cost and time, requirements, research lock) | Build or upgrade |
+| /hideouts | /hideouts, /hideout, /turf | List with active/home, ship goods (shows the 5% loss), open a second hideout or what is missing | Switch, transfer, found |
+| /crew | /hideout | Total/cap, idle, morale with its reasons, hire with total fish, five job steppers | Hire, dismiss idle, save jobs |
+| /research | /hideout | Know-how and its rate, 3 branches, locks, costs, "ready in" estimate | Research |
+| /trade | /trade?good= | Good tabs, cheapest offers, my offers, sell form with the net after the 2% fee | Buy (partial), sell, cancel |
+| /raids | /raids | Attack, defence, protected amount, cooldown, shield, targets, last scout report per target, raid log | Scout, raid |
+| /city | /turf, /district/works, /godfather | Countdown, stakes in coins and toman, **godfather card**, district works, last night, 4-district map, move district | Donate, claim favour, move |
+| /battle | /battle/today, fights | Phase, eligibility, opponent intel, latest fight, replay | Open replay |
+| /penguin, /market | /penguin, /market/catalog | Stats, layers, inventory, compare deltas | Equip (before lock), buy |
+| /messages | /messages, /district-chat, /notifications | Tabs: DMs, District, Alerts (every kind handled) | Send, block, mark read |
+| /profile | /progress | Level/XP bar, rank and next rank, streak, achievements | Claim streak |
+| /wallet | /wallet | Cash, voucher and reserved balances, toman value, deposits, withdrawals, ledger | Link wallet, deposit, withdraw |
+
+---
+
+## 12. Common mistakes ("سوتی") to avoid
+
+- Showing coins as a reward for anything except fights, the turf war and activation.
+- Recomputing costs from the catalog instead of using `options[].next.cost` (which includes
+  discounts).
+- Forgetting that the **active** hideout can differ from the **home**, for example showing the
+  team district from `/hideout` instead of `/turf.me.districtId`.
+- Allowing two constructions at once, or not handling `BUILD_QUEUE_BUSY`.
+- Letting the client pick a fight stance, or simulating a fight. Only replay server events.
+- Showing a raid as certain, or letting players raid their own district.
+- Selling fish on the goods market, which is not allowed.
+- Using `setInterval` polling faster than about 30 seconds for unread counts, or adding WebSockets.
+- Storing the session or balances in localStorage.
+- Hard-coding district names or ids when the API returns them. The table in section 1 is for
+  understanding only.
+- Adding new colours, fonts or component libraries.
+- Copying text or art from Ikariam or any other game.
+- Translating game keys (`fish_market`, `muscle` and so on). Translate only labels.
+
+## 13. Persian and RTL (planned)
+
+When the UI is localised: use `dir="rtl"` on `<html>`, mirror directional icons (arrows), keep
+numbers in tabular figures (Persian digits are fine for display only), and never translate API keys
+or codes. Use a Persian font that pairs with the current display font. Mixed RTL/LTR strings such as
+usernames need `<bdi>`.
+
+## 14. Running it locally
+
+```bash
+make db-up && make migrate-up   # Postgres + migrations (000001…000016)
+make dev-api                    # :8080
+make dev-web                    # :3000
+make dev-worker                 # nightly lock/fight + build completion
+```
+Open `/dev-login` and use any username and password. On `/activate`, paste `0x` + 64 hex characters.
+"DEV: Run Fake Fight" on Home runs a whole night with seven bots.
+
+## 15. Where things live in the code
+
+| Topic | File |
+|---|---|
+| Contract | packages/contracts/openapi.yaml |
+| Rules | docs/PROJECT_RULES.md |
+| Buildings and formulas | apps/api/internal/hideout/catalog.go |
+| Research | apps/api/internal/hideout/research.go |
+| Crew and morale | apps/api/internal/hideout/crew.go |
+| Raids and scouting | apps/api/internal/hideout/raid.go |
+| Second hideout | apps/api/internal/hideout/expansion.go |
+| Godfather | apps/api/internal/hideout/godfather.go |
+| District works | apps/api/internal/hideout/works.go |
+| Trade | apps/api/internal/hideout/trade.go |
+| Mentor, achievements, streak | apps/api/internal/progress/ |
+| Fight engine | apps/api/internal/fight/fight.go |
+| Night and turf settlement | apps/api/internal/night/ |
+| Routes | apps/api/internal/httpapi/router.go |
+| Web client and types | apps/web/src/lib/api.ts, apps/web/src/lib/types.ts |
+
+When you change a rule or number in the code, update this guide in the same pull request.

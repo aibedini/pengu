@@ -1,3 +1,7 @@
+## Game guide — READ FIRST FOR ANY UI OR GAMEPLAY WORK
+
+`docs/AI_GAME_GUIDE.md` explains the whole game for AI agents: world, every system and formula, every endpoint, the UI kit, the page pattern, screen specs and the mistakes to avoid. Read it before designing or building any screen, and update it in the same PR when a rule or number changes.
+
 ## Project constitution — REQUIRED BEFORE CODE CHANGES
 
 Before creating or modifying any React, TypeScript, Go, database, API, admin, economy, or fight-engine code, read `docs/PROJECT_RULES.md` completely. Its rules are mandatory. If a request conflicts with them, stop and report the conflict instead of bypassing a rule.
