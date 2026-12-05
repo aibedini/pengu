@@ -51,7 +51,7 @@ function Chip({
     </>
   );
   const cls =
-    "relative flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg border border-border bg-background/60 px-1 text-xs text-text-primary";
+    "relative flex min-h-9 min-w-14 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-background/60 px-1.5 text-xs text-text-primary";
   return href ? (
     <Link href={href} className={cn(cls, "hover:border-border-strong")}>
       {body}
@@ -126,7 +126,7 @@ export function Hud() {
         </div>
 
         <div
-          className="grid grid-cols-5 gap-1.5 pt-1 sm:flex sm:gap-2 [&>*]:sm:min-w-20"
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pt-1 [scrollbar-width:none] sm:gap-2 [&>*]:shrink-0 [&>*]:sm:min-w-20"
           role="group"
           aria-label={playText.resources}
         >
