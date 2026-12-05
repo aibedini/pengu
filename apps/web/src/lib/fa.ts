@@ -842,7 +842,10 @@ export const playMore: { title: string; items: { key: string; href: string; name
   },
   {
     title: "رفیق‌ها",
-    items: [{ key: "social", href: "/play/messages", name: "پیام‌ها و خبرها", about: "با بقیه حرف بزن، خبرها رو بخون." }],
+    items: [
+      { key: "social", href: "/play/messages", name: "پیام‌ها و گپ محله", about: "با بقیه حرف بزن، با محله نقشه بکش." },
+      { key: "notifications", href: "/play/notifications", name: "خبرها", about: "هر اتفاقی که برات افتاده." },
+    ],
   },
   {
     title: "پیشرفت",
@@ -1455,4 +1458,31 @@ export const tasksText = {
   done: "گرفتی",
   missionToast: (fish: number, xp: number) => `آفرین! ${num(fish)} ماهی و ${num(xp)} تجربه`,
   failed: "نشد جایزه رو بگیری. دوباره امتحان کن.",
+};
+
+/** /play/messages and /play/notifications (handoffs 23-24). */
+export const socialText = {
+  messages: "پیام‌ها",
+  messagesSub: "با بقیه حرف بزن، با هم‌محله‌ای‌ها نقشه بکش.",
+  back: "برگرد",
+  inbox: "پیام‌ها",
+  family: "گپ محله",
+  alerts: "خبرها",
+  alertsSub: "هر اتفاقی که برات افتاده، با لینک به همون‌جا.",
+  newOnes: "تازه",
+  earlier: "قبلی‌ها",
+  unreadMessages: (n: number) => `${num(n)} پیام نخونده`,
+  toMessages: "برو به پیام‌ها",
+  emptyAlerts: "فعلاً خبری نیست",
+  emptyAlertsSub: "هر وقت ساختمونی تموم بشه، دعوا کنی یا محله‌ها بجنگن، این‌جا خبرش میاد.",
+  block: "بلاک کن",
+  unblock: "از بلاک درش بیار",
+  blockedNote: (who: string) => `${who} رو بلاک کردی. نه پیامش بهت می‌رسه، نه پیام تو بهش.`,
+  blockedToast: (who: string) => `${who} بلاک شد`,
+  unblockedToast: (who: string) => `${who} از بلاک دراومد`,
+  emptyThread: "هنوز پیامی نیست",
+  emptyThreadSub: (who: string) => `یه چیزی به ${who} بگو.`,
+  to: (who: string) => `پیام به ${who}…`,
+  sendFailed: "پیامت نرفت. دوباره بفرست.",
+  failed: "نشد. دوباره امتحان کن.",
 };

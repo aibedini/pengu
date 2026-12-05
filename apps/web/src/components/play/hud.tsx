@@ -112,7 +112,7 @@ export function Hud() {
             </span>
           </Link>
           <Link
-            href="/play/messages"
+            href="/play/notifications"
             aria-label={playText.unread(unreadCount)}
             className="relative flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-text-primary hover:border-border-strong"
           >

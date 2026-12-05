@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Award,
+  Bell,
   BookOpen,
   ChevronLeft,
   Eye,
@@ -26,6 +27,7 @@ const icons: Record<string, LucideIcon> = {
   intelligence: Eye,
   hideouts: Warehouse,
   social: MessageCircle,
+  notifications: Bell,
   missions: ListChecks,
   season: Award,
   leaderboard: Trophy,

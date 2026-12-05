@@ -669,7 +669,10 @@ truth.
   no stat compare because gear never changes a fight; the stat tiles show the fight plan's equal
   stats from `GET /battle/build`, not the legacy `stats` of `GET /penguin`),
   `/play/more`. `/play/missions` (21 + 22: daily streak strip from `streak.week`, the mentor's ten steps
-  with one Go/claim action, daily and weekly missions and the weekly chest; fish and XP only), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
+  with one Go/claim action, daily and weekly missions and the weekly chest; fish and XP only), `/play/messages` (23: private and district chat tabs, `?tab=family`; the parts live in
+  `components/game/messages-parts.tsx`, shared with the classic page), `/play/messages/{username}`
+  (thread with block/unblock), `/play/notifications` (24: the HUD bell opens it; new and earlier
+  groups, deep links mapped to /play with `toPlay`, opening the page marks all read), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
   countdown from `refreshesAt`, owned marks from `GET /penguin`, a detail sheet with price, balance
   and balance after; short balance links to the wallet; no stats or effect texts because gear is
   cosmetic).
