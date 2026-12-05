@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftRight,
   Eye,
   GraduationCap,
@@ -35,6 +35,11 @@ import { ago, goodName, medalText, mentorName, mentorStep, num, signed } from "@
 type Tab = "inbox" | "family" | "alerts";
 const POLL_MS = 5000;
 
+/** The page also runs inside the /play shell; stay under whichever prefix we are in. */
+function messagesBase(pathname: string) {
+  return pathname.startsWith("/play") ? "/play/messages" : "/messages";
+}
+
 function onAuthError(err: unknown, router: ReturnType<typeof useRouter>): ApiError | null {
   if (err instanceof ApiError && err.status === 401) {
     router.replace("/dev-login");
@@ -49,6 +54,7 @@ function timeAgo(iso: string) {
 
 function InboxTab() {
   const router = useRouter();
+  const pathname = usePathname();
   const [convs, setConvs] = React.useState<Conversation[] | null>(null);
   const [error, setError] = React.useState<ApiError | null>(null);
   const [to, setTo] = React.useState("");
@@ -77,7 +83,7 @@ function InboxTab() {
         onSubmit={(e) => {
           e.preventDefault();
           const name = to.trim();
-          if (name) router.push(`/messages/${encodeURIComponent(name)}`);
+          if (name) router.push(`${messagesBase(pathname)}/${encodeURIComponent(name)}`);
         }}
       >
         <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="اسم بازیکن" aria-label="اسم بازیکن" />
@@ -315,6 +321,7 @@ function AlertsTab() {
 
 function MessagesHub() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
   const raw = params.get("tab");
   const tab: Tab = raw === "family" || raw === "alerts" ? raw : "inbox";
@@ -324,7 +331,7 @@ function MessagesHub() {
       <header className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold tracking-tighter">پیام‌ها</h1>
       </header>
-      <Tabs value={tab} onValueChange={(v) => router.replace(`/messages?tab=${v}`, { scroll: false })}>
+      <Tabs value={tab} onValueChange={(v) => router.replace(`${messagesBase(pathname)}?tab=${v}`, { scroll: false })}>
         <TabsList className="w-full">
           <TabsTrigger value="inbox" className="flex-1">
             <MessageCircle className="size-3.5" /> پیام‌ها

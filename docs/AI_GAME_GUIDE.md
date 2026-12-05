@@ -643,12 +643,14 @@ truth.
   replace the file under the same name.
 - **Interim pages:** a `/play/...` page that is only `export { default } from
   "@/app/(classic)/.../page"` still shows the classic screen inside the new shell. Replace it with
-  its handoff design; keep the URL.
+  its handoff design; keep the URL. `ClassicLinkBridge` (in the /play layout) sends clicks on
+  classic links (`/battle/...`, `/crew`, …) to their `/play` twins, so players stay in the shell.
 - **Words:** shell text is in `playText` and `playMore` in `lib/fa.ts`; page text in `safehouseText`,
   `cityText`, `workshopText`, `godfatherText` and so on, one object per area.
 - **Built so far:** `/play` (safehouse yard, handoff 02), `/play/building/[slot]` (03), `/play/queue`
   (04), `/play/city` (05), `/play/district` (workshop, 06), `/play/godfather` (13), `/play/market` (08-10, tabs buy/sell/mine/storage
-  in `?tab=`), `/play/research` (07), `/play/crew` (11), `/play/raids` (15, `?tab=intel` for 14), `/play/hideouts` (12),
+  in `?tab=`), `/play/research` (07), `/play/crew` (11), `/play/raids` (15, `?tab=intel` for 14), `/play/hideouts` (12), `/play/battle` (battle hub: steps on the server
+  countdown, stake with the test tag, plan summary, opponent, last result),
   `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.

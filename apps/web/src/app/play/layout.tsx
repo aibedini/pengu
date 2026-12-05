@@ -1,3 +1,4 @@
+import { ClassicLinkBridge } from "@/components/play/classic-link-bridge";
 import { Hud } from "@/components/play/hud";
 import { PlayNav } from "@/components/play/play-nav";
 import { PlayShellProvider } from "@/components/play/shell-data";
@@ -14,7 +15,9 @@ export default function PlayLayout({ children }: { children: React.ReactNode }) 
       <PlayShellProvider>
         <Hud />
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col pb-28 lg:pb-10">
-          <ShellGate>{children}</ShellGate>
+          <ShellGate>
+            <ClassicLinkBridge>{children}</ClassicLinkBridge>
+          </ShellGate>
         </main>
         <PlayNav />
       </PlayShellProvider>
