@@ -408,6 +408,40 @@ const medals: Record<string, MedalText> = {
   full_house: { title: "خونه‌ی شلوغ", about: "۲۰ تا نیرو تو یه مخفیگاه داشته باش." },
   first_heist: { title: "اولین دستبرد", about: "اولین دستبردت رو ببر." },
   eyes_everywhere: { title: "چشم همه‌جا", about: "اولین خبر جاسوسی رو بیار." },
+  street_regular: { title: "بچه‌محل", about: "۵۰ تا دعوای کوچه بکن." },
+  veteran: { title: "کهنه‌کار", about: "۵۰ تا دعوای شبانه بکن." },
+  front_liner: { title: "سینه‌سپر", about: "۵ بار تو خط مقدم محله‌ت وایسا." },
+  revenge_served: { title: "حساب صاف شد", about: "یه حساب‌کشی رو ببر." },
+  city_league: { title: "گنده‌لات", about: "تو یه فصل برس به لیگ شهر." },
+  decorated: { title: "مدال‌دار", about: "جایزه‌ی آخر یه فصل رو بگیر." },
+  mission_10: { title: "زنبور کارگر", about: "جایزه‌ی ۱۰ تا مأموریت رو بگیر." },
+};
+
+/** Fight missions, by key (progress/target are filled in by the page). */
+export const missionText: Record<string, string> = {
+  street_3: "۳ تا دعوای کوچه بکن",
+  sandbox_1: "یه بار نقشه‌ت رو تو تمرین امتحان کن",
+  street_win_2: "۲ تا دعوای کوچه رو ببر",
+  night_3: "۳ شب دعوا کن",
+  night_win_2: "۲ تا دعوای شبانه رو ببر",
+  street_15: "۱۵ تا دعوای کوچه بکن",
+  turf_win: "با محله‌ت یه جنگ محله رو ببر",
+  front_line: "یه شب تو خط مقدم محله‌ت باش",
+  revenge_win: "یه حساب‌کشی رو ببر",
+  weekly_chest: "جایزه‌ی ۴ تا مأموریت هفتگی رو بگیر",
+};
+
+/** Where to go to make progress on a mission. */
+export const missionHref: Record<string, string> = {
+  street_3: "/street",
+  sandbox_1: "/battle/plan",
+  street_win_2: "/street",
+  night_3: "/battle",
+  night_win_2: "/battle/plan",
+  street_15: "/street",
+  turf_win: "/war",
+  front_line: "/war",
+  revenge_win: "/war",
 };
 
 export function medalText(key: string, fallbackTitle: string, fallbackAbout = ""): MedalText {
@@ -508,6 +542,7 @@ const errors: Record<string, string> = {
   LOADOUT_LOCKED: "وسایل امشب قفل شده. فردا می‌تونی عوضشون کنی.",
   TASK_ALREADY_COMPLETED: "این کار رو امروز انجام دادی.",
   ALREADY_CLAIMED: "جایزه‌ش رو قبلاً گرفتی.",
+  MISSION_NOT_READY: "هنوز این مأموریت تموم نشده. یه کم دیگه مونده!",
   ALREADY_ACTIVE: "این از قبل روشنه.",
   // hideout
   INSUFFICIENT_RESOURCES: "جنس کافی نداری. یه کم صبر کن تا جمع بشه.",

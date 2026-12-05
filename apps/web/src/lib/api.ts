@@ -15,6 +15,8 @@ import type {
   Streak,
   TurfResponse,
   TurfLive,
+  MissionBoard,
+  MissionState,
   SeasonReward,
   FightVerification,
   Rivalry,
@@ -147,6 +149,14 @@ export function answerRevenge(id: string, accept: boolean): Promise<Rivalry> {
 
 export function claimSeasonReward(season: number): Promise<SeasonReward> {
   return request<SeasonReward>(`/season/rewards/${season}/claim`, { method: "POST" });
+}
+
+export function getMissions(): Promise<MissionBoard> {
+  return request<MissionBoard>("/missions");
+}
+
+export function claimMission(key: string): Promise<MissionState> {
+  return request<MissionState>(`/missions/${encodeURIComponent(key)}/claim`, { method: "POST" });
 }
 
 export function getStreet(): Promise<StreetBoard> {

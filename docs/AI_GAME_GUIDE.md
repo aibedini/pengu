@@ -214,6 +214,17 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   Notification `season_reward` → `/season`. `GET /season` adds `ifEndedNow` (preview, null until 5
   fights), `fightsToQualify`, `rewardTable` and `rewards[]` (past seasons = badges, `claimedAt` null
   = claimable). `POST /season/rewards/{season}/claim` pays it (409 `ALREADY_CLAIMED` the second time).
+- **Fight missions** (fish and XP only): the server counts progress from fight data; the client never
+  reports it. Daily (reset at game midnight): `street_3` 40/8, `sandbox_1` 20/4, `street_win_2` 40/8.
+  Weekly (Monday to Sunday): `night_3` 150/30, `night_win_2` 200/40, `street_15` 150/30, `turf_win`
+  200/40, `front_line` 150/30, `revenge_win` 150/30, and the **weekly chest** (`weekly_chest`, 400/80)
+  after claiming any 4 weekly missions. `GET /missions` → `{daily[], weekly[], chest}` with
+  `progress`, `target`, `ready`, `claimed`, `resetsAt`; `POST /missions/{key}/claim` (409
+  `MISSION_NOT_READY` / `ALREADY_CLAIMED`, 404 unknown key). Text and "go" links per key live in
+  `fa.ts` (`missionText`, `missionHref`). Screen `/missions`; summary card on Home; link on `/battle`.
+- **Fight achievements:** `street_regular` (50 street fights), `veteran` (50 night fights),
+  `front_liner` (5 front-line nights), `revenge_served` (win a revenge), `city_league` (reach CITY in
+  a season), `decorated` (collect a season reward), `mission_10` (collect 10 mission rewards).
 - **Street fights** (`GET /street`, `POST /street/fight` with Idempotency-Key): 5 tickets a game day,
   against the saved build ("ghost") of a random real fighter within 3 levels. Win 15 fish + 8 XP,
   draw 10 + 5, loss 5 + 3. Never coins, never the night rating. Screen `/street`.
@@ -455,6 +466,13 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 | full_house | Full House | Crew of 20 in one hideout | 25 | 200 |
 | first_heist | First Heist | Win a raid | 30 | 200 |
 | eyes_everywhere | Eyes Everywhere | A successful scout | 15 | 100 |
+| street_regular | Street Regular | 50 street fights | 40 | 300 |
+| veteran | Veteran | 50 night fights | 120 | 1000 |
+| front_liner | Front Liner | 5 front-line nights | 60 | 500 |
+| revenge_served | Revenge Served | Win a revenge rematch | 30 | 250 |
+| city_league | Big Shot | Reach CITY in a season | 100 | 800 |
+| decorated | Decorated | Collect a season reward | 30 | 200 |
+| mission_10 | Busy Bee | Collect 10 mission rewards | 40 | 300 |
 
 - **Mentor** (`GET /mentor`, `POST /mentor/claim`): Nonno Frost's 10 missions are claimed **in
   order**. Each is checked on the server from real state (409 `NOT_READY` otherwise). `current.href`

@@ -201,7 +201,6 @@ const alertIcon: Record<NotificationKind, typeof Bell> = {
   rivalry_request: Flame,
   rivalry_accepted: Flame,
   season_reward: Medal,
-  mission_done: Medal,
 };
 
 function describe(n: GameNotification): { text: string; href?: string } {
@@ -259,8 +258,6 @@ function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `${p.from} ازت حساب‌کشی می‌خواد. قبول می‌کنی؟`, href: "/war" };
     case "season_reward":
       return { text: `فصل ${num(Number(p.season))} تموم شد و جایزه‌ات آماده‌ست. بیا بگیرش`, href: "/season" };
-    case "mission_done":
-      return { text: `مأموریت «${p.title}» انجام شد. جایزه‌اش رو بگیر`, href: "/missions" };
     case "rivalry_accepted":
       return { text: `${p.from} حساب‌کشی رو قبول کرد. شب بعد روبه‌روی هم هستین`, href: "/war" };
     default:

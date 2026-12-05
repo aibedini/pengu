@@ -113,6 +113,13 @@ var Catalog = []Achievement{
 	{"full_house", "Full House", "Have a crew of 20 penguins in one hideout.", 25, 200},
 	{"first_heist", "First Heist", "Win your first raid.", 30, 200},
 	{"eyes_everywhere", "Eyes Everywhere", "Bring back your first scouting report.", 15, 100},
+	{"street_regular", "Street Regular", "Fight 50 street fights.", 40, 300},
+	{"veteran", "Veteran", "Fight 50 night fights.", 120, 1000},
+	{"front_liner", "Front Liner", "Stand on your district's front line 5 times.", 60, 500},
+	{"revenge_served", "Revenge Served", "Win a revenge rematch.", 30, 250},
+	{"city_league", "Big Shot", "Reach the City league in a season.", 100, 800},
+	{"decorated", "Decorated", "Collect a season reward.", 30, 200},
+	{"mission_10", "Busy Bee", "Collect 10 mission rewards.", 40, 300},
 }
 
 // Errors.
@@ -246,6 +253,7 @@ func (s *Service) reward(ctx context.Context, tx pgx.Tx, userID string, xp int, 
 type counters struct {
 	messages, builds, hqLevel, level, wins, turfWins, bestStreak, research, donated, trades int
 	crew, heists, scouts                                                                    int
+	street, nights, frontLines, revenges, bestPoints, seasonRewards, missions               int
 	moved                                                                                   bool
 }
 
@@ -268,9 +276,22 @@ func (s *Service) counters(ctx context.Context, userID string) (counters, error)
 		    WHERE f.buyer_id = $1 OR o.seller_id = $1 LIMIT 1) t),
 		  COALESCE((SELECT max(crew_total) FROM hideouts WHERE user_id = $1), 0),
 		  (SELECT count(*) FROM (SELECT 1 FROM raids WHERE attacker_id = $1 AND won LIMIT 1) r),
-		  (SELECT count(*) FROM (SELECT 1 FROM scout_reports WHERE user_id = $1 AND success LIMIT 1) s)`, userID).
+		  (SELECT count(*) FROM (SELECT 1 FROM scout_reports WHERE user_id = $1 AND success LIMIT 1) s),
+		  (SELECT count(*) FROM street_fights WHERE user_id = $1),
+		  (SELECT count(*) FROM fight_players WHERE user_id = $1 AND result IS NOT NULL),
+		  (SELECT count(*) FROM turf_members WHERE user_id = $1 AND front_line),
+		  (SELECT count(*) FROM rivalries r
+		     JOIN fights f ON f.night = r.night
+		     JOIN fight_players me ON me.fight_id = f.id AND me.user_id = $1 AND me.result = 'WIN'
+		     JOIN fight_players op ON op.fight_id = f.id
+		          AND op.user_id = CASE WHEN r.challenger_id = $1 THEN r.target_id ELSE r.challenger_id END
+		    WHERE r.status = 'USED' AND (r.challenger_id = $1 OR r.target_id = $1)),
+		  COALESCE((SELECT max(points) FROM season_standings WHERE user_id = $1), 0),
+		  (SELECT count(*) FROM season_rewards WHERE user_id = $1 AND claimed_at IS NOT NULL),
+		  (SELECT count(*) FROM mission_claims WHERE user_id = $1)`, userID).
 		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research,
-			&c.donated, &c.trades, &c.crew, &c.heists, &c.scouts)
+			&c.donated, &c.trades, &c.crew, &c.heists, &c.scouts,
+			&c.street, &c.nights, &c.frontLines, &c.revenges, &c.bestPoints, &c.seasonRewards, &c.missions)
 	return c, err
 }
 
@@ -294,6 +315,13 @@ func earned(c counters) map[string]bool {
 		"full_house":      c.crew >= 20,
 		"first_heist":     c.heists > 0,
 		"eyes_everywhere": c.scouts > 0,
+		"street_regular":  c.street >= 50,
+		"veteran":         c.nights >= 50,
+		"front_liner":     c.frontLines >= 5,
+		"revenge_served":  c.revenges >= 1,
+		"city_league":     c.bestPoints >= 900,
+		"decorated":       c.seasonRewards >= 1,
+		"mission_10":      c.missions >= 10,
 	}
 }
 

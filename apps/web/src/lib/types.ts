@@ -636,8 +636,7 @@ export type NotificationKind =
   | "opponent_ready"
   | "rivalry_request"
   | "rivalry_accepted"
-  | "season_reward"
-  | "mission_done";
+  | "season_reward";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 
@@ -951,4 +950,23 @@ export interface LocalReplay {
   hpB: number;
   events: { seq: number; type: string; actor: string; data: Record<string, unknown> }[];
   error?: string;
+}
+
+export interface MissionState {
+  key: string;
+  period: "DAILY" | "WEEKLY";
+  target: number;
+  fish: number;
+  xp: number;
+  progress: number;
+  claimed: boolean;
+  /** finished and not claimed yet */
+  ready: boolean;
+  resetsAt: string;
+}
+
+export interface MissionBoard {
+  daily: MissionState[];
+  weekly: MissionState[];
+  chest: MissionState;
 }

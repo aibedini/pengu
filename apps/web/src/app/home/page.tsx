@@ -31,6 +31,7 @@ import { Countdown } from "@/components/game/countdown";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { MentorCard } from "@/components/game/mentor-card";
+import { MissionsCard } from "@/components/game/missions-card";
 import { PenguinRenderer } from "@/components/game/penguin-renderer";
 import { WalletBalance } from "@/components/game/wallet-balance";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -246,6 +247,8 @@ export default function HomePage() {
       </Button>
 
       <MentorCard />
+
+      <MissionsCard />
 
       {/* The city */}
       <div className="grid grid-cols-2 gap-3">

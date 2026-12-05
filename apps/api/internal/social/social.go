@@ -37,9 +37,8 @@ const (
 	KindRivalryRequest  = "rivalry_request"
 	KindRivalryAccepted = "rivalry_accepted"
 	KindSeasonReward    = "season_reward" // written by night.CloseSeasons
-	KindMissionDone     = "mission_done"
-	KindRaided          = "raided"       // written by hideout.Raid
-	KindScoutCaught     = "scout_caught" // written by hideout.Scout
+	KindRaided          = "raided"        // written by hideout.Raid
+	KindScoutCaught     = "scout_caught"  // written by hideout.Scout
 )
 
 // Errors mapped to 4xx by handlers.

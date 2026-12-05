@@ -354,5 +354,6 @@ func (s *Server) handleClaimSeasonReward(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
 		return
 	}
+	s.onGameEvent(ctx, user.ID, "season_reward_claimed")
 	writeJSON(w, http.StatusOK, rw)
 }

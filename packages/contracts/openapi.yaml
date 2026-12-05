@@ -838,6 +838,26 @@ paths:
       security: [{ session: [] }]
       responses:
         '200': { description: 'season, startsOn, endsOn, nightsLeft, me, placement, top[], ifEndedNow {fish, xp, badge} | null, fightsToQualify, rewardTable[] {league, fish, xp}, rewards[] {season, league, division, rank, points, fish, xp, badge, claimedAt}', content: { application/json: { schema: { type: object } } } }
+  /api/v1/missions:
+    get:
+      tags: [battle]
+      summary: Daily and weekly fight missions with server-counted progress
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'daily[], weekly[], chest; each {key, period DAILY|WEEKLY, target, fish, xp, progress, claimed, ready, resetsAt}', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/missions/{key}/claim:
+    post:
+      tags: [battle]
+      summary: Collect a finished mission (or weekly_chest) once per period. Fish and XP only.
+      security: [{ session: [] }]
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: The mission state after claiming, content: { application/json: { schema: { type: object } } } }
+        '404': { description: Unknown mission key }
+        '409': { description: MISSION_NOT_READY or ALREADY_CLAIMED }
+        '429': { description: RATE_LIMITED }
   /api/v1/season/rewards/{season}/claim:
     post:
       tags: [battle]

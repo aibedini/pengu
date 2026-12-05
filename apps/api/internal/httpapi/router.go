@@ -206,6 +206,8 @@ func (s *Server) Router() http.Handler {
 		r.With(s.requireAuth).Get("/unread", s.handleUnread)
 		r.With(s.requireAuth).Get("/progress", s.handleProgress)
 		r.With(s.requireAuth).Post("/streak/claim", s.handleClaimStreak)
+		r.With(s.requireAuth).Get("/missions", s.handleMissions)
+		r.With(s.requireAuth).Post("/missions/{key}/claim", s.handleClaimMission)
 		r.With(s.requireAuth).Get("/wallet", s.handleWallet)
 		r.With(s.requireAuth).Get("/home", s.handleHome)
 		r.Route("/leaderboard", func(r chi.Router) {

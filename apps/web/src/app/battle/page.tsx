@@ -103,7 +103,7 @@ export default function BattlePage() {
 
   return (
     <main className="flex flex-1 flex-col gap-6 px-4 py-6">
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl font-bold tracking-tighter">دعوا</h1>
         <div className="flex gap-1">
           <Button asChild variant="ghost" size="sm">
@@ -111,6 +111,9 @@ export default function BattlePage() {
           </Button>
           <Button asChild variant="ghost" size="sm">
             <Link href="/season">لیگ</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/missions">مأموریت</Link>
           </Button>
         </div>
         <Badge
