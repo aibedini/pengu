@@ -591,12 +591,11 @@ func (s *Service) FreezeBuilds(ctx context.Context, night time.Time) (int, error
 		if ps, err := s.store.GetPlayerStats(ctx, userID); err == nil {
 			level = ps.Level
 		}
-		b, _, err := s.store.GetFightBuild(ctx, userID)
+		b, err := s.currentBuild(ctx, userID, level)
 		if err != nil {
 			return n, err
 		}
-		b.UserID = userID
-		if err := s.store.FreezeNightBuild(ctx, nightStr, userID, b.Normalize(fight.PerkSlots(level))); err != nil {
+		if err := s.store.FreezeNightBuild(ctx, nightStr, userID, b); err != nil {
 			return n, err
 		}
 		n++
@@ -610,12 +609,23 @@ func (s *Service) buildForFight(ctx context.Context, night, userID string, level
 	if b, ok, err := s.store.NightBuild(ctx, night, userID); err != nil || ok {
 		return b, err
 	}
+	return s.currentBuild(ctx, userID, level)
+}
+
+// currentBuild is the player's saved build fitted to their level (perk
+// slots) and to what they have unlocked.
+func (s *Service) currentBuild(ctx context.Context, userID string, level int) (fight.Build, error) {
 	b, _, err := s.store.GetFightBuild(ctx, userID)
 	if err != nil {
 		return fight.Build{}, err
 	}
 	b.UserID = userID
-	return b.Normalize(fight.PerkSlots(level)), nil
+	nights, street, err := s.store.FightCounts(ctx, userID)
+	if err != nil {
+		return fight.Build{}, err
+	}
+	u, _ := fight.UnlocksFor(level, nights, street)
+	return u.Fit(b.Normalize(fight.PerkSlots(level))), nil
 }
 
 // runFight creates, simulates and settles one fight.

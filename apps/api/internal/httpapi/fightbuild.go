@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -12,6 +13,10 @@ import (
 	"pengu/internal/fight"
 )
 
+// CodeCardLocked: the build uses a card or finisher still locked for a
+// new fighter.
+const CodeCardLocked = "CARD_LOCKED"
+
 // fightBuildResponse is GET/PUT /battle/build.
 type fightBuildResponse struct {
 	Build     fight.Build     `json:"build"`
@@ -21,6 +26,18 @@ type fightBuildResponse struct {
 	PerkSlots int             `json:"perkSlots"`
 	MaxHP     int             `json:"maxHp"`
 	Rules     fightBuildRules `json:"rules"`
+	// Unlocks is the new-fighter ladder (FEINT, then every finisher).
+	Unlocks []fight.UnlockStep `json:"unlocks"`
+}
+
+// fightUnlocks returns what the player has unlocked.
+func (s *Server) fightUnlocks(ctx context.Context, userID string, level int) (fight.Unlocks, []fight.UnlockStep, error) {
+	nights, street, err := s.store.FightCounts(ctx, userID)
+	if err != nil {
+		return fight.Unlocks{}, nil, err
+	}
+	u, steps := fight.UnlocksFor(level, nights, street)
+	return u, steps, nil
 }
 
 type fightBuildRules struct {
@@ -50,9 +67,13 @@ func (s *Server) fightBuildState(r *http.Request, userID string) (fightBuildResp
 		return fightBuildResponse{}, err
 	}
 	slots := fight.PerkSlots(level)
-	b = b.Normalize(slots)
+	u, steps, err := s.fightUnlocks(ctx, userID, level)
+	if err != nil {
+		return fightBuildResponse{}, err
+	}
+	b = u.Fit(b.Normalize(slots))
 	return fightBuildResponse{
-		Build: b, Saved: saved, Locked: locked, Level: level, PerkSlots: slots, MaxHP: fight.MaxHP(b),
+		Build: b, Saved: saved, Locked: locked, Level: level, PerkSlots: slots, MaxHP: fight.MaxHP(b), Unlocks: steps,
 		Rules: fightBuildRules{
 			Budget: fight.StatBudget, StatMin: fight.StatMin, StatMax: fight.StatMax,
 			Cards: fight.Cards, Triggers: fight.Triggers, Perks: fight.Perks, Version: fight.ConfigVersion,
@@ -112,6 +133,15 @@ func (s *Server) handlePutFightBuild(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := b.Validate(fight.PerkSlots(level)); err != nil {
 		writeError(w, http.StatusBadRequest, CodeInvalidRequest, err.Error())
+		return
+	}
+	u, _, err := s.fightUnlocks(r.Context(), user.ID, level)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
+	}
+	if err := u.Check(b); err != nil {
+		writeError(w, http.StatusBadRequest, CodeCardLocked, "that card or finisher is not unlocked yet")
 		return
 	}
 	b.UserID = user.ID

@@ -788,6 +788,8 @@ export interface FightBuildState {
     perks: string[];
     version: string;
   };
+  /** new-fighter ladder: FEINT, then every finisher, unlocked by street fights */
+  unlocks: { key: "FEINT" | "FINISHERS"; unlocked: boolean; progress: number; target: number }[];
 }
 
 export interface OpponentCardInfo {
@@ -908,6 +910,8 @@ export interface StreetFightResult {
   ghost: { username: string; level: number };
   exchanges: number;
   events: FightEvent[];
+  /** ladder steps this fight unlocked */
+  unlocked: ("FEINT" | "FINISHERS")[];
 }
 
 export interface SandboxResult {

@@ -222,6 +222,13 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   `progress`, `target`, `ready`, `claimed`, `resetsAt`; `POST /missions/{key}/claim` (409
   `MISSION_NOT_READY` / `ALREADY_CLAIMED`, 404 unknown key). Text and "go" links per key live in
   `fa.ts` (`missionText`, `missionHref`). Screen `/missions`; summary card on Home; link on `/battle`.
+- **Card unlock ladder (new fighters):** a brand-new fighter has RUSH and GUARD and the starting
+  finisher (`OPPONENT_HP_BELOW_30`). FEINT opens after 2 street fights; every finisher after 5 street
+  fights or 1 night fight; everything is open from level 3. Their first nights are practice nights
+  against other new fighters, so a half-open plan never fights for coins. `GET /battle/build` adds
+  `unlocks[] {key FEINT|FINISHERS, unlocked, progress, target}`; `PUT /battle/build` with a locked
+  card or finisher → 400 `CARD_LOCKED`; the street fight response has `unlocked[]` (show a toast).
+  Night and street fights swap anything locked (FEINT→RUSH, finisher→starting one).
 - **Fight achievements:** `street_regular` (50 street fights), `veteran` (50 night fights),
   `front_liner` (5 front-line nights), `revenge_served` (win a revenge), `city_league` (reach CITY in
   a season), `decorated` (collect a season reward), `mission_10` (collect 10 mission rewards).

@@ -14,7 +14,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { ReplayPlayer } from "@/components/game/replay-player";
-import { num } from "@/lib/fa";
+import { num, unlockText } from "@/lib/fa";
 
 const resultWord = { WIN: "بردی", LOSS: "باختی", DRAW: "مساوی شد" } as const;
 const resultBadge = { WIN: "success", LOSS: "combat", DRAW: "default" } as const;
@@ -49,6 +49,7 @@ export default function StreetPage() {
     try {
       const r = await streetFight();
       setLast(r);
+      for (const k of r.unlocked ?? []) toast.success(unlockText[k].done);
       await load();
     } catch (err) {
       toast.error(err instanceof ApiError && err.status === 429 ? "بلیت‌های امروزت تموم شد. فردا دوباره بیا." : "یه مشکلی پیش اومد. دوباره امتحان کن.");

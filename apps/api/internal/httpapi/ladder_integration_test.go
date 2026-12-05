@@ -11,6 +11,7 @@ func TestStreetSandboxSeason(t *testing.T) {
 	c := newPenguinClient(t, st)
 	cookie := c.signup("streeter")
 	other := c.signup("ghosty")
+	unlockAll(t, st, "ghosty")
 	ghostBuild := `{"power":14,"guard":10,"speed":8,"tactics":8,"plan":["RUSH","GUARD","FEINT"],"finisher":"EXCHANGE_6","perks":[]}`
 	if status, body := c.do("PUT", "/api/v1/battle/build", ghostBuild, other, "idem-ghost-build"); status != 200 {
 		t.Fatalf("ghost build: %d %v", status, body)

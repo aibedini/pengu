@@ -885,7 +885,7 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
       responses:
-        '200': { description: 'id, result, fish, xp, ticketsLeft, ghost, exchanges, hpA, hpB, events', content: { application/json: { schema: { type: object } } } }
+        '200': { description: 'id, result, fish, xp, ticketsLeft, ghost, exchanges, hpA, hpB, events, unlocked[] (FEINT|FINISHERS opened by this fight)', content: { application/json: { schema: { type: object } } } }
         '429': { description: No tickets left today }
   /api/v1/battle/build:
     get:
@@ -904,7 +904,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FightBuild' } } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/FightBuildState' } } } }
-        '400': { description: Invalid build (budget, range, card, trigger, perk or perk slots) }
+        '400': { description: 'Invalid build (budget, range, card, trigger, perk or perk slots), or CARD_LOCKED (card or finisher not unlocked yet)' }
         '409': { $ref: '#/components/responses/Conflict' }
 
   /api/v1/tasks:
@@ -1551,6 +1551,10 @@ components:
         level: { type: integer }
         perkSlots: { type: integer }
         maxHp: { type: integer }
+        unlocks:
+          type: array
+          description: New-fighter ladder (FEINT after 2 street fights; every finisher after 5 street fights or 1 night fight; all from level 3)
+          items: { type: object, properties: { key: { type: string, enum: [FEINT, FINISHERS] }, unlocked: { type: boolean }, progress: { type: integer }, target: { type: integer } } }
         rules:
           type: object
           properties:

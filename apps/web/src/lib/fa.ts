@@ -417,6 +417,20 @@ const medals: Record<string, MedalText> = {
   mission_10: { title: "زنبور کارگر", about: "جایزه‌ی ۱۰ تا مأموریت رو بگیر." },
 };
 
+/** Unlock ladder for new fighters. */
+export const unlockText: Record<string, { name: string; how: (left: number) => string; done: string }> = {
+  FEINT: {
+    name: "کارت فریب",
+    how: (left) => `${num(left)} تا دعوای کوچه‌ی دیگه بکن تا کارت فریب باز بشه.`,
+    done: "کارت فریب باز شد! حالا می‌تونی گارد حریف رو دور بزنی.",
+  },
+  FINISHERS: {
+    name: "همه‌ی ضربه‌های آخر",
+    how: (left) => `${num(left)} تا دعوای کوچه‌ی دیگه بکن (یا یه شب دعوا کن) تا همه‌ی ضربه‌های آخر باز بشه.`,
+    done: "همه‌ی ضربه‌های آخر باز شد! حالا خودت انتخاب کن کی بزنی.",
+  },
+};
+
 /** Fight missions, by key (progress/target are filled in by the page). */
 export const missionText: Record<string, string> = {
   street_3: "۳ تا دعوای کوچه بکن",
@@ -542,6 +556,7 @@ const errors: Record<string, string> = {
   LOADOUT_LOCKED: "وسایل امشب قفل شده. فردا می‌تونی عوضشون کنی.",
   TASK_ALREADY_COMPLETED: "این کار رو امروز انجام دادی.",
   ALREADY_CLAIMED: "جایزه‌ش رو قبلاً گرفتی.",
+  CARD_LOCKED: "این هنوز برات باز نشده. چند تا دعوای کوچه بکن تا باز بشه.",
   MISSION_NOT_READY: "هنوز این مأموریت تموم نشده. یه کم دیگه مونده!",
   ALREADY_ACTIVE: "این از قبل روشنه.",
   // hideout

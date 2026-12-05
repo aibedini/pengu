@@ -172,6 +172,8 @@ type streetFightResponse struct {
 	HPA         int           `json:"hpA"`
 	HPB         int           `json:"hpB"`
 	Events      []fight.Event `json:"events"`
+	// Unlocked lists ladder steps this fight unlocked (FEINT, FINISHERS).
+	Unlocked []string `json:"unlocked"`
 }
 
 type ghostDTO struct {
@@ -204,7 +206,14 @@ func (s *Server) handleStreetFight(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	me.UserID = user.ID
-	me = me.Normalize(fight.PerkSlots(level))
+	nights, streets, err := s.store.FightCounts(ctx, user.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
+	}
+	before, _ := fight.UnlocksFor(level, nights, streets)
+	after, _ := fight.UnlocksFor(level, nights, streets+1)
+	me = before.Fit(me.Normalize(fight.PerkSlots(level)))
 
 	g, found, err := s.store.PickGhost(ctx, user.ID, level)
 	if err != nil {
@@ -256,7 +265,7 @@ func (s *Server) handleStreetFight(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, streetFightResponse{
 		ID: id, Result: o.Result, Fish: fish, XP: xp, TicketsLeft: StreetTicketsPerDay - used,
 		Ghost: ghostDTO{Username: g.Username, Level: g.Level}, Exchanges: o.Exchanges, HPA: o.HPA, HPB: o.HPB,
-		Events: o.Events,
+		Events: o.Events, Unlocked: append([]string{}, fight.Newly(before, after)...),
 	})
 }
 

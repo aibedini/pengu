@@ -14,7 +14,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { OpponentPanel } from "@/components/game/opponent-panel";
-import { cardName, dummyName, finisherName, num, perkName, statName } from "@/lib/fa";
+import { cardName, dummyName, finisherName, num, perkName, statName, unlockText } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 
 type StatKey = "power" | "guard" | "speed" | "tactics";
@@ -101,6 +101,10 @@ export default function FightPlanPage() {
   }
 
   const { rules, locked } = state;
+  const feintStep = state.unlocks?.find((u) => u.key === "FEINT");
+  const finisherStep = state.unlocks?.find((u) => u.key === "FINISHERS");
+  const cardLocked = (c: string) => c === "FEINT" && feintStep !== undefined && !feintStep.unlocked;
+  const finisherLocked = (t: string) => t !== "OPPONENT_HP_BELOW_30" && finisherStep !== undefined && !finisherStep.unlocked;
   const spent = draft.power + draft.guard + draft.speed + draft.tactics;
   const left = rules.budget - spent;
   const changed = !same(draft, state.build);
@@ -221,6 +225,15 @@ export default function FightPlanPage() {
       <section aria-label="کارت‌ها" className="flex flex-col gap-2">
         <span className="text-[11px] font-medium tracking-[0.16em] text-text-muted">کارت هر مرحله</span>
         <p className="text-xs text-text-muted">یورش فریب رو می‌بره، فریب گارد رو، گارد یورش رو. کارتی که ببره، اون مرحله دستت بالاست.</p>
+        {feintStep && !feintStep.unlocked && (
+          <Card className="flex items-center gap-2 border-cash-coin/30 p-3 text-xs">
+            <Lock className="size-4 shrink-0 text-cash-coin" />
+            <span className="flex-1">{unlockText.FEINT.how(feintStep.target - feintStep.progress)}</span>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/street">دعوای کوچه</Link>
+            </Button>
+          </Card>
+        )}
         {phases.map((label, i) => (
           <Card key={label} className="flex flex-col gap-2 p-3">
             <p className="text-sm font-semibold">{label}</p>
@@ -231,9 +244,10 @@ export default function FightPlanPage() {
                   size="sm"
                   variant={draft.plan[i] === c ? "primary" : "secondary"}
                   aria-pressed={draft.plan[i] === c}
-                  disabled={locked || busy}
+                  disabled={locked || busy || cardLocked(c)}
                   onClick={() => setCard(i, c)}
                 >
+                  {cardLocked(c) && <Lock />}
                   {cardName[c]}
                 </Button>
               ))}
@@ -252,12 +266,16 @@ export default function FightPlanPage() {
               size="sm"
               variant={draft.finisher === t ? "primary" : "secondary"}
               aria-pressed={draft.finisher === t}
-              disabled={locked || busy}
+              disabled={locked || busy || finisherLocked(t)}
               onClick={() => setDraft({ ...draft, finisher: t })}
             >
+              {finisherLocked(t) && <Lock />}
               {finisherName[t] ?? t}
             </Button>
           ))}
+          {finisherStep && !finisherStep.unlocked && (
+            <p className="text-[11px] text-cash-coin">{unlockText.FINISHERS.how(finisherStep.target - finisherStep.progress)}</p>
+          )}
           <p className="text-[11px] text-text-muted">اگه حریف همون موقع گارد گرفته باشه، ممکنه دفعش کنه.</p>
         </Card>
       </section>

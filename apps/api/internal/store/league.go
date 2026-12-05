@@ -305,3 +305,12 @@ func (s *Store) RecentStreetFights(ctx context.Context, userID string, n int) ([
 	}
 	return out, rows.Err()
 }
+
+// FightCounts returns a fighter's settled night fights and street fights
+// (for the card unlock ladder).
+func (s *Store) FightCounts(ctx context.Context, userID string) (night, street int, err error) {
+	err = s.pool.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM fight_players WHERE user_id = $1 AND result IS NOT NULL),
+		       (SELECT count(*) FROM street_fights WHERE user_id = $1)`, userID).Scan(&night, &street)
+	return night, street, err
+}

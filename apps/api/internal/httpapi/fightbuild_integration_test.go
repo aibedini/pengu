@@ -1,6 +1,11 @@
 package httpapi_test
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"pengu/internal/store"
+)
 
 func TestFightBuildFlow(t *testing.T) {
 	st := newTestStore(t)
@@ -16,7 +21,15 @@ func TestFightBuildFlow(t *testing.T) {
 		t.Fatalf("level 1 perk slots: %v", body["perkSlots"])
 	}
 
+	// A brand-new fighter starts with RUSH, GUARD and one finisher.
+	if u := body["unlocks"].([]any); len(u) != 2 || u[0].(map[string]any)["unlocked"] != false {
+		t.Fatalf("unlocks: %v", u)
+	}
 	good := `{"power":14,"guard":10,"speed":8,"tactics":8,"plan":["RUSH","GUARD","FEINT"],"finisher":"EXCHANGE_6","perks":["RAGE"]}`
+	if status, resp := c.do("PUT", "/api/v1/battle/build", good, cookie, "idem-locked"); status != 400 || resp["code"] != "CARD_LOCKED" {
+		t.Fatalf("locked card: %d %v", status, resp)
+	}
+	unlockAll(t, st, "builder")
 
 	// Idempotency-Key is required.
 	if status, _ := c.do("PUT", "/api/v1/battle/build", good, cookie, ""); status != 400 {
@@ -62,5 +75,16 @@ func TestFightBuildFlow(t *testing.T) {
 	// Someone else's (or a missing) fight is not found.
 	if status, _ := c.do("GET", "/api/v1/battle/fights/00000000-0000-0000-0000-000000000000/verify", "", cookie, ""); status != 404 {
 		t.Fatalf("verify missing: %d", status)
+	}
+}
+
+// unlockAll gives a test fighter five street fights so every card and
+// finisher is open.
+func unlockAll(t *testing.T, st *store.Store, username string) {
+	t.Helper()
+	if _, err := st.ExecForTest(context.Background(), `
+		INSERT INTO street_fights (user_id, ghost_name, day, result, seed, inputs)
+		SELECT id, 'balanced', CURRENT_DATE, 'WIN', g, '{}' FROM users, generate_series(1, 5) g WHERE username = $1`, username); err != nil {
+		t.Fatal(err)
 	}
 }
