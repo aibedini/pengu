@@ -783,7 +783,7 @@ components:
         seq: { type: integer }
         type:
           type: string
-          enum: [ROUND, QUICK_ATTACK, HEAVY_ATTACK, ATTACK, BLOCK, DEFEND, DODGE, COUNTER, SPECIAL, EFFECT, FREEZE, BLEED, SHIELD, RAGE, STUN, DAMAGE, HEAL, END]
+          enum: [ROUND, QUICK_ATTACK, HEAVY_ATTACK, ATTACK, BLOCK, DEFEND, DODGE, COUNTER, SPECIAL, EFFECT, FREEZE, BLEED, SHIELD, RAGE, STUN, FATIGUE, DAMAGE, HEAL, END]
         actor: { type: string, enum: [PLAYER, OPPONENT, SYSTEM] }
         data:
           type: object

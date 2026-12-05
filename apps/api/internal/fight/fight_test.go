@@ -2,11 +2,16 @@ package fight
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
 func combatant(id string, power, guard, speed, tactics int, effect bool) Combatant {
-	return Combatant{UserID: id, Power: power, Guard: guard, Speed: speed, Tactics: tactics, HasEffect: effect}
+	c := Combatant{UserID: id, Power: power, Guard: guard, Speed: speed, Tactics: tactics}
+	if effect {
+		c.Mechanics = []Mechanic{MechanicPowerBuff, MechanicBleedOnHit}
+	}
+	return c
 }
 
 func TestSimulateDeterministic(t *testing.T) {
@@ -115,7 +120,7 @@ func TestExplain(t *testing.T) {
 	if len(exps) == 0 {
 		t.Fatal("no explanations produced")
 	}
-	if exps[0] != "Your speed advantage granted first strike every round" {
+	if !strings.HasPrefix(exps[0], "You acted first in ") {
 		t.Fatalf("unexpected first explanation: %q", exps[0])
 	}
 	if o.Result == Loss && rec == nil {
@@ -204,14 +209,92 @@ func TestV11LoadoutResolution(t *testing.T) {
 	if got := StanceForTactic("", build); got != StanceDefensive {
 		t.Fatalf("automatic stance = %q, want DEFENSIVE", got)
 	}
-	if got := StanceForTactic("Slipstream Feint", build); got != StanceAggressive {
+	if got := StanceForTactic("SLIPSTREAM_FEINT_V1", build); got != StanceAggressive {
 		t.Fatalf("tactic stance = %q, want AGGRESSIVE", got)
 	}
-	if got := SynergyForEquipment([]string{"Ice Lantern", "Frost Helm"}); got != "FROST" {
+	if got := SynergyForEquipment([]string{"ICE_LANTERN_V1", "FROST_HELM_V1"}); got != "FROST" {
 		t.Fatalf("synergy = %q, want FROST", got)
 	}
-	if got := SynergyForEquipment([]string{"Frost Helm"}); got != "" {
+	if got := SynergyForEquipment([]string{"FROST_HELM_V1"}); got != "" {
 		t.Fatalf("partial equipment unexpectedly activated %q", got)
+	}
+	mechanics := MechanicsForEquipment([]string{"BLIZZARD_CROWN_V1", "SNOWGLOBE_OF_WHISPERS_V1"})
+	if len(mechanics) != 2 || mechanics[0] != MechanicReflectFirstCounter || mechanics[1] != MechanicInitiativeBonus {
+		t.Fatalf("unexpected mechanics: %v", mechanics)
+	}
+}
+
+func TestFatigueIsBoundedAndEmitted(t *testing.T) {
+	if got := fatigueBonus(FatigueStartRound - 1); got != 0 {
+		t.Fatalf("fatigue started early: %v", got)
+	}
+	if got := fatigueBonus(MaxRounds); got != FatigueMaxBonus {
+		t.Fatalf("fatigue at max round = %v, want %v", got, FatigueMaxBonus)
+	}
+
+	a := combatant("a", 1, 30, 1, 1, false)
+	b := combatant("b", 1, 30, 1, 1, false)
+	a.Stance, b.Stance = StanceDefensive, StanceDefensive
+	for _, event := range Simulate(7, a, b, 0, 0).Events {
+		if event.Type == "FATIGUE" {
+			return
+		}
+	}
+	t.Fatal("long fight did not emit fatigue")
+}
+
+func TestStableItemMechanicsAreApplied(t *testing.T) {
+	initiative := combatant("initiative", 10, 10, 10, 10, false)
+	initiative.Mechanics = MechanicsForEquipment([]string{"SNOWGLOBE_OF_WHISPERS_V1"})
+	if got := newFighter(initiative, "PLAYER", 0).effectiveSpeed(); got != 11 {
+		t.Fatalf("initiative effective speed = %d, want 11", got)
+	}
+
+	attacker := combatant("frost", 12, 8, 12, 7, false)
+	attacker.Stance = StanceAggressive
+	attacker.Synergy = "FROST"
+	defender := combatant("shroud", 12, 8, 8, 7, false)
+	defender.Stance = StanceDefensive
+	defender.Mechanics = MechanicsForEquipment([]string{"EMPEROR_S_SHROUD_V1"})
+
+	for _, event := range Simulate(11, attacker, defender, 0, 0).Events {
+		if event.Type == "EFFECT" && event.Data["label"] == "blocked first effect" && event.Data["effect"] == EffectFreeze {
+			return
+		}
+	}
+	t.Fatal("first-effect immunity did not block frost")
+}
+
+func TestStableItemMechanicReplayEvents(t *testing.T) {
+	tests := []struct {
+		name      string
+		mechanic  Mechanic
+		label     string
+		defensive bool
+	}{
+		{name: "counter reflection", mechanic: MechanicReflectFirstCounter, label: "reflected counter"},
+		{name: "uncounterable attack", mechanic: MechanicFirstAttackUncounterable, label: "first attack cannot be countered"},
+		{name: "block heal", mechanic: MechanicBlockHeal, label: "frozen bulwark heal", defensive: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for seed := int64(0); seed < 500; seed++ {
+				a := combatant("a", 10, 12, 10, 12, false)
+				b := combatant("b", 10, 12, 10, 12, false)
+				a.Stance, b.Stance = StanceAggressive, StanceDefensive
+				if tt.defensive {
+					b.Mechanics = []Mechanic{tt.mechanic}
+				} else {
+					a.Mechanics = []Mechanic{tt.mechanic}
+				}
+				for _, event := range Simulate(seed, a, b, 0, 0).Events {
+					if event.Data["label"] == tt.label {
+						return
+					}
+				}
+			}
+			t.Fatalf("mechanic event %q was not observed", tt.label)
+		})
 	}
 }
 

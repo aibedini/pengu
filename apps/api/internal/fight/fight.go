@@ -1,8 +1,8 @@
 // Package fight implements PENGU's deterministic, server-authoritative
-// fight engine (v1.1). Simulate is a pure function: same seed + same inputs
+// fight engine (v1.2). Simulate is a pure function: same seed + same inputs
 // produce byte-for-byte identical events. No time, no global rand.
 //
-// v1.1 adds: an Energy economy, three stances (AGGRESSIVE / BALANCED /
+// v1.2 includes: an Energy economy, three stances (AGGRESSIVE / BALANCED /
 // DEFENSIVE), new moves (QUICK_ATTACK, HEAVY_ATTACK, BLOCK, DODGE,
 // COUNTER, SPECIAL), cooldowns, status effects (FREEZE, BLEED, SHIELD,
 // RAGE, STUN) and equipment synergy flags on the combatant.
@@ -15,9 +15,9 @@ import (
 )
 
 // ConfigVersion is stamped on every fight row; bump when mechanics change.
-const ConfigVersion = "v1.1.0"
+const ConfigVersion = "v1.2.0"
 
-// --- mechanics constants (ConfigVersion v1.1.0) ---
+// --- mechanics constants (ConfigVersion v1.2.0) ---
 
 const (
 	MaxRounds  = 30
@@ -73,6 +73,15 @@ const (
 	ShieldAbsorb   = 8
 	RageThreshold  = 0.30 // below 30% HP
 	RagePowerBonus = 0.30 // +30% power
+
+	// Anti-stall pressure. It starts after the normal fight-length p95 and
+	// ramps in three bounded steps, leaving early fights unchanged.
+	FatigueStartRound    = 21
+	FatigueStepRounds    = 3
+	FatigueDamagePerStep = 0.10
+	FatigueMaxBonus      = 0.30
+
+	FrozenBulwarkHeal = 5
 )
 
 // Stance is a combatant's tactical disposition.
@@ -106,6 +115,20 @@ const (
 	EffectStun   = "STUN"
 )
 
+// Mechanic is a stable, engine-facing item behavior. Catalog presentation
+// text and localized item names must never select fight mechanics.
+type Mechanic string
+
+const (
+	MechanicReflectFirstCounter      Mechanic = "REFLECT_FIRST_COUNTER"
+	MechanicFirstEffectImmunity      Mechanic = "FIRST_EFFECT_IMMUNITY"
+	MechanicInitiativeBonus          Mechanic = "INITIATIVE_BONUS"
+	MechanicFirstAttackUncounterable Mechanic = "FIRST_ATTACK_UNCOUNTERABLE"
+	MechanicBlockHeal                Mechanic = "BLOCK_HEAL"
+	MechanicPowerBuff                Mechanic = "POWER_BUFF"
+	MechanicBleedOnHit               Mechanic = "BLEED_ON_HIT"
+)
+
 // Results from the perspective of combatant A (the PLAYER side).
 const (
 	Win  = "WIN"
@@ -123,9 +146,8 @@ type Combatant struct {
 	Tactics int
 	// Stance is picked by the caller (or chosen from the build when empty).
 	Stance Stance
-	// HasEffect is true when any equipped item carries an effect text:
-	// grants a one-time +10 power buff on round 1.
-	HasEffect bool
+	// Mechanics are resolved from stable catalog item codes by the caller.
+	Mechanics []Mechanic
 	// Synergy marks an equipment set bonus (e.g. Ice Helmet + Frost Gadget).
 	Synergy string // e.g. "FROST" when both pieces are present
 }
@@ -205,27 +227,27 @@ func StanceForBuild(c Combatant) Stance {
 	}
 }
 
-// StanceForTactic lets an equipped tactic override the automatic build
-// stance. Unknown or empty tactics deliberately fall back to the stat build.
-func StanceForTactic(tacticName string, c Combatant) Stance {
-	switch tacticName {
-	case "Frozen Bulwark":
+// StanceForTactic lets a stable tactic item code override the automatic build
+// stance. Unknown or empty codes deliberately fall back to the stat build.
+func StanceForTactic(tacticCode string, c Combatant) Stance {
+	switch tacticCode {
+	case "FROZEN_BULWARK_V1":
 		return StanceDefensive
-	case "Slipstream Feint", "Peck Order":
+	case "SLIPSTREAM_FEINT_V1", "PECK_ORDER_V1":
 		return StanceAggressive
 	default:
 		return StanceForBuild(c)
 	}
 }
 
-// SynergyForEquipment resolves set bonuses from catalog item names.
-func SynergyForEquipment(itemNames []string) string {
+// SynergyForEquipment resolves set bonuses from stable catalog item codes.
+func SynergyForEquipment(itemCodes []string) string {
 	hasFrostHelm, hasIceLantern := false, false
-	for _, name := range itemNames {
-		switch name {
-		case "Frost Helm":
+	for _, code := range itemCodes {
+		switch code {
+		case "FROST_HELM_V1":
 			hasFrostHelm = true
-		case "Ice Lantern":
+		case "ICE_LANTERN_V1":
 			hasIceLantern = true
 		}
 	}
@@ -235,10 +257,31 @@ func SynergyForEquipment(itemNames []string) string {
 	return ""
 }
 
-// Simulate runs the deterministic v1.1 fight between A (PLAYER) and B
+// MechanicsForEquipment maps immutable catalog codes to implemented combat
+// behavior. Descriptive item text remains presentation-only.
+func MechanicsForEquipment(itemCodes []string) []Mechanic {
+	mechanics := make([]Mechanic, 0, len(itemCodes))
+	for _, code := range itemCodes {
+		switch code {
+		case "BLIZZARD_CROWN_V1":
+			mechanics = append(mechanics, MechanicReflectFirstCounter)
+		case "EMPEROR_S_SHROUD_V1":
+			mechanics = append(mechanics, MechanicFirstEffectImmunity)
+		case "SNOWGLOBE_OF_WHISPERS_V1":
+			mechanics = append(mechanics, MechanicInitiativeBonus)
+		case "SLIPSTREAM_FEINT_V1":
+			mechanics = append(mechanics, MechanicFirstAttackUncounterable)
+		case "FROZEN_BULWARK_V1":
+			mechanics = append(mechanics, MechanicBlockHeal)
+		}
+	}
+	return mechanics
+}
+
+// Simulate runs the deterministic v1.2 fight between A (PLAYER) and B
 // (OPPONENT). See the engine section below.
 
-// --- engine v1.1 ---
+// --- engine v1.2 ---
 
 type fighter struct {
 	userID    string
@@ -251,8 +294,8 @@ type fighter struct {
 	hp        int
 	maxHP     int
 	energy    int
-	hasEffect bool
 	synergy   string
+	mechanics map[Mechanic]bool
 
 	specialCD int
 	effectCD  int
@@ -263,27 +306,43 @@ type fighter struct {
 	shield int
 	rage   bool
 	stun   int
+
+	reflectedCounterAvailable    bool
+	effectImmunityAvailable      bool
+	uncounterableAttackAvailable bool
 }
 
 func newFighter(c Combatant, name string, prep int) *fighter {
 	power := c.Power + PrepPowerBonus(prep)
-	if c.HasEffect {
+	mechanics := make(map[Mechanic]bool, len(c.Mechanics))
+	for _, mechanic := range c.Mechanics {
+		mechanics[mechanic] = true
+	}
+	if mechanics[MechanicPowerBuff] {
 		power += EffectPowerBuff
 	}
-	return &fighter{
+	f := &fighter{
 		userID: c.UserID, name: name,
 		power: power, guard: c.Guard, speed: c.Speed, tactics: c.Tactics,
 		stance: StanceForBuild(c),
 		hp:     MaxHP(c), maxHP: MaxHP(c), energy: StartEnergy,
-		hasEffect: c.HasEffect, synergy: c.Synergy,
+		synergy: c.Synergy, mechanics: mechanics,
 	}
+	f.reflectedCounterAvailable = mechanics[MechanicReflectFirstCounter]
+	f.effectImmunityAvailable = mechanics[MechanicFirstEffectImmunity]
+	f.uncounterableAttackAvailable = mechanics[MechanicFirstAttackUncounterable]
+	return f
 }
 
 func (f *fighter) effectiveSpeed() int {
+	speed := f.speed
 	if f.freeze > 0 {
-		return f.speed / 2
+		speed /= 2
 	}
-	return f.speed
+	if f.mechanics[MechanicInitiativeBonus] {
+		speed++
+	}
+	return speed
 }
 
 func (f *fighter) effectivePower() int {
@@ -451,7 +510,25 @@ func (f *fighter) applyDamage(amount int) int {
 	return remaining
 }
 
-// Simulate runs the deterministic v1.1 fight between A (PLAYER) and B
+func (f *fighter) heal(amount int) int {
+	before := f.hp
+	f.hp = min(f.hp+amount, f.maxHP)
+	return f.hp - before
+}
+
+func fatigueBonus(round int) float64 {
+	if round < FatigueStartRound {
+		return 0
+	}
+	steps := 1 + (round-FatigueStartRound)/FatigueStepRounds
+	bonus := float64(steps) * FatigueDamagePerStep
+	if bonus > FatigueMaxBonus {
+		return FatigueMaxBonus
+	}
+	return bonus
+}
+
+// Simulate runs the deterministic v1.2 fight between A (PLAYER) and B
 // (OPPONENT). prepA/prepB are tonight's prep points for each side.
 func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 	rng := newPRNG(seed)
@@ -473,11 +550,17 @@ func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 	}
 
 	// Round 1 procs + stances.
-	if fa.hasEffect {
+	if fa.mechanics[MechanicPowerBuff] {
 		emit("EFFECT", "PLAYER", map[string]any{"label": "item effect", "amount": EffectPowerBuff, "round": 1})
 	}
-	if fb.hasEffect {
+	if fb.mechanics[MechanicPowerBuff] {
 		emit("EFFECT", "OPPONENT", map[string]any{"label": "item effect", "amount": EffectPowerBuff, "round": 1})
+	}
+	if fa.mechanics[MechanicInitiativeBonus] {
+		emit("EFFECT", "PLAYER", map[string]any{"label": "initiative +1", "amount": 1, "round": 1})
+	}
+	if fb.mechanics[MechanicInitiativeBonus] {
+		emit("EFFECT", "OPPONENT", map[string]any{"label": "initiative +1", "amount": 1, "round": 1})
 	}
 	if fa.synergy != "" {
 		emit("EFFECT", "PLAYER", map[string]any{"label": "synergy " + fa.synergy, "round": 1})
@@ -492,6 +575,13 @@ func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 	for round := 1; round <= MaxRounds && fa.hp > 0 && fb.hp > 0; round++ {
 		if round > 1 {
 			emit("ROUND", "SYSTEM", map[string]any{"label": "round " + fmt.Sprint(round), "round": round})
+		}
+		currentFatigue := fatigueBonus(round)
+		if currentFatigue > fatigueBonus(round-1) {
+			emit("FATIGUE", "SYSTEM", map[string]any{
+				"label":  "fatigue +" + fmt.Sprint(int(currentFatigue*100)) + "% damage",
+				"amount": int(currentFatigue * 100), "round": round,
+			})
 		}
 
 		// Rage when below threshold (once per fighter).
@@ -556,6 +646,10 @@ func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 			if am != MoveQuickAttack && am != MoveHeavyAttack && am != MoveSpecial {
 				return
 			}
+			uncounterable := attacker.uncounterableAttackAvailable
+			if uncounterable {
+				attacker.uncounterableAttackAvailable = false
+			}
 
 			multiplier := QuickMultiplier
 			switch am {
@@ -570,6 +664,7 @@ func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 			if crit {
 				dmg = int(float64(dmg) * (1 + float64(attacker.tactics)/CritTacticsScale))
 			}
+			dmg = int(float64(dmg) * (1 + fatigueBonus(round)))
 
 			grantShield := false
 			switch dm {
@@ -598,8 +693,27 @@ func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 					return
 				}
 			case MoveCounter:
+				if uncounterable {
+					emit("EFFECT", attacker.name, map[string]any{
+						"label": "first attack cannot be countered", "round": round,
+					})
+					break
+				}
 				if rng.float() < counterChance(defender.tactics) {
 					back := max(int(float64(dmg)*CounterDamage), 1)
+					if attacker.reflectedCounterAvailable {
+						attacker.reflectedCounterAvailable = false
+						net := defender.applyDamage(back)
+						emit("COUNTER", attacker.name, map[string]any{
+							"label": "reflected counter", "amount": net, "round": round,
+						})
+						data := hpSnapshot()
+						data["amount"] = net
+						data["crit"] = false
+						data["round"] = round
+						emit("DAMAGE", attacker.name, data)
+						return
+					}
 					net := attacker.applyDamage(back)
 					emit("COUNTER", defender.name, map[string]any{
 						"label": "counter", "amount": net, "round": round,
@@ -631,20 +745,46 @@ func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 				emit("SHIELD", defender.name, map[string]any{
 					"label": "guard shield", "amount": ShieldAbsorb, "round": round,
 				})
+				if defender.mechanics[MechanicBlockHeal] {
+					healed := defender.heal(FrozenBulwarkHeal)
+					if healed > 0 {
+						data := hpSnapshot()
+						data["label"] = "frozen bulwark heal"
+						data["amount"] = healed
+						data["round"] = round
+						emit("HEAL", defender.name, data)
+					}
+				}
+			}
+			applyStatus := func(target *fighter, status string) bool {
+				if !target.effectImmunityAvailable {
+					return true
+				}
+				target.effectImmunityAvailable = false
+				emit("EFFECT", target.name, map[string]any{
+					"label": "blocked first effect", "effect": status, "round": round,
+				})
+				return false
 			}
 			if defender.hp > 0 && attacker.synergy == "FROST" && attacker.synergyCD == 0 {
-				defender.freeze = FreezeDuration
 				attacker.synergyCD = EffectCooldown
-				emit("FREEZE", attacker.name, map[string]any{"label": "froze opponent", "round": round})
+				if applyStatus(defender, EffectFreeze) {
+					defender.freeze = FreezeDuration
+					emit("FREEZE", attacker.name, map[string]any{"label": "froze opponent", "round": round})
+				}
 			}
-			if defender.hp > 0 && attacker.effectCD == 0 && attacker.hasEffect && rng.float() < 0.2 {
-				defender.bleed = BleedDuration
+			if defender.hp > 0 && attacker.effectCD == 0 && attacker.mechanics[MechanicBleedOnHit] && rng.float() < 0.2 {
 				attacker.effectCD = EffectCooldown
-				emit("BLEED", attacker.name, map[string]any{"label": "applied bleed", "round": round})
+				if applyStatus(defender, EffectBleed) {
+					defender.bleed = BleedDuration
+					emit("BLEED", attacker.name, map[string]any{"label": "applied bleed", "round": round})
+				}
 			}
 			if am == MoveSpecial && defender.hp > 0 && rng.float() < 0.2 {
-				defender.stun = 1
-				emit("STUN", attacker.name, map[string]any{"label": "stunned opponent", "round": round})
+				if applyStatus(defender, EffectStun) {
+					defender.stun = 1
+					emit("STUN", attacker.name, map[string]any{"label": "stunned opponent", "round": round})
+				}
 			}
 		}
 
@@ -687,13 +827,30 @@ func Simulate(seed int64, a, b Combatant, prepA, prepB int) Outcome {
 // Explain derives human-readable explanation strings and a recommendation
 // for combatant A from the combatants and the event log.
 func Explain(a, b Combatant, o Outcome) (explanations []string, recommendation *string) {
+	firstByRound := map[int]string{}
+	for _, event := range o.Events {
+		round, ok := event.Data["round"].(int)
+		if !ok || firstByRound[round] != "" || !isPrimaryMoveEvent(event.Type) {
+			continue
+		}
+		firstByRound[round] = event.Actor
+	}
+	firstA, firstB := 0, 0
+	for _, actor := range firstByRound {
+		if actor == "PLAYER" {
+			firstA++
+		} else if actor == "OPPONENT" {
+			firstB++
+		}
+	}
+	initiativeRounds := firstA + firstB
 	switch {
-	case a.Speed > b.Speed:
-		explanations = append(explanations, "Your speed advantage granted first strike every round")
-	case b.Speed > a.Speed:
-		explanations = append(explanations, "Opponent's speed advantage granted them first strike every round")
-	default:
-		explanations = append(explanations, "Even speed: initiative came down to chance")
+	case firstA > firstB:
+		explanations = append(explanations, fmt.Sprintf("You acted first in %d of %d rounds", firstA, initiativeRounds))
+	case firstB > firstA:
+		explanations = append(explanations, fmt.Sprintf("Opponent acted first in %d of %d rounds", firstB, initiativeRounds))
+	case initiativeRounds > 0:
+		explanations = append(explanations, fmt.Sprintf("Initiative was even across %d rounds", initiativeRounds))
 	}
 
 	countersByA, countersByB := 0, 0
@@ -729,7 +886,7 @@ func Explain(a, b Combatant, o Outcome) (explanations []string, recommendation *
 		explanations = append(explanations, fmt.Sprintf("Opponent landed %d critical hits", critsByB))
 	}
 	if o.Result == Draw {
-		explanations = append(explanations, "Neither penguin could break the other within 30 rounds")
+		explanations = append(explanations, fmt.Sprintf("Neither penguin could break the other within %d rounds", MaxRounds))
 	}
 
 	var rec string
@@ -751,4 +908,14 @@ func Explain(a, b Combatant, o Outcome) (explanations []string, recommendation *
 		recommendation = &rec
 	}
 	return explanations, recommendation
+}
+
+func isPrimaryMoveEvent(eventType string) bool {
+	switch eventType {
+	case string(MoveQuickAttack), string(MoveHeavyAttack), string(MoveBlock),
+		string(MoveDodge), string(MoveCounter), string(MoveSpecial), EffectStun:
+		return true
+	default:
+		return false
+	}
 }

@@ -122,7 +122,8 @@ export type FightEventType =
   | "BLEED"
   | "FREEZE"
   | "SHIELD"
-  | "RAGE";
+  | "RAGE"
+  | "FATIGUE";
 
 export type FightActor = "PLAYER" | "OPPONENT" | "SYSTEM";
 

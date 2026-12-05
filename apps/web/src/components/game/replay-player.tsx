@@ -30,7 +30,7 @@ const eventIcons: Record<FightEventType, typeof Swords> = {
   ATTACK: Swords, HEAVY_ATTACK: Swords, QUICK_ATTACK: Swords,
   DEFEND: Shield, BLOCK: Shield, COUNTER: Zap, DODGE: Zap,
   EFFECT: Sparkles, DAMAGE: Heart, HEAL: Heart, SPECIAL: Sparkles,
-  STUN: Zap, BLEED: Heart, FREEZE: Sparkles, SHIELD: Shield, RAGE: Swords, END: Flag,
+  STUN: Zap, BLEED: Heart, FREEZE: Sparkles, SHIELD: Shield, RAGE: Swords, FATIGUE: Zap, END: Flag,
 };
 
 function isKeyEvent(e: FightEvent): boolean {

@@ -168,13 +168,13 @@ type CombatStats struct {
 	Speed             int
 	Tactics           int
 	PrepPoints        int
-	HasEffect         bool
-	TacticItemName    string
+	TacticItemCode    string
 	EquippedItemNames []string
+	EquippedItemCodes []string
 }
 
 // GetCombatStats resolves base stats + equipped item bonuses + prep points
-// (earned on prepDay) + item-effect flag for a user.
+// (earned on prepDay) + stable catalog codes for fight mechanics.
 func (s *Store) GetCombatStats(ctx context.Context, userID, prepDay string) (CombatStats, error) {
 	ps, err := s.GetPlayerStats(ctx, userID)
 	if err != nil {
@@ -202,7 +202,7 @@ func (s *Store) GetCombatStats(ctx context.Context, userID, prepDay string) (Com
 		}
 		if len(ids) > 0 {
 			rows, err := s.pool.Query(ctx,
-				`SELECT `+itemColumns+` FROM items i WHERE i.id = ANY($1) ORDER BY i.slot, i.name`, ids,
+				`SELECT `+itemColumns+`, i.code FROM items i WHERE i.id = ANY($1) ORDER BY i.slot, i.name`, ids,
 			)
 			if err != nil {
 				return CombatStats{}, fmt.Errorf("store: equipped items: %w", err)
@@ -210,9 +210,10 @@ func (s *Store) GetCombatStats(ctx context.Context, userID, prepDay string) (Com
 			defer rows.Close()
 			for rows.Next() {
 				var it Item
+				var itemCode string
 				if err := rows.Scan(&it.ID, &it.Name, &it.Slot, &it.Rarity, &it.AssetURL,
 					&it.BasePower, &it.BaseGuard, &it.BaseSpeed, &it.BaseTactics,
-					&it.Effect, &it.PriceCash, &it.PriceVoucher, &it.Active); err != nil {
+					&it.Effect, &it.PriceCash, &it.PriceVoucher, &it.Active, &itemCode); err != nil {
 					return CombatStats{}, err
 				}
 				cs.Power += it.BasePower
@@ -220,11 +221,9 @@ func (s *Store) GetCombatStats(ctx context.Context, userID, prepDay string) (Com
 				cs.Speed += it.BaseSpeed
 				cs.Tactics += it.BaseTactics
 				cs.EquippedItemNames = append(cs.EquippedItemNames, it.Name)
+				cs.EquippedItemCodes = append(cs.EquippedItemCodes, itemCode)
 				if it.Slot == SlotTactic {
-					cs.TacticItemName = it.Name
-				}
-				if it.Effect != nil && *it.Effect != "" {
-					cs.HasEffect = true
+					cs.TacticItemCode = itemCode
 				}
 			}
 			if err := rows.Err(); err != nil {

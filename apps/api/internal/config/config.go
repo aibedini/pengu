@@ -5,6 +5,7 @@ package config
 import (
 	"bufio"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -112,14 +113,29 @@ func Load() (Config, error) {
 	}
 
 	if cfg.IsProduction() {
-		if strings.HasPrefix(cfg.SessionSecret, "change-me") {
-			return Config{}, fmt.Errorf("config: SESSION_SECRET must be set in production")
+		if strings.HasPrefix(cfg.SessionSecret, "change-me") || len(cfg.SessionSecret) < 32 {
+			return Config{}, fmt.Errorf("config: SESSION_SECRET must be at least 32 characters and non-default in production")
 		}
 		if cfg.DatabaseURL == "" {
 			return Config{}, fmt.Errorf("config: DATABASE_URL must be set in production")
 		}
-		if strings.HasPrefix(cfg.AdminSessionSecret, "change-me") {
-			return Config{}, fmt.Errorf("config: ADMIN_SESSION_SECRET must be set in production")
+		if strings.HasPrefix(cfg.AdminSessionSecret, "change-me") || len(cfg.AdminSessionSecret) < 32 {
+			return Config{}, fmt.Errorf("config: ADMIN_SESSION_SECRET must be at least 32 characters and non-default in production")
+		}
+		if cfg.SessionSecret == cfg.AdminSessionSecret {
+			return Config{}, fmt.Errorf("config: player and admin session secrets must be different in production")
+		}
+		if cfg.AdminRPID == "localhost" {
+			return Config{}, fmt.Errorf("config: ADMIN_WEBAUTHN_RP_ID must not be localhost in production")
+		}
+		for _, origin := range cfg.AdminRPOrigins {
+			parsed, err := url.Parse(origin)
+			host := parsed.Hostname()
+			if err != nil || parsed.Scheme != "https" || host == "" || host == "localhost" ||
+				parsed.User != nil || parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" ||
+				(host != cfg.AdminRPID && !strings.HasSuffix(host, "."+cfg.AdminRPID)) {
+				return Config{}, fmt.Errorf("config: ADMIN_WEBAUTHN_ORIGINS must contain only valid non-local HTTPS origins in production")
+			}
 		}
 	}
 	if cfg.MaxActivePlayers < 1 {

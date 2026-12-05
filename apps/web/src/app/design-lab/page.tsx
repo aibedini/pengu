@@ -58,6 +58,7 @@ import { WalletBalance } from "@/components/game/wallet-balance";
 import { WithdrawStatus } from "@/components/game/withdraw-status";
 
 import { ControlledTaskDemo, StateDemos, ToastDemo } from "./demos";
+import { GameButtonDemo } from "./game-button-demo";
 
 const tokenSwatches: { name: string; className: string }[] = [
   { name: "background", className: "bg-background" },
@@ -157,6 +158,13 @@ export default function DesignLabPage() {
           <Button size="md">Medium</Button>
           <Button size="lg">Large</Button>
         </div>
+      </Section>
+
+      <Section
+        title="Game — button"
+        description="Asset-driven painted CTA with true 9-slice scaling and live color, gloss, shadow, and stroke controls."
+      >
+        <GameButtonDemo />
       </Section>
 
       <Section title="UI — badges">

@@ -18,7 +18,7 @@ USER app
 WORKDIR /app
 ENV NODE_ENV=production PORT=3001 HOSTNAME=0.0.0.0
 COPY --from=build --chown=app /src/admin/.next/standalone ./
-COPY --from=build --chown=app /src/admin/.next/static ./admin/.next/static
-COPY --from=build --chown=app /src/admin/public ./admin/public
+COPY --from=build --chown=app /src/admin/.next/static ./.next/static
+COPY --from=build --chown=app /src/admin/public ./public
 EXPOSE 3001
-CMD ["node", "admin/server.js"]
+CMD ["node", "server.js"]

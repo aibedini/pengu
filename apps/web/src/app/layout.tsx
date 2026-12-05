@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { PlayerTopNav } from "@/components/layout/player-top-nav";
 import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${spaceGrotesk.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="flex min-h-dvh flex-col bg-background font-sans text-text-primary">
+        <PlayerTopNav />
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-24">
           {children}
         </div>

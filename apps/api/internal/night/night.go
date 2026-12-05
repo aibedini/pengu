@@ -176,6 +176,7 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 		resolved := combatantForFight(cs)
 		loadoutSnapshot := map[string]any{
 			"itemNames": cs.EquippedItemNames,
+			"itemCodes": cs.EquippedItemCodes,
 			"stance":    resolved.Stance,
 			"synergy":   resolved.Synergy,
 		}
@@ -233,10 +234,11 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 func combatantForFight(cs store.CombatStats) fight.Combatant {
 	c := fight.Combatant{
 		UserID: cs.UserID, Power: cs.Power, Guard: cs.Guard,
-		Speed: cs.Speed, Tactics: cs.Tactics, HasEffect: cs.HasEffect,
+		Speed: cs.Speed, Tactics: cs.Tactics,
 	}
-	c.Stance = fight.StanceForTactic(cs.TacticItemName, c)
-	c.Synergy = fight.SynergyForEquipment(cs.EquippedItemNames)
+	c.Stance = fight.StanceForTactic(cs.TacticItemCode, c)
+	c.Synergy = fight.SynergyForEquipment(cs.EquippedItemCodes)
+	c.Mechanics = fight.MechanicsForEquipment(cs.EquippedItemCodes)
 	return c
 }
 
