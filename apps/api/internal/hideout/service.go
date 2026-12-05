@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -49,6 +50,7 @@ type QueueItem struct {
 type View struct {
 	ID           string
 	Name         string
+	IsHome       bool
 	DistrictID   int
 	DistrictName string
 	Racket       string
@@ -60,6 +62,11 @@ type View struct {
 	Queue        *QueueItem
 	Options      []Option
 	Techs        []TechOption
+	Crew         Crew
+	CrewCap      int
+	Morale       int
+	ShieldUntil  *time.Time
+	LastRaidAt   *time.Time
 }
 
 // Option is one catalog building as this hideout sees it: what the next
@@ -112,18 +119,32 @@ func options(buildings []Building, levels Levels, racket string) []Option {
 type Service struct {
 	pool *pgxpool.Pool
 	now  func() time.Time
+	roll func() float64 // uniform in [0, 1): raid and scouting luck
 }
 
 // New creates a Service.
-func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool, now: time.Now} }
+func New(pool *pgxpool.Pool) *Service {
+	return &Service{pool: pool, now: time.Now, roll: rand.Float64}
+}
 
 // WithClock returns a copy using now as its clock (tests).
 func (s *Service) WithClock(now func() time.Time) *Service {
-	return &Service{pool: s.pool, now: now}
+	c := *s
+	c.now = now
+	return &c
+}
+
+// WithRoll returns a copy whose luck comes from roll (tests).
+func (s *Service) WithRoll(roll func() float64) *Service {
+	c := *s
+	c.roll = roll
+	return &c
 }
 
 type hideoutRow struct {
 	id           string
+	userID       string
+	isHome       bool
 	name         string
 	districtID   int
 	districtName string
@@ -133,6 +154,9 @@ type hideoutRow struct {
 	buildings    []Building
 	techs        []string
 	worksLevel   int
+	crew         Crew
+	lastRaidAt   *time.Time
+	shieldUntil  *time.Time
 }
 
 func (c *hideoutRow) levels() Levels {
@@ -144,17 +168,22 @@ func (c *hideoutRow) levels() Levels {
 		l[techLevel(t)] = 1
 	}
 	l[worksLevelKey] = c.worksLevel
+	putCrew(l, c.crew)
 	return l
 }
 
-const hideoutColumns = `h.id, h.name, h.district_id, d.name, d.racket,
-	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.knowhow_milli, h.resources_at, d.works_level`
+const hideoutColumns = `h.id, h.user_id, h.is_home, h.name, h.district_id, d.name, d.racket,
+	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.knowhow_milli, h.resources_at, d.works_level,
+	h.crew_total, h.crew_fishers, h.crew_runners, h.crew_accountants, h.crew_muscle, h.crew_lookouts,
+	h.last_raid_at, h.shield_until`
 
 func scanHideout(row pgx.Row) (*hideoutRow, error) {
 	c := &hideoutRow{stock: Stock{}}
 	var fish, ice, pearls, contraband, arms, knowhow int64
-	if err := row.Scan(&c.id, &c.name, &c.districtID, &c.districtName, &c.racket,
-		&fish, &ice, &pearls, &contraband, &arms, &knowhow, &c.resourcesAt, &c.worksLevel); err != nil {
+	if err := row.Scan(&c.id, &c.userID, &c.isHome, &c.name, &c.districtID, &c.districtName, &c.racket,
+		&fish, &ice, &pearls, &contraband, &arms, &knowhow, &c.resourcesAt, &c.worksLevel,
+		&c.crew.Total, &c.crew.Fishers, &c.crew.Runners, &c.crew.Accountants, &c.crew.Muscle, &c.crew.Lookouts,
+		&c.lastRaidAt, &c.shieldUntil); err != nil {
 		return nil, err
 	}
 	c.stock[Fish], c.stock[Ice], c.stock[Pearls], c.stock[Contraband], c.stock[Arms] = fish, ice, pearls, contraband, arms
@@ -182,7 +211,9 @@ func (s *Service) loadBuildings(ctx context.Context, tx pgx.Tx, c *hideoutRow) e
 // lockHideoutByUser locks the player's hideout row, creating it first if the
 // player has none. Concurrent first requests converge on one hideout.
 func (s *Service) lockHideoutByUser(ctx context.Context, tx pgx.Tx, userID string, now time.Time) (*hideoutRow, error) {
-	q := `SELECT ` + hideoutColumns + ` FROM hideouts h JOIN districts d ON d.id = h.district_id WHERE h.user_id = $1 FOR UPDATE OF h`
+	// The active hideout is the one selected last; the home wins ties.
+	q := `SELECT ` + hideoutColumns + ` FROM hideouts h JOIN districts d ON d.id = h.district_id
+	      WHERE h.user_id = $1 ORDER BY h.selected_at DESC, h.is_home DESC LIMIT 1 FOR UPDATE OF h`
 	c, err := scanHideout(tx.QueryRow(ctx, q, userID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		if err := s.createHideout(ctx, tx, userID, now); err != nil {
@@ -199,11 +230,28 @@ func (s *Service) lockHideoutByUser(ctx context.Context, tx pgx.Tx, userID strin
 	return c, s.loadBuildings(ctx, tx, c)
 }
 
+// lockHome locks the player's home hideout (their turf team), creating it
+// first if needed.
+func (s *Service) lockHome(ctx context.Context, tx pgx.Tx, userID string, now time.Time) (*hideoutRow, error) {
+	c, err := scanHideout(tx.QueryRow(ctx, `SELECT `+hideoutColumns+` FROM hideouts h JOIN districts d ON d.id = h.district_id
+	      WHERE h.user_id = $1 AND h.is_home FOR UPDATE OF h`, userID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s.lockHideoutByUser(ctx, tx, userID, now)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("hideout: lock home: %w", err)
+	}
+	if err := s.loadResearch(ctx, tx, c); err != nil {
+		return nil, err
+	}
+	return c, s.loadBuildings(ctx, tx, c)
+}
+
 func (s *Service) createHideout(ctx context.Context, tx pgx.Tx, userID string, now time.Time) error {
 	// Least-crowded district first, ties by id: spreads families evenly.
 	var districtID int
 	if err := tx.QueryRow(ctx,
-		`SELECT d.id FROM districts d LEFT JOIN hideouts h ON h.district_id = d.id
+		`SELECT d.id FROM districts d LEFT JOIN hideouts h ON h.district_id = d.id AND h.is_home
 		 GROUP BY d.id ORDER BY count(h.id), d.id LIMIT 1`).Scan(&districtID); err != nil {
 		return fmt.Errorf("hideout: pick district: %w", err)
 	}
@@ -211,7 +259,7 @@ func (s *Service) createHideout(ctx context.Context, tx pgx.Tx, userID string, n
 	err := tx.QueryRow(ctx,
 		`INSERT INTO hideouts (user_id, district_id, name, fish_milli, resources_at)
 		 VALUES ($1, $2, 'Safehouse', $3, $4)
-		 ON CONFLICT (user_id) DO NOTHING RETURNING id`,
+		 ON CONFLICT (user_id) WHERE is_home DO NOTHING RETURNING id`,
 		userID, districtID, int64(StartingFish)*Milli, now).Scan(&hideoutID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // created concurrently; the caller re-reads it
@@ -315,15 +363,20 @@ func (s *Service) view(ctx context.Context, tx pgx.Tx, c *hideoutRow, at time.Ti
 		return View{}, err
 	}
 	return View{
-		ID: c.id, Name: c.name, DistrictID: c.districtID, DistrictName: c.districtName, Racket: c.racket,
-		At:        at,
-		Stock:     Accrue(c.stock, perHour, capUnits*Milli, c.resourcesAt, at),
-		PerHour:   perHour,
-		Cap:       capUnits,
-		Buildings: c.buildings,
-		Queue:     q,
-		Options:   options(c.buildings, levels, c.racket),
-		Techs:     techOptions(levels),
+		ID: c.id, Name: c.name, IsHome: c.isHome, DistrictID: c.districtID, DistrictName: c.districtName, Racket: c.racket,
+		At:          at,
+		Stock:       Accrue(c.stock, perHour, capUnits*Milli, c.resourcesAt, at),
+		PerHour:     perHour,
+		Cap:         capUnits,
+		Buildings:   c.buildings,
+		Queue:       q,
+		Options:     options(c.buildings, levels, c.racket),
+		Techs:       techOptions(levels),
+		Crew:        c.crew,
+		CrewCap:     CrewCap(levels),
+		Morale:      Morale(levels),
+		ShieldUntil: c.shieldUntil,
+		LastRaidAt:  c.lastRaidAt,
 	}, nil
 }
 

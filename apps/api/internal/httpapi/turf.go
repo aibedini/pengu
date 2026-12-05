@@ -81,7 +81,7 @@ func (s *Server) handleTurf(w http.ResponseWriter, r *http.Request) {
 	}
 	me := turfMeDTO{DistrictID: v.DistrictID}
 	var changedAt *time.Time
-	if err := s.store.Pool().QueryRow(ctx, `SELECT district_changed_at FROM hideouts WHERE user_id = $1`, user.ID).Scan(&changedAt); err == nil && changedAt != nil {
+	if err := s.store.Pool().QueryRow(ctx, `SELECT district_changed_at, district_id FROM hideouts WHERE user_id = $1 AND is_home`, user.ID).Scan(&changedAt, &me.DistrictID); err == nil && changedAt != nil {
 		at := changedAt.Add(s.cfg.DistrictMoveCooldown).UTC()
 		if at.After(time.Now()) {
 			me.MoveAvailableAt = &at

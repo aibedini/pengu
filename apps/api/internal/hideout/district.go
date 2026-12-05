@@ -36,7 +36,7 @@ func (s *Service) syncStock(ctx context.Context, tx pgx.Tx, c *hideoutRow, now t
 	return s.persistStock(ctx, tx, c)
 }
 
-// MoveDistrict moves the family to another district (its team in turf
+// MoveDistrict moves the family's home hideout to another district (its team in turf
 // wars). Tonight's team is already frozen at lock, so a move only counts
 // from the next lock. Moves are limited to one per cooldown.
 func (s *Service) MoveDistrict(ctx context.Context, userID string, districtID int, cooldown time.Duration) (View, error) {
@@ -47,12 +47,20 @@ func (s *Service) MoveDistrict(ctx context.Context, userID string, districtID in
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	c, err := s.lockHideoutByUser(ctx, tx, userID, now)
+	c, err := s.lockHome(ctx, tx, userID, now)
 	if err != nil {
 		return View{}, err
 	}
 	if c.districtID == districtID {
 		return View{}, ErrSameDistrict
+	}
+	var taken bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hideouts WHERE user_id = $1 AND district_id = $2)`,
+		userID, districtID).Scan(&taken); err != nil {
+		return View{}, fmt.Errorf("hideout: own district: %w", err)
+	}
+	if taken {
+		return View{}, ErrSameDistrict // the family already runs its other hideout there
 	}
 	var name, racket string
 	var worksLevel int
