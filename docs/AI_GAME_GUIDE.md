@@ -666,7 +666,10 @@ truth.
   `/play/penguin` (16: rank art, four cosmetic slots framed by rarity, a picker sheet per slot;
   no stat compare because gear never changes a fight; the stat tiles show the fight plan's equal
   stats from `GET /battle/build`, not the legacy `stats` of `GET /penguin`),
-  `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
+  `/play/more`. `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
+  countdown from `refreshesAt`, owned marks from `GET /penguin`, a detail sheet with price, balance
+  and balance after; short balance links to the wallet; no stats or effect texts because gear is
+  cosmetic).
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.
 - Targets: 360, 390, 768 and 1440 px wide, 44 px touch targets, logical CSS (`ps-`, `me-`,
