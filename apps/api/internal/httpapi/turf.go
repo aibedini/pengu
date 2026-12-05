@@ -113,6 +113,13 @@ func (s *Server) handleMoveDistrict(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if full, err := s.districtFull(r, req.DistrictID); err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
+	} else if full {
+		writeError(w, http.StatusConflict, CodeDistrictFull, "this district already holds 40% of the city's fighters; pick another")
+		return
+	}
 	v, err := s.hideout.MoveDistrict(r.Context(), user.ID, req.DistrictID, s.cfg.DistrictMoveCooldown)
 	var cd hideout.MoveCooldownError
 	switch {

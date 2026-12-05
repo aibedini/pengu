@@ -397,7 +397,9 @@ paths:
       tags: [hideout, turf]
       summary: Move the family to another district (its turf-war team). One move per cooldown.
       description: >
-        Tonight's team is frozen when loadouts lock, so a move counts from the next lock.
+        Tonight's team is frozen when loadouts lock, and a family that moved in the last 48 hours
+        fights without a team, so a move counts from the second night on. A district holding 40%
+        or more of the latest turf night's fighters (when that night had 20+) takes no new families.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -412,16 +414,75 @@ paths:
         '200': { description: Moved, content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
         '400': { description: Unknown or current district, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '409': { description: MOVE_COOLDOWN, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: MOVE_COOLDOWN or DISTRICT_FULL, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/v1/turf/live:
+    get:
+      tags: [turf]
+      summary: Running tally of the latest turf night and the weekly holder (cached 5 s)
+      description: >
+        weightMilli per district uses win 1000, draw 600, loss 300, front line x2 (the same weights
+        the pot is shared by). weeklyHolder is the district with the most turf wins in the last 7
+        settled nights, or null.
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'night, settled, districts[] {districtId, name, fighters, frontLine, fought, wins, draws, losses, weightMilli}, weeklyHolder {districtId, nightsWon} | null', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/rivalries:
+    get:
+      tags: [turf]
+      summary: Your revenge requests of the last 14 days (sent and received)
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'rivalries[] {id, challenger, target, fightId, status PENDING|ACCEPTED|DECLINED|USED|EXPIRED, night, createdAt, incoming}', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [turf]
+      summary: Ask the winner of a night fight you lost for a rematch (once per pair in 14 days)
+      description: >
+        If accepted, the two are paired first on the next night they both lock (recent-opponent and
+        rating-gap rules waived; level, practice and linked-account rules kept). Normal stakes.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [fightId], properties: { fightId: { type: string, format: uuid } } }
+      responses:
+        '200': { description: The rivalry (an existing one for the same fight is returned as is), content: { application/json: { schema: { type: object } } } }
+        '400': { description: fightId is not a fight id }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: RIVALRY_NOT_ALLOWED (not a settled night fight you lost, or linked accounts) or RIVALRY_TOO_SOON }
+  /api/v1/rivalries/{id}/accept:
+    post:
+      tags: [turf]
+      summary: Accept a revenge request sent to you
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The rivalry, status ACCEPTED, content: { application/json: { schema: { type: object } } } }
+        '404': { description: No pending request with that id addressed to you }
+  /api/v1/rivalries/{id}/decline:
+    post:
+      tags: [turf]
+      summary: Decline a revenge request sent to you
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The rivalry, status DECLINED, content: { application/json: { schema: { type: object } } } }
+        '404': { description: No pending request with that id addressed to you }
   /api/v1/turf:
     get:
       tags: [turf]
       summary: City map, last night's turf war and the player's team.
       description: >
         Every district is a team. Each night every fighter with a hideout stakes stakeCoins on
-        top of the fight stake. The district with the best win rate splits the whole pot among
-        its fighters (minus houseCutPct); the other districts' fighters lose their stake. Ties at
-        the top share the pot; if every district ties, all stakes are refunded.
+        top of the fight stake. The district with the best shrunk score ((wins + draws/2 + 10) /
+        (fights + 20), front-line fights count twice) shares the pot among its fighters by weight
+        (win 1.0, draw 0.6, loss 0.3, front line x2; minus houseCutPct); the other districts'
+        fighters lose their stake. Ties at the top share the pot; if every district ties, all
+        stakes are refunded.
       security: [{ session: [] }]
       responses:
         '200':

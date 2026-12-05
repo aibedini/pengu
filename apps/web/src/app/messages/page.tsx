@@ -198,6 +198,8 @@ const alertIcon: Record<NotificationKind, typeof Bell> = {
   raided: ShieldAlert,
   scout_caught: Eye,
   opponent_ready: Swords,
+  rivalry_request: Flame,
+  rivalry_accepted: Flame,
 };
 
 function describe(n: GameNotification): { text: string; href?: string } {
@@ -251,6 +253,10 @@ function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `دیده‌بان‌هات یه جاسوس از طرف ${p.from} گرفتن`, href: "/raids" };
     case "opponent_ready":
       return { text: "حریف امشبت معلوم شد. برو ببینش و نقشه‌ات رو بچین", href: "/battle/plan" };
+    case "rivalry_request":
+      return { text: `${p.from} ازت حساب‌کشی می‌خواد. قبول می‌کنی؟`, href: "/war" };
+    case "rivalry_accepted":
+      return { text: `${p.from} حساب‌کشی رو قبول کرد. شب بعد روبه‌روی هم هستین`, href: "/war" };
     default:
       return { text: "یه خبر تازه داری" };
   }

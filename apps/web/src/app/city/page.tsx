@@ -138,6 +138,9 @@ export default function CityPage() {
             <Swords /> برای امشب آماده شو
           </Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href="/war">جدول زنده‌ی جنگ و حساب‌کشی‌ها</Link>
+        </Button>
       </Card>
 
       <GodfatherCard />

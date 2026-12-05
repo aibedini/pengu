@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"context"
 	"testing"
 )
 
@@ -56,4 +57,43 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(b)
+}
+
+func TestTurfLiveRivalriesAndJoinCap(t *testing.T) {
+	st := newTestStore(t)
+	c := newPenguinClient(t, st)
+	cookie := c.signup("capo-live")
+
+	status, body := c.do("GET", "/api/v1/turf/live", "", cookie, "")
+	if status != 200 || body["weeklyHolder"] != nil {
+		t.Fatalf("GET /turf/live: %d %v", status, body)
+	}
+	if status, body = c.do("GET", "/api/v1/rivalries", "", cookie, ""); status != 200 || len(body["rivalries"].([]any)) != 0 {
+		t.Fatalf("GET /rivalries: %d %v", status, body)
+	}
+	if status, body = c.do("POST", "/api/v1/rivalries", `{"fightId":"00000000-0000-0000-0000-000000000001"}`, cookie, ""); status != 409 || body["code"] != "RIVALRY_NOT_ALLOWED" {
+		t.Fatalf("revenge for an unknown fight: %d %v", status, body)
+	}
+	if status, _ = c.do("POST", "/api/v1/rivalries/00000000-0000-0000-0000-000000000001/accept", "", cookie, ""); status != 404 {
+		t.Fatalf("accept unknown: %d", status)
+	}
+
+	// 30 fighters enlisted last night, 15 of them (50%) for district 2:
+	// district 2 takes no new families.
+	ctx := context.Background()
+	if _, err := st.ExecForTest(ctx, `
+		WITH u AS (INSERT INTO users (username, password_hash, referral_code)
+		           SELECT 'cap-' || g, 'x', 'CAPREF' || g FROM generate_series(1, 30) g RETURNING id, username)
+		INSERT INTO turf_members (night, user_id, district_id, stake)
+		SELECT '2026-08-01', id, CASE WHEN substr(username, 5)::int <= 15 THEN 2 ELSE 1 + (substr(username, 5)::int % 2) * 2 END, 20 FROM u`); err != nil {
+		t.Fatal(err)
+	}
+	_, body = c.do("GET", "/api/v1/turf", "", cookie, "")
+	home := int(body["me"].(map[string]any)["districtId"].(float64))
+	if home == 2 {
+		t.Skip("player already lives in the full district")
+	}
+	if status, body = c.do("POST", "/api/v1/hideout/district", `{"districtId":2}`, cookie, ""); status != 409 || body["code"] != "DISTRICT_FULL" {
+		t.Fatalf("join full district: %d %v", status, body)
+	}
 }

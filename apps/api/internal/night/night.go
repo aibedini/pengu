@@ -343,8 +343,107 @@ func (s *Service) matchmake(ctx context.Context, night string, statsByUser map[s
 		}
 		recent[c.UserID] = opp
 	}
-	pairs, unmatched := match.Pair(candidates, recent)
+
+	// Revenge rematches the target accepted go first. They ignore the
+	// recent-opponent and rating-gap rules (both fighters agreed) but keep
+	// every other fairness rule.
+	pairs, candidates, err := s.rivalryPairs(ctx, night, candidates)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// Each district's front line (its best-rated fighters) meets other
+	// front lines first; the rest, and front-liners left over, are paired
+	// as usual.
+	front := frontLine(candidates)
+	if err := s.store.SetFrontLine(ctx, night, front); err != nil {
+		return nil, nil, err
+	}
+	isFront := make(map[string]bool, len(front))
+	for _, id := range front {
+		isFront[id] = true
+	}
+	var frontCands, rest []match.Candidate
+	for _, c := range candidates {
+		if isFront[c.UserID] {
+			frontCands = append(frontCands, c)
+		} else {
+			rest = append(rest, c)
+		}
+	}
+	fp, fLeft := match.Pair(frontCands, recent)
+	pairs = append(pairs, fp...)
+	rp, unmatched := match.Pair(append(rest, fLeft...), recent)
+	pairs = append(pairs, rp...)
 	return pairs, unmatched, nil
+}
+
+// frontLine picks, for every district, its FrontLineSize best-rated
+// staked fighters (practice fighters never stand on the front line).
+func frontLine(cands []match.Candidate) []string {
+	byTeam := map[int][]match.Candidate{}
+	for _, c := range cands {
+		if c.Team != 0 && !c.Practice {
+			byTeam[c.Team] = append(byTeam[c.Team], c)
+		}
+	}
+	var out []string
+	for _, list := range byTeam {
+		sort.SliceStable(list, func(i, j int) bool {
+			if list[i].MMR != list[j].MMR {
+				return list[i].MMR > list[j].MMR
+			}
+			return list[i].UserID < list[j].UserID
+		})
+		for i := 0; i < len(list) && i < FrontLineSize; i++ {
+			out = append(out, list[i].UserID)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// rivalryPairs pairs accepted revenge rematches whose two fighters are both
+// in tonight's pool and may fairly meet, and marks them used. It returns
+// the pairs and the candidates still free.
+func (s *Service) rivalryPairs(ctx context.Context, night string, cands []match.Candidate) ([]match.Pairing, []match.Candidate, error) {
+	rivals, err := s.store.AcceptedRivalries(ctx)
+	if err != nil || len(rivals) == 0 {
+		return nil, cands, err
+	}
+	pool := make(map[string]match.Candidate, len(cands))
+	for _, c := range cands {
+		pool[c.UserID] = c
+	}
+	var pairs []match.Pairing
+	for _, r := range rivals {
+		a, okA := pool[r.ChallengerID]
+		b, okB := pool[r.TargetID]
+		if !okA || !okB {
+			continue
+		}
+		// Both sides agreed to the rematch, so the hidden-rating gap is
+		// waived (one night of a new fighter's rating moves a lot); level,
+		// practice and linked-account rules still hold.
+		bSameRating := b
+		bSameRating.MMR = a.MMR
+		if !match.Compatible(a, bSameRating, nil) {
+			continue
+		}
+		if err := s.store.MarkRivalryUsed(ctx, r.ID, night); err != nil {
+			return nil, nil, err
+		}
+		pairs = append(pairs, match.Pairing{A: a, B: b})
+		delete(pool, a.UserID)
+		delete(pool, b.UserID)
+	}
+	left := make([]match.Candidate, 0, len(pool))
+	for _, c := range cands {
+		if _, ok := pool[c.UserID]; ok {
+			left = append(left, c)
+		}
+	}
+	return pairs, left, nil
 }
 
 // PairNight fixes tonight's opponents at the planning hour, after the lock

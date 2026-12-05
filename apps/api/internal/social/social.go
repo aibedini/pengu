@@ -25,17 +25,19 @@ const PageSize = 50
 
 // Notification kinds.
 const (
-	KindMessage       = "message"
-	KindBuildComplete = "build_complete"
-	KindFightResult   = "fight_result"
-	KindTurfResult    = "turf_result"
-	KindAchievement   = "achievement"
-	KindStreak        = "streak"
-	KindTradeSold     = "trade_sold" // written by hideout.Buy
-	KindMentor        = "mentor"
-	KindOpponentReady = "opponent_ready" // written by night.PairNight
-	KindRaided        = "raided"         // written by hideout.Raid
-	KindScoutCaught   = "scout_caught"   // written by hideout.Scout
+	KindMessage         = "message"
+	KindBuildComplete   = "build_complete"
+	KindFightResult     = "fight_result"
+	KindTurfResult      = "turf_result"
+	KindAchievement     = "achievement"
+	KindStreak          = "streak"
+	KindTradeSold       = "trade_sold" // written by hideout.Buy
+	KindMentor          = "mentor"
+	KindOpponentReady   = "opponent_ready" // written by night.PairNight
+	KindRivalryRequest  = "rivalry_request"
+	KindRivalryAccepted = "rivalry_accepted"
+	KindRaided          = "raided"       // written by hideout.Raid
+	KindScoutCaught     = "scout_caught" // written by hideout.Scout
 )
 
 // Errors mapped to 4xx by handlers.

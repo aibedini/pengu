@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sort"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -28,7 +29,8 @@ func (s *Service) enlistTurf(ctx context.Context, tx pgx.Tx, userID, night, acct
 	if stake <= 0 || cashLeft < stake {
 		return nil
 	}
-	district, err := s.store.DistrictOf(ctx, tx, userID)
+	// A family that just moved does not count for its new district yet.
+	district, err := s.store.DistrictForTurf(ctx, tx, userID, time.Now())
 	if err != nil || district == 0 {
 		return err
 	}
@@ -69,6 +71,9 @@ type TurfStanding struct {
 	Draws      int
 	Losses     int
 	ScoreMilli int
+	// Weight is the number of fights counted: a front-line fight counts
+	// twice. 0 means one per member.
+	Weight int
 }
 
 // TurfShrinkFights is how many average (50%) fights are added to every
@@ -84,7 +89,11 @@ const TurfShrinkFights = 20
 func RankTurf(standings []TurfStanding) (ranked []TurfStanding, winners map[int]bool) {
 	ranked = make([]TurfStanding, 0, len(standings))
 	for _, st := range standings {
-		if n := len(st.Members); n > 0 {
+		if len(st.Members) > 0 {
+			n := st.Weight
+			if n == 0 {
+				n = len(st.Members)
+			}
 			st.ScoreMilli = (st.Wins*1000 + st.Draws*500 + TurfShrinkFights*500) / (n + TurfShrinkFights)
 			ranked = append(ranked, st)
 		}
@@ -115,6 +124,37 @@ func RankTurf(standings []TurfStanding) (ranked []TurfStanding, winners map[int]
 	return ranked, winners
 }
 
+// Pot weights by a winning-district fighter's own result (milli): the
+// district's losers still get a share, but less.
+const (
+	TurfWeightWin  = 1000
+	TurfWeightDraw = 600
+	TurfWeightLoss = 300
+	// FrontLineSize is how many top-rated fighters per district form the
+	// front line.
+	FrontLineSize = 5
+)
+
+// SplitPotWeighted divides pot, after the house cut, by weight. The
+// rounding remainder goes to the house with the cut.
+func SplitPotWeighted(pot int64, weights []int64, houseCutPct int64) (shares []int64, house int64) {
+	var total int64
+	for _, w := range weights {
+		total += w
+	}
+	shares = make([]int64, len(weights))
+	if total <= 0 {
+		return shares, 0
+	}
+	distributable := pot * (100 - houseCutPct) / 100
+	var paid int64
+	for i, w := range weights {
+		shares[i] = distributable * w / total
+		paid += shares[i]
+	}
+	return shares, pot - paid
+}
+
 // SplitPot divides pot among n winners after the house cut. The remainder
 // of the integer split goes to the house with the cut.
 func SplitPot(pot int64, n int, houseCutPct int64) (each, house int64) {
@@ -141,6 +181,7 @@ func (s *Service) SettleTurf(ctx context.Context, night string) (map[string]any,
 	}
 
 	byDistrict := map[int]*TurfStanding{}
+	resultOf := map[string]string{}
 	var unmatched []store.TurfMember
 	var pot int64
 	for _, m := range members {
@@ -156,13 +197,19 @@ func (s *Service) SettleTurf(ctx context.Context, night string) (map[string]any,
 			byDistrict[m.DistrictID] = st
 		}
 		st.Members = append(st.Members, m.UserID)
+		w := 1
+		if m.FrontLine {
+			w = 2
+		}
+		st.Weight += w
+		resultOf[m.UserID] = *m.FightRes
 		switch *m.FightRes {
 		case "WIN":
-			st.Wins++
+			st.Wins += w
 		case "DRAW":
-			st.Draws++
+			st.Draws += w
 		default:
-			st.Losses++
+			st.Losses += w
 		}
 		pot += m.Stake
 	}
@@ -184,13 +231,36 @@ func (s *Service) SettleTurf(ctx context.Context, night string) (map[string]any,
 		}
 	}
 
-	var winnerCount int
+	var winnerIDsOrdered []string
+	var weights []int64
 	for _, st := range ranked {
 		if winners[st.DistrictID] {
-			winnerCount += len(st.Members)
+			for _, uid := range st.Members {
+				winnerIDsOrdered = append(winnerIDsOrdered, uid)
+				switch resultOf[uid] {
+				case "WIN":
+					weights = append(weights, TurfWeightWin)
+				case "DRAW":
+					weights = append(weights, TurfWeightDraw)
+				default:
+					weights = append(weights, TurfWeightLoss)
+				}
+			}
 		}
 	}
-	each, house := SplitPot(pot, winnerCount, s.cfg.TurfHouseCutPct)
+	winnerCount := len(winnerIDsOrdered)
+	shares, house := SplitPotWeighted(pot, weights, s.cfg.TurfHouseCutPct)
+	shareOf := map[string]int64{}
+	for i, uid := range winnerIDsOrdered {
+		shareOf[uid] = shares[i]
+	}
+	// each is what a winning fighter who won their own fight receives.
+	var each int64
+	for i, w := range weights {
+		if w == TurfWeightWin && shares[i] > each {
+			each = shares[i]
+		}
+	}
 	if winnerCount == 0 {
 		pot, each, house = 0, 0, 0
 	}
@@ -203,7 +273,7 @@ func (s *Service) SettleTurf(ctx context.Context, night string) (map[string]any,
 			case winnerCount == 0:
 				err = s.turfPay(ctx, night, uid, "turfrefund", "turf_refund", stakeOf[uid], TurfRefunded)
 			case won:
-				err = s.turfPay(ctx, night, uid, "turfpay", "turf_payout", each, TurfWon)
+				err = s.turfPay(ctx, night, uid, "turfpay", "turf_payout", shareOf[uid], TurfWon)
 			default:
 				err = s.turfPay(ctx, night, uid, "", "", 0, TurfLost)
 			}

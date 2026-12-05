@@ -149,10 +149,13 @@ never changes balances itself: re-fetch `/wallet` or `/home` after any money act
 | DISTRICT_MOVE_COOLDOWN_HOURS | 168 | One district move per week |
 | MAX_ACTIVE_PLAYERS | 0 | 0 = no player cap |
 
-**Turf war settlement:** districts are ranked by score = (wins + draws/2 + 10) ÷ (fighters + 20), so a few lucky fighters cannot beat a big solid team; fights inside one district do not count. The top
-district's fighters split the whole turf pot (every district's 20-coin stakes, minus the house cut).
-The other districts' fighters lose their stake. Ties at the top share the pot. If everyone ties, or
-only one district fought, everyone is refunded.
+**Turf war settlement (turf v2):** districts are ranked by score = (wins + draws/2 + 10) ÷ (fights + 20), so a few lucky fighters cannot beat a big solid team; fights inside one district do not count (their stake is refunded). Each district's **front line** (its 5 best-rated staked fighters, picked at pairing) is paired with other front lines first, and every front-line result counts **twice** in the score. The winning district's fighters share the pot (every district's 20-coin stakes, minus the house cut) **by weight**: win 1.0, draw 0.6, loss 0.3, front line ×2. The rounding rest goes to the house. The other districts' fighters lose their stake. Ties at the top share the pot. If everyone ties, or only one district fought, everyone is refunded.
+
+**Turf fairness rules:** a family that moved district in the last 48 hours fights that night without a team (no turf stake). No district may take a new family while it holds 40% or more of the fighters of the latest turf night, once that night had at least 20 fighters (`POST /hideout/district` → 409 `DISTRICT_FULL`).
+
+**Revenge (حساب‌کشی):** the loser of a settled night fight may ask the winner for a rematch (`POST /rivalries {fightId}`, once per pair in 14 days). If the winner accepts (`POST /rivalries/{id}/accept`), the two are paired first on the next night they both lock, even though they met recently and even across a rating gap; level, practice and linked-account rules still apply. Normal stakes. Notifications `rivalry_request` and `rivalry_accepted`, both → `/war`.
+
+**Live war page:** `GET /turf/live` returns the latest turf night's running tally per district (fighters, front line, fought, wins/draws/losses, `weightMilli`), whether it is settled, and the **weekly holder** (district with most turf wins in the last 7 nights). Cached 5 s; `/war` polls it every 5 s while visible.
 
 **Account states** (`admissionStatus`): `WAITLISTED` → `INVITED` → `ACTIVE`, or `SUSPENDED`.
 Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0x` + 64 hex works.
@@ -213,8 +216,10 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   payload has `practice: true` and `fish`.
 - **Verify:** `GET /battle/fights/{id}/verify` returns seed, inputs, secret hash, and (after the
   night) the secret and `seedMatches`.
-- **Turf score** is shrunk toward 50%: (wins + draws/2 + 10) / (fighters + 20). A fight against your
-  own district does not count; its turf stake is refunded.
+- **Turf score** is shrunk toward 50%: (wins + draws/2 + 10) / (fights + 20), front-line fights count
+  twice. A fight against your own district does not count; its turf stake is refunded. See §4.
+- **Pairing order at 22:00:** accepted revenge rematches, then front line vs front line, then everyone
+  else (front-liners left over included).
 - **The client only replays `FightDetail.events`.** Never simulate. Each event has `seq`, `type`,
   `actor` (PLAYER/OPPONENT/SYSTEM) and `data` (amount, crit, HP, energy). `explanation[]` and
   `recommendation` are server text to display.
@@ -385,8 +390,9 @@ Research is stored **per hideout**. A second hideout starts with none.
 
 ### 6.11 District move
 `POST /hideout/district {districtId}` moves the **home** hideout, once a week. It cannot move into
-the district of your other hideout (400 `INVALID_REQUEST`). Tonight's team is already frozen at lock, so a move
-counts from the next night.
+the district of your other hideout (400 `INVALID_REQUEST`), nor into a district holding 40% of the
+city's fighters (409 `DISTRICT_FULL`, see §4). Tonight's team is already frozen at lock, and a family
+that moved in the last 48 hours fights without a team, so a move counts from the second night on.
 
 ---
 
@@ -457,6 +463,9 @@ counts from the next night.
 | build_complete | building, level | "{Building} reached level {level}" → /hideout |
 | fight_result | result, … | Night result → /battle |
 | turf_result | outcome, … | Turf result → /city |
+| opponent_ready | night | Tonight's opponent is known → /battle/plan |
+| rivalry_request | rivalryId, from | "{from} wants revenge" → /war |
+| rivalry_accepted | rivalryId, from | "{from} accepted, next night" → /war |
 | achievement | key, title, xp, fish | "Achievement unlocked: …" → /profile |
 | streak | day, fish, xp | → /profile |
 | trade_sold | buyer, good, qty, fish | → /trade?good= |
@@ -504,6 +513,7 @@ it here and in `NotificationKind`.
 | Crew | PUT /hideout/crew, POST /hideout/crew/hire, POST /hideout/crew/dismiss |
 | Hideouts | GET /hideouts, POST /hideouts, POST /hideouts/{id}/select, POST /hideouts/transfer |
 | Raids | GET /raids, POST /raids/{hideoutId}/scout, POST /raids/{hideoutId}/attack |
+| War | GET /turf/live, GET /rivalries, POST /rivalries, POST /rivalries/{id}/accept, POST /rivalries/{id}/decline |
 | City | GET /turf, GET /district/works, POST /district/works/donate, GET /godfather, POST /godfather/claim |
 | Trade | GET /trade?good=, POST /trade/offers, POST /trade/offers/{id}/buy, POST /trade/offers/{id}/cancel |
 | Social | GET/POST /messages, GET/POST /messages/{username}, GET/POST /district-chat, PUT/DELETE /blocks/{username}, GET /notifications, POST /notifications/read, GET /unread |
@@ -582,6 +592,7 @@ truth.
 | /trade | /trade?good= | Good tabs, cheapest offers, my offers, sell form with the net after the 2% fee | Buy (partial), sell, cancel |
 | /raids | /raids | Attack, defence, protected amount, cooldown, shield, targets, last scout report per target, raid log | Scout, raid |
 | /city | /turf, /district/works, /godfather | Countdown, stakes in coins and toman, **godfather card**, district works, last night, 4-district map, move district | Donate, claim favour, move |
+| /war | /turf/live, /rivalries | Weekly holder, districts ranked by weighted score, front-line count, revenge requests; polls every 5 s | Accept or decline revenge |
 | /battle | /battle/today, fights | Phase, eligibility, opponent intel, latest fight, replay | Open replay |
 | /penguin, /market | /penguin, /market/catalog | Stats, layers, inventory, compare deltas | Equip (before lock), buy |
 | /messages | /messages, /district-chat, /notifications | Tabs: DMs, District, Alerts (every kind handled) | Send, block, mark read |

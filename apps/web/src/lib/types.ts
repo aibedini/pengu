@@ -633,7 +633,42 @@ export type NotificationKind =
   | "mentor"
   | "raided"
   | "scout_caught"
-  | "opponent_ready";
+  | "opponent_ready"
+  | "rivalry_request"
+  | "rivalry_accepted";
+
+export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
+
+export interface Rivalry {
+  id: string;
+  challenger: string;
+  target: string;
+  fightId: string;
+  status: RivalryStatus;
+  night: string | null;
+  createdAt: string;
+  /** true when someone asked you for a rematch */
+  incoming: boolean;
+}
+
+export interface LiveDistrict {
+  districtId: number;
+  name: string;
+  fighters: number;
+  frontLine: number;
+  fought: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  weightMilli: number;
+}
+
+export interface TurfLive {
+  night: string;
+  settled: boolean;
+  districts: LiveDistrict[];
+  weeklyHolder: { districtId: number; nightsWon: number } | null;
+}
 
 export interface GameNotification {
   id: number;

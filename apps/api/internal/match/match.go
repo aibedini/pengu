@@ -76,6 +76,12 @@ func compatible(a, b Candidate, recentOpponents map[string]map[string]bool) bool
 	return true
 }
 
+// Compatible reports whether two candidates may fight under every fairness
+// rule (nil recentOpponents skips the rematch rule).
+func Compatible(a, b Candidate, recentOpponents map[string]map[string]bool) bool {
+	return compatible(a, b, recentOpponents)
+}
+
 // rivals reports whether a and b fight for different districts.
 func rivals(a, b Candidate) bool { return a.Team == 0 || b.Team == 0 || a.Team != b.Team }
 

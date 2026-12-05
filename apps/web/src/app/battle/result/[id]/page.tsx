@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/game/empty-state";
 import { ErrorState } from "@/components/game/error-state";
 import { FightAnalysisCard } from "@/components/game/fight-analysis";
+import { RevengeButton } from "@/components/game/revenge-button";
 import { FightResult } from "@/components/game/fight-result";
 import { LoadingState } from "@/components/game/loading-state";
 import { ReplayPlayer } from "@/components/game/replay-player";
@@ -147,6 +148,8 @@ export default function FightResultPage({
       )}
 
       <FightAnalysisCard fightId={fight.summary.id} />
+
+      {fight.summary.result === "LOSS" && <RevengeButton fightId={fight.summary.id} />}
 
       <Button asChild size="lg">
         <Link href="/home">

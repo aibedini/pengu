@@ -14,6 +14,8 @@ import type {
   ProgressResponse,
   Streak,
   TurfResponse,
+  TurfLive,
+  Rivalry,
   UnreadCounts,
   Deposit,
   FightDetail,
@@ -123,6 +125,22 @@ export function getFightAnalysis(fightId: string): Promise<FightAnalysis> {
 
 export function getSeason(): Promise<SeasonResponse> {
   return request<SeasonResponse>("/season");
+}
+
+export function getTurfLive(): Promise<TurfLive> {
+  return request<TurfLive>("/turf/live");
+}
+
+export function getRivalries(): Promise<{ rivalries: Rivalry[] }> {
+  return request<{ rivalries: Rivalry[] }>("/rivalries");
+}
+
+export function askRevenge(fightId: string): Promise<Rivalry> {
+  return request<Rivalry>("/rivalries", { method: "POST", body: JSON.stringify({ fightId }) });
+}
+
+export function answerRevenge(id: string, accept: boolean): Promise<Rivalry> {
+  return request<Rivalry>(`/rivalries/${encodeURIComponent(id)}/${accept ? "accept" : "decline"}`, { method: "POST" });
 }
 
 export function getStreet(): Promise<StreetBoard> {

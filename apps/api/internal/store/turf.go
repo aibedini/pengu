@@ -23,6 +23,66 @@ func (s *Store) DistrictOf(ctx context.Context, q pgx.Tx, userID string) (int, e
 	return id, nil
 }
 
+// TurfMoveGrace is how long after moving district a family does not count
+// for its new district's turf war (stops a rush onto the winning side).
+const TurfMoveGrace = 48 * time.Hour
+
+// DistrictForTurf is the district the player may fight for at a lock at
+// `at`: their home district, or 0 when they have none or moved within
+// TurfMoveGrace.
+func (s *Store) DistrictForTurf(ctx context.Context, q pgx.Tx, userID string, at time.Time) (int, error) {
+	var id int
+	var changed *time.Time
+	err := q.QueryRow(ctx, `SELECT district_id, district_changed_at FROM hideouts WHERE user_id = $1 AND is_home`, userID).Scan(&id, &changed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("store: district for turf: %w", err)
+	}
+	if changed != nil && at.Sub(*changed) < TurfMoveGrace {
+		return 0, nil
+	}
+	return id, nil
+}
+
+// SetFrontLine marks the night's front-line fighters.
+func (s *Store) SetFrontLine(ctx context.Context, night string, userIDs []string) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
+	_, err := s.pool.Exec(ctx,
+		`UPDATE turf_members SET front_line = true WHERE night = $1 AND user_id = ANY($2)`, night, userIDs)
+	return err
+}
+
+// DistrictShares returns each district's share of the fighters enlisted
+// on the latest turf night (empty when nobody fought yet).
+func (s *Store) DistrictShares(ctx context.Context) (map[int]float64, int, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT district_id, count(*) FROM turf_members
+		 WHERE night = (SELECT max(night) FROM turf_members) GROUP BY district_id`)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	counts := map[int]int{}
+	total := 0
+	for rows.Next() {
+		var d, n int
+		if err := rows.Scan(&d, &n); err != nil {
+			return nil, 0, err
+		}
+		counts[d] = n
+		total += n
+	}
+	out := map[int]float64{}
+	for d, n := range counts {
+		out[d] = float64(n) / float64(total)
+	}
+	return out, total, rows.Err()
+}
+
 // InsertTurfMember freezes a player's team for the night. Idempotent.
 func (s *Store) InsertTurfMember(ctx context.Context, tx pgx.Tx, night, userID string, districtID int, stake int64) error {
 	_, err := tx.Exec(ctx,
@@ -44,6 +104,7 @@ type TurfMember struct {
 	// OppDistrict is the district tonight's opponent fought for (nil when
 	// the opponent had no turf entry).
 	OppDistrict *int
+	FrontLine   bool
 }
 
 // TurfMembers lists the night's turf entries with each player's settled
@@ -58,6 +119,7 @@ func (s *Store) TurfMembers(ctx context.Context, night string) ([]TurfMember, er
 		          JOIN fight_players op ON op.fight_id = fp.fight_id AND op.user_id <> fp.user_id
 		          JOIN turf_members om ON om.night = tm.night AND om.user_id = op.user_id
 		         WHERE f.night = tm.night AND fp.user_id = tm.user_id AND fp.result IS NOT NULL LIMIT 1)
+		  , tm.front_line
 		  FROM turf_members tm WHERE tm.night = $1 ORDER BY tm.user_id`, night)
 	if err != nil {
 		return nil, fmt.Errorf("store: turf members: %w", err)
@@ -66,7 +128,7 @@ func (s *Store) TurfMembers(ctx context.Context, night string) ([]TurfMember, er
 	var out []TurfMember
 	for rows.Next() {
 		var m TurfMember
-		if err := rows.Scan(&m.UserID, &m.DistrictID, &m.Stake, &m.Outcome, &m.FightRes, &m.OppDistrict); err != nil {
+		if err := rows.Scan(&m.UserID, &m.DistrictID, &m.Stake, &m.Outcome, &m.FightRes, &m.OppDistrict, &m.FrontLine); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

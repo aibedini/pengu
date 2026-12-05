@@ -41,6 +41,7 @@ type Server struct {
 	hideout              *hideout.Service
 	hideoutActionLimiter limiter // hideout mutations: 2 req/s per user, burst 5
 	turfCache            *ttlCache[cityTurf]
+	turfLiveCache        *ttlCache[turfLiveDTO]
 	social               *social.Service
 	progress             *progress.Service
 	messageLimiter       limiter // messages: 1 req/s per user, burst 5
@@ -76,6 +77,7 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		hideout:              hideout.New(st.Pool()),
 		hideoutActionLimiter: newLimiter(kv, "hideout", 2, 5),
 		turfCache:            newTTLCache[cityTurf](turfCacheTTL),
+		turfLiveCache:        newTTLCache[turfLiveDTO](turfLiveCacheTTL),
 		social:               social.New(st.Pool()),
 		messageLimiter:       newLimiter(kv, "messages", 1, 5),
 	}
@@ -166,6 +168,14 @@ func (s *Server) Router() http.Handler {
 			r.Post("/{hideoutId}/attack", s.handleRaid)
 		})
 		r.With(s.requireAuth).Get("/turf", s.handleTurf)
+		r.With(s.requireAuth).Get("/turf/live", s.handleTurfLive)
+		r.Route("/rivalries", func(r chi.Router) {
+			r.Use(s.requireAuth)
+			r.Get("/", s.handleRivalries)
+			r.Post("/", s.handleCreateRivalry)
+			r.Post("/{id}/accept", s.handleAcceptRivalry)
+			r.Post("/{id}/decline", s.handleDeclineRivalry)
+		})
 		r.With(s.requireAuth).Get("/district/works", s.handleDistrictWorks)
 		r.Route("/trade", func(r chi.Router) {
 			r.Use(s.requireAuth)
