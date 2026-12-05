@@ -305,6 +305,93 @@ paths:
         '400': { description: INVALID_REQUEST }
         '409': { description: INSUFFICIENT_RESOURCES or WORKS_MAXED }
         '429': { description: RATE_LIMITED }
+  /api/v1/trade:
+    get:
+      tags: [trade]
+      summary: Goods market for one district good (cheapest 30 open offers) and the player's own offers.
+      security: [{ session: [] }]
+      parameters:
+        - { name: good, in: query, schema: { type: string, enum: [ice, pearls, contraband, arms], default: ice } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [good, feePct, offers, mine]
+                properties:
+                  good: { type: string }
+                  feePct: { type: integer, description: Fish burnt on every sale, paid by the seller }
+                  offers: { type: array, items: { $ref: '#/components/schemas/TradeOffer' } }
+                  mine: { type: array, items: { $ref: '#/components/schemas/TradeOffer' } }
+        '400': { description: INVALID_REQUEST }
+  /api/v1/trade/offers:
+    post:
+      tags: [trade]
+      summary: List goods for sale. The goods leave the hideout now and return if the offer is cancelled. Max 5 open offers.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [good, quantity, priceFish]
+              properties:
+                good: { type: string, enum: [ice, pearls, contraband, arms] }
+                quantity: { type: integer, minimum: 1, maximum: 100000 }
+                priceFish: { type: integer, minimum: 1, maximum: 1000, description: Fish per unit }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradeOffer' }
+        '400': { description: INVALID_REQUEST }
+        '409': { description: INSUFFICIENT_RESOURCES or TOO_MANY_OFFERS }
+        '429': { description: RATE_LIMITED }
+  /api/v1/trade/offers/{id}/buy:
+    post:
+      tags: [trade]
+      summary: Buy up to quantity units (capped at what is left). Buyer pays fish; seller gets it minus the fee.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 100000 }
+      responses:
+        '200':
+          description: The offer after the purchase
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradeOffer' }
+        '400': { description: INVALID_REQUEST }
+        '403': { description: FORBIDDEN (own offer) }
+        '409': { description: INSUFFICIENT_RESOURCES or OFFER_GONE }
+        '429': { description: RATE_LIMITED }
+  /api/v1/trade/offers/{id}/cancel:
+    post:
+      tags: [trade]
+      summary: Cancel your open offer; unsold goods return to the hideout.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The cancelled offer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradeOffer' }
+        '403': { description: FORBIDDEN (not yours) }
+        '409': { description: OFFER_GONE }
   /api/v1/hideout/district:
     post:
       tags: [hideout, turf]
@@ -520,7 +607,7 @@ paths:
                       required: [id, kind, payload, createdAt, read]
                       properties:
                         id: { type: integer }
-                        kind: { type: string, enum: [message, build_complete, fight_result, turf_result, achievement, streak] }
+                        kind: { type: string, enum: [message, build_complete, fight_result, turf_result, achievement, streak, trade_sold] }
                         payload: { type: object, additionalProperties: true }
                         createdAt: { type: string, format: date-time }
                         read: { type: boolean }
@@ -1185,6 +1272,19 @@ components:
         requires: { type: array, items: { type: string } }
         missing: { type: array, items: { type: string }, description: Prerequisites not researched yet }
         researched: { type: boolean }
+    TradeOffer:
+      type: object
+      required: [id, seller, good, quantityTotal, quantityLeft, priceFish, status, createdAt, mine]
+      properties:
+        id: { type: string, format: uuid }
+        seller: { type: string }
+        good: { type: string, enum: [ice, pearls, contraband, arms] }
+        quantityTotal: { type: integer }
+        quantityLeft: { type: integer }
+        priceFish: { type: integer, description: Fish per unit }
+        status: { type: string, enum: [OPEN, FILLED, CANCELLED] }
+        createdAt: { type: string, format: date-time }
+        mine: { type: boolean }
     DistrictWorks:
       type: object
       required: [districtId, districtName, racket, level, maxLevel, progress, nextCost, bonusPct, nextBonusPct, myFish, topDonors]

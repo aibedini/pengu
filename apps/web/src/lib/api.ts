@@ -8,6 +8,8 @@ import type {
   GameNotification,
   DistrictWorks,
   Hideout,
+  TradeBook,
+  TradeOffer,
   HideoutCatalog,
   ProgressResponse,
   Streak,
@@ -238,6 +240,25 @@ export function donateToWorks(fish: number): Promise<{ works: DistrictWorks; lev
     method: "POST",
     body: JSON.stringify({ fish }),
   });
+}
+
+export function getTradeBook(good: string): Promise<TradeBook> {
+  return request<TradeBook>(`/trade?good=${encodeURIComponent(good)}`);
+}
+
+export function createOffer(good: string, quantity: number, priceFish: number): Promise<TradeOffer> {
+  return request<TradeOffer>("/trade/offers", {
+    method: "POST",
+    body: JSON.stringify({ good, quantity, priceFish }),
+  });
+}
+
+export function buyOffer(id: string, quantity: number): Promise<TradeOffer> {
+  return request<TradeOffer>(`/trade/offers/${id}/buy`, { method: "POST", body: JSON.stringify({ quantity }) });
+}
+
+export function cancelOffer(id: string): Promise<TradeOffer> {
+  return request<TradeOffer>(`/trade/offers/${id}/cancel`, { method: "POST" });
 }
 
 export function moveDistrict(districtId: number): Promise<Hideout> {

@@ -109,6 +109,7 @@ var Catalog = []Achievement{
 	{"bright_idea", "Bright Idea", "Finish your first research.", 15, 150},
 	{"mastermind", "Mastermind", "Finish 8 researches.", 120, 1200},
 	{"patron", "Patron", "Give 1,000 fish to your district works.", 40, 300},
+	{"first_deal", "First Deal", "Buy or sell goods on the market.", 15, 100},
 }
 
 // Errors.
@@ -240,8 +241,8 @@ func (s *Service) reward(ctx context.Context, tx pgx.Tx, userID string, xp int, 
 }
 
 type counters struct {
-	messages, builds, hqLevel, level, wins, turfWins, bestStreak, research, donated int
-	moved                                                                           bool
+	messages, builds, hqLevel, level, wins, turfWins, bestStreak, research, donated, trades int
+	moved                                                                                   bool
 }
 
 func (s *Service) counters(ctx context.Context, userID string) (counters, error) {
@@ -258,8 +259,10 @@ func (s *Service) counters(ctx context.Context, userID string) (counters, error)
 		  COALESCE((SELECT best FROM player_streaks WHERE user_id = $1), 0),
 		  COALESCE((SELECT district_changed_at IS NOT NULL FROM hideouts WHERE user_id = $1), false),
 		  (SELECT count(*) FROM hideout_research r JOIN hideouts h ON h.id = r.hideout_id WHERE h.user_id = $1),
-		  COALESCE((SELECT sum(fish_total) FROM district_donations WHERE user_id = $1), 0)`, userID).
-		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research, &c.donated)
+		  COALESCE((SELECT sum(fish_total) FROM district_donations WHERE user_id = $1), 0),
+		  (SELECT count(*) FROM (SELECT 1 FROM trade_fills f JOIN trade_offers o ON o.id = f.offer_id
+		    WHERE f.buyer_id = $1 OR o.seller_id = $1 LIMIT 1) t)`, userID).
+		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research, &c.donated, &c.trades)
 	return c, err
 }
 
@@ -279,6 +282,7 @@ func earned(c counters) map[string]bool {
 		"bright_idea":    c.research >= 1,
 		"mastermind":     c.research >= 8,
 		"patron":         c.donated >= 1000,
+		"first_deal":     c.trades > 0,
 	}
 }
 

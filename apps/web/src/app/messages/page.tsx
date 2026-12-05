@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox } from "lucide-react";
+import { ArrowLeftRight, Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -193,6 +193,7 @@ const alertIcon: Record<NotificationKind, typeof Bell> = {
   turf_result: Flag,
   achievement: Medal,
   streak: Flame,
+  trade_sold: ArrowLeftRight,
 };
 
 function describe(n: GameNotification): { text: string; href?: string } {
@@ -225,6 +226,8 @@ function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `Achievement unlocked: ${p.title} (+${p.fish} fish, +${p.xp} XP)`, href: "/profile" };
     case "streak":
       return { text: `Day ${p.day} streak claimed: +${p.fish} fish`, href: "/profile" };
+    case "trade_sold":
+      return { text: `${p.buyer} bought ${p.qty} ${p.good} from you: +${p.fish} fish`, href: `/trade?good=${p.good}` };
   }
 }
 

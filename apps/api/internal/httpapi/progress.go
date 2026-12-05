@@ -16,6 +16,7 @@ const (
 	eventDistrictMoved = "district_moved"
 	eventResearched    = "researched"
 	eventDonated       = "donated"
+	eventTraded        = "traded"
 )
 
 // onGameEvent re-checks achievements after a player action. Failures are
