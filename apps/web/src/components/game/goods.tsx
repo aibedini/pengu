@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  Calculator,
   Crosshair,
   Fish,
   Gem,
@@ -39,6 +40,7 @@ export const buildingLabel: Record<BuildingKey, string> = {
   smuggler_dock: "Smuggler's dock",
   night_crew: "Night crew",
   cold_storage: "Cold storage",
+  counting_room: "Counting room",
 };
 
 export const buildingIcon: Record<BuildingKey, LucideIcon> = {
@@ -52,6 +54,7 @@ export const buildingIcon: Record<BuildingKey, LucideIcon> = {
   smuggler_dock: Ship,
   night_crew: Moon,
   cold_storage: Refrigerator,
+  counting_room: Calculator,
 };
 
 /** Whole units, compact: 1250 -> 1.3k. */

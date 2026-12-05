@@ -59,17 +59,19 @@ type View struct {
 	Buildings    []Building
 	Queue        *QueueItem
 	Options      []Option
+	Techs        []TechOption
 }
 
 // Option is one catalog building as this hideout sees it: what the next
 // level costs here (after discounts) and what still blocks it.
 type Option struct {
-	Spec    BuildingSpec
-	Level   int // 0 = not built
-	Slot    int // -1 = not built
-	Next    *NextLevel
-	Missing []Requirement // unmet requirements to found it (level 0 only)
-	NeedsHQ bool          // next level is above the headquarters level
+	Spec      BuildingSpec
+	Level     int // 0 = not built
+	Slot      int // -1 = not built
+	Next      *NextLevel
+	Missing   []Requirement // unmet requirements to found it (level 0 only)
+	NeedsTech bool          // Spec.Tech is not researched yet (level 0 only)
+	NeedsHQ   bool          // next level is above the headquarters level
 }
 
 // NextLevel is the price and duration of the next level of a building.
@@ -99,6 +101,7 @@ func options(buildings []Building, levels Levels, racket string) []Option {
 		}
 		if o.Level == 0 {
 			o.Missing = MissingRequirements(spec, levels)
+			o.NeedsTech = spec.Tech != "" && !Researched(levels, spec.Tech)
 		}
 		out = append(out, o)
 	}
@@ -128,6 +131,7 @@ type hideoutRow struct {
 	stock        Stock
 	resourcesAt  time.Time
 	buildings    []Building
+	techs        []string
 }
 
 func (c *hideoutRow) levels() Levels {
@@ -135,20 +139,24 @@ func (c *hideoutRow) levels() Levels {
 	for _, b := range c.buildings {
 		l[b.Key] = b.Level
 	}
+	for _, t := range c.techs {
+		l[techLevel(t)] = 1
+	}
 	return l
 }
 
 const hideoutColumns = `h.id, h.name, h.district_id, d.name, d.racket,
-	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.resources_at`
+	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.knowhow_milli, h.resources_at`
 
 func scanHideout(row pgx.Row) (*hideoutRow, error) {
 	c := &hideoutRow{stock: Stock{}}
-	var fish, ice, pearls, contraband, arms int64
+	var fish, ice, pearls, contraband, arms, knowhow int64
 	if err := row.Scan(&c.id, &c.name, &c.districtID, &c.districtName, &c.racket,
-		&fish, &ice, &pearls, &contraband, &arms, &c.resourcesAt); err != nil {
+		&fish, &ice, &pearls, &contraband, &arms, &knowhow, &c.resourcesAt); err != nil {
 		return nil, err
 	}
 	c.stock[Fish], c.stock[Ice], c.stock[Pearls], c.stock[Contraband], c.stock[Arms] = fish, ice, pearls, contraband, arms
+	c.stock[Knowhow] = knowhow
 	return c, nil
 }
 
@@ -182,6 +190,9 @@ func (s *Service) lockHideoutByUser(ctx context.Context, tx pgx.Tx, userID strin
 	}
 	if err != nil {
 		return nil, fmt.Errorf("hideout: lock hideout: %w", err)
+	}
+	if err := s.loadResearch(ctx, tx, c); err != nil {
+		return nil, err
 	}
 	return c, s.loadBuildings(ctx, tx, c)
 }
@@ -266,8 +277,8 @@ func (s *Service) completeDue(ctx context.Context, tx pgx.Tx, c *hideoutRow, unt
 func (s *Service) persistStock(ctx context.Context, tx pgx.Tx, c *hideoutRow) error {
 	_, err := tx.Exec(ctx,
 		`UPDATE hideouts SET fish_milli = $2, ice_milli = $3, pearls_milli = $4, contraband_milli = $5,
-		 arms_milli = $6, resources_at = $7 WHERE id = $1`,
-		c.id, c.stock[Fish], c.stock[Ice], c.stock[Pearls], c.stock[Contraband], c.stock[Arms], c.resourcesAt)
+		 arms_milli = $6, resources_at = $7, knowhow_milli = $8 WHERE id = $1`,
+		c.id, c.stock[Fish], c.stock[Ice], c.stock[Pearls], c.stock[Contraband], c.stock[Arms], c.resourcesAt, c.stock[Knowhow])
 	if err != nil {
 		return fmt.Errorf("hideout: persist stock: %w", err)
 	}
@@ -310,6 +321,7 @@ func (s *Service) view(ctx context.Context, tx pgx.Tx, c *hideoutRow, at time.Ti
 		Buildings: c.buildings,
 		Queue:     q,
 		Options:   options(c.buildings, levels, c.racket),
+		Techs:     techOptions(levels),
 	}, nil
 }
 
@@ -412,7 +424,7 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 	if building != Headquarters && target > levels[Headquarters] {
 		return View{}, ErrHeadquartersTooLow
 	}
-	if target == 1 && len(MissingRequirements(spec, levels)) > 0 {
+	if target == 1 && (len(MissingRequirements(spec, levels)) > 0 || (spec.Tech != "" && !Researched(levels, spec.Tech))) {
 		return View{}, ErrLocked
 	}
 	cost := ConstructionCost(spec, target, c.racket, levels)
@@ -502,6 +514,9 @@ func (s *Service) processHideout(ctx context.Context, hideoutID string, now time
 	}
 	if err != nil {
 		return false, fmt.Errorf("hideout: lock for event: %w", err)
+	}
+	if err := s.loadResearch(ctx, tx, c); err != nil {
+		return false, err
 	}
 	if err := s.loadBuildings(ctx, tx, c); err != nil {
 		return false, err

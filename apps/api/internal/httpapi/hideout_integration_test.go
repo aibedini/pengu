@@ -188,3 +188,45 @@ func TestHideoutConcurrentUpgradesPayOnce(t *testing.T) {
 		t.Fatalf("fish = %d: paid other than once", fish)
 	}
 }
+
+func TestResearchFlow(t *testing.T) {
+	st := newTestStore(t)
+	c := newPenguinClient(t, st)
+	cookie := c.signup("brains")
+	if status, body := c.do("GET", "/api/v1/hideout", "", cookie, ""); status != 200 || len(body["techs"].([]any)) == 0 {
+		t.Fatalf("GET /hideout: %d techs=%v", status, body["techs"])
+	}
+
+	status, body := c.do("POST", "/api/v1/hideout/research/ledgers", "", cookie, "")
+	if status != 409 || body["code"] != "INSUFFICIENT_RESOURCES" {
+		t.Fatalf("research without know-how: %d %v", status, body)
+	}
+	ctx := context.Background()
+	if _, err := st.ExecForTest(ctx, `UPDATE hideouts SET knowhow_milli = 100000`); err != nil {
+		t.Fatal(err)
+	}
+	status, body = c.do("POST", "/api/v1/hideout/research/bribery", "", cookie, "")
+	if status != 409 || body["code"] != "REQUIREMENT_NOT_MET" {
+		t.Fatalf("bribery before ledgers: %d %v", status, body)
+	}
+	status, body = c.do("POST", "/api/v1/hideout/research/ledgers", "", cookie, "")
+	if status != 200 {
+		t.Fatalf("research ledgers: %d %v", status, body)
+	}
+	if kh := body["knowhow"].(map[string]any)["amount"].(float64); kh != 70 {
+		t.Fatalf("know-how after ledgers = %v, want 70", kh)
+	}
+	time.Sleep(time.Second)
+	status, body = c.do("POST", "/api/v1/hideout/research/ledgers", "", cookie, "")
+	if status != 409 || body["code"] != "REQUIREMENT_NOT_MET" {
+		t.Fatalf("ledgers twice: %d %v", status, body)
+	}
+	status, _ = c.do("POST", "/api/v1/hideout/research/nonsense", "", cookie, "")
+	if status != 404 {
+		t.Fatalf("unknown tech: %d", status)
+	}
+	var n int
+	if err := st.Pool().QueryRow(ctx, `SELECT count(*) FROM player_achievements WHERE key = 'bright_idea'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("bright_idea unlocked %d times (%v)", n, err)
+	}
+}

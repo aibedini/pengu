@@ -314,7 +314,8 @@ export type BuildingKey =
   | "fixer_office"
   | "smuggler_dock"
   | "night_crew"
-  | "cold_storage";
+  | "cold_storage"
+  | "counting_room";
 
 export interface BuildingRequirement {
   building: BuildingKey;
@@ -333,6 +334,24 @@ export interface HideoutOption {
   requires: BuildingRequirement[];
   missing: BuildingRequirement[];
   needsHeadquarters: boolean;
+  /** Research needed before it can be founded. */
+  tech: string | null;
+  needsTech: boolean;
+}
+
+export type TechBranch = "streets" | "brains" | "docks";
+
+export interface Tech {
+  key: string;
+  name: string;
+  branch: TechBranch;
+  /** know-how */
+  cost: number;
+  description: string;
+  effect: string;
+  requires: string[];
+  missing: string[];
+  researched: boolean;
 }
 
 export interface HideoutGood {
@@ -366,6 +385,8 @@ export interface Hideout {
   buildings: HideoutBuilding[];
   queue: HideoutQueue | null;
   options: HideoutOption[];
+  knowhow: { amount: number; perHour: number };
+  techs: Tech[];
 }
 
 export interface HideoutCatalog {

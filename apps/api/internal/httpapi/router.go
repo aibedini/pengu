@@ -137,6 +137,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/catalog", s.handleHideoutCatalog)
 			r.With(s.requireAuth).Post("/buildings/{slot}/upgrade", s.handleUpgradeBuilding)
 			r.With(s.requireAuth).Post("/district", s.handleMoveDistrict)
+			r.With(s.requireAuth).Post("/research/{tech}", s.handleResearch)
 		})
 		r.With(s.requireAuth).Get("/turf", s.handleTurf)
 		r.Route("/messages", func(r chi.Router) {

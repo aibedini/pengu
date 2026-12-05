@@ -224,6 +224,10 @@ export function upgradeBuilding(slot: number, building?: string): Promise<Hideou
   });
 }
 
+export function research(tech: string): Promise<Hideout> {
+  return request<Hideout>(`/hideout/research/${encodeURIComponent(tech)}`, { method: "POST" });
+}
+
 export function moveDistrict(districtId: number): Promise<Hideout> {
   return request<Hideout>("/hideout/district", {
     method: "POST",

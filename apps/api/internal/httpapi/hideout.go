@@ -49,6 +49,25 @@ type hideoutDTO struct {
 	Buildings  []hideoutBuildingDTO `json:"buildings"`
 	Queue      *hideoutQueueDTO     `json:"queue"`
 	Options    []hideoutOptionDTO   `json:"options"`
+	Knowhow    knowhowDTO           `json:"knowhow"`
+	Techs      []techDTO            `json:"techs"`
+}
+
+type knowhowDTO struct {
+	Amount  int64 `json:"amount"`
+	PerHour int64 `json:"perHour"`
+}
+
+type techDTO struct {
+	Key         string   `json:"key"`
+	Name        string   `json:"name"`
+	Branch      string   `json:"branch"`
+	Cost        int64    `json:"cost"`
+	Description string   `json:"description"`
+	Effect      string   `json:"effect"`
+	Requires    []string `json:"requires"`
+	Missing     []string `json:"missing"`
+	Researched  bool     `json:"researched"`
 }
 
 type requirementDTO struct {
@@ -73,6 +92,8 @@ type hideoutOptionDTO struct {
 	Requires    []requirementDTO `json:"requires"`
 	Missing     []requirementDTO `json:"missing"`
 	NeedsHQ     bool             `json:"needsHeadquarters"`
+	Tech        *string          `json:"tech"`
+	NeedsTech   bool             `json:"needsTech"`
 }
 
 func toRequirementDTOs(rs []hideout.Requirement) []requirementDTO {
@@ -109,7 +130,11 @@ func toHideoutDTO(v hideout.View) hideoutDTO {
 		d := hideoutOptionDTO{
 			Building: o.Spec.Key, Name: o.Spec.Name, Description: o.Spec.Description, Effect: o.Spec.Effect,
 			Level: o.Level, Requires: toRequirementDTOs(o.Spec.Requires), Missing: toRequirementDTOs(o.Missing),
-			NeedsHQ: o.NeedsHQ,
+			NeedsHQ: o.NeedsHQ, NeedsTech: o.NeedsTech,
+		}
+		if o.Spec.Tech != "" {
+			tech := o.Spec.Tech
+			d.Tech = &tech
 		}
 		if o.Slot >= 0 {
 			slot := o.Slot
@@ -119,6 +144,15 @@ func toHideoutDTO(v hideout.View) hideoutDTO {
 			d.Next = &nextLevelDTO{Level: n.Level, Cost: n.Cost, BuildSeconds: n.Seconds}
 		}
 		out.Options = append(out.Options, d)
+	}
+	out.Knowhow = knowhowDTO{Amount: v.Stock[hideout.Knowhow] / hideout.Milli, PerHour: v.PerHour[hideout.Knowhow]}
+	out.Techs = make([]techDTO, 0, len(v.Techs))
+	for _, t := range v.Techs {
+		out.Techs = append(out.Techs, techDTO{
+			Key: t.Tech.Key, Name: t.Tech.Name, Branch: t.Tech.Branch, Cost: t.Tech.Cost,
+			Description: t.Tech.Description, Effect: t.Tech.Effect,
+			Requires: nonNil(t.Tech.Requires), Missing: nonNil(t.Missing), Researched: t.Researched,
+		})
 	}
 	if q := v.Queue; q != nil {
 		out.Queue = &hideoutQueueDTO{
@@ -191,6 +225,7 @@ type catalogBuildingDTO struct {
 	Description string            `json:"description"`
 	Effect      string            `json:"effect"`
 	Requires    []requirementDTO  `json:"requires"`
+	Tech        *string           `json:"tech"`
 	Levels      []catalogLevelDTO `json:"levels"`
 }
 
@@ -207,6 +242,10 @@ func (s *Server) handleHideoutCatalog(w http.ResponseWriter, _ *http.Request) {
 	for _, spec := range hideout.Catalog {
 		b := catalogBuildingDTO{Key: spec.Key, Name: spec.Name, Description: spec.Description,
 			Effect: spec.Effect, Requires: toRequirementDTOs(spec.Requires)}
+		if spec.Tech != "" {
+			tech := spec.Tech
+			b.Tech = &tech
+		}
 		for lvl := 1; lvl <= hideoutCatalogLevels; lvl++ {
 			b.Levels = append(b.Levels, catalogLevelDTO{
 				Level:        lvl,
@@ -218,4 +257,34 @@ func (s *Server) handleHideoutCatalog(w http.ResponseWriter, _ *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	writeJSON(w, http.StatusOK, out)
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+// handleResearch implements POST /api/v1/hideout/research/{tech}.
+func (s *Server) handleResearch(w http.ResponseWriter, r *http.Request) {
+	user := UserFromContext(r.Context())
+	if !s.hideoutActionLimiter.Allow(user.ID) {
+		writeError(w, http.StatusTooManyRequests, CodeRateLimited, "too many requests, slow down")
+		return
+	}
+	v, err := s.hideout.Research(r.Context(), user.ID, chi.URLParam(r, "tech"))
+	switch {
+	case err == nil:
+		s.onGameEvent(r.Context(), user.ID, eventResearched)
+		writeJSON(w, http.StatusOK, toHideoutDTO(v))
+	case errors.Is(err, hideout.ErrUnknownTech):
+		writeError(w, http.StatusNotFound, CodeNotFound, "unknown research")
+	case errors.Is(err, hideout.ErrAlreadyResearched), errors.Is(err, hideout.ErrTechLocked):
+		writeError(w, http.StatusConflict, CodeRequirementNotMet, err.Error())
+	case errors.Is(err, hideout.ErrNotEnoughKnowhow):
+		writeError(w, http.StatusConflict, CodeInsufficientStock, "not enough know-how")
+	default:
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+	}
 }
