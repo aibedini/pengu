@@ -1626,6 +1626,16 @@ components:
         nextFish: { type: integer }
         nextXp: { type: integer }
         lastDay: { type: string, format: date, nullable: true }
+        broken: { type: boolean, description: The streak was missed and starts again at day 1 }
+        week:
+          type: array
+          description: Reward schedule of the 7-day block holding today's day (1-7, 8-14, ...)
+          items:
+            type: object
+            properties:
+              day: { type: integer }
+              fish: { type: integer }
+              xp: { type: integer }
     Hideout:
       type: object
       required: [id, name, isHome, district, serverTime, capacity, goods, buildings, queue, options, knowhow, techs, crew, shieldUntil]

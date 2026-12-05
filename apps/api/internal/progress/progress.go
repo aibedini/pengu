@@ -157,6 +157,32 @@ type Streak struct {
 	NextFish     int64   `json:"nextFish"`
 	NextXP       int     `json:"nextXp"`
 	LastDay      *string `json:"lastDay"`
+	// Broken is true when the streak was missed and starts again at day 1.
+	Broken bool `json:"broken"`
+	// Week is the server's reward schedule for the 7-day block that holds
+	// today's day (days 1-7, 8-14, ...), so the UI never guesses rewards.
+	Week []StreakDay `json:"week"`
+}
+
+// StreakDay is one day of the streak schedule.
+type StreakDay struct {
+	Day  int   `json:"day"`
+	Fish int64 `json:"fish"`
+	XP   int   `json:"xp"`
+}
+
+// StreakWeek returns the schedule for the 7-day block holding day.
+func StreakWeek(day int) []StreakDay {
+	if day < 1 {
+		day = 1
+	}
+	first := (day-1)/7*7 + 1
+	out := make([]StreakDay, 0, 7)
+	for d := first; d < first+7; d++ {
+		f, x := StreakReward(d)
+		out = append(out, StreakDay{Day: d, Fish: f, XP: x})
+	}
+	return out
 }
 
 func (s *Service) today() time.Time {
@@ -186,12 +212,19 @@ func (s *Service) streak(ctx context.Context, q interface {
 	default:
 		st.Current = 0 // broken: shows as reset until claimed
 		st.NextDay = 1
+		st.Broken = true
 	}
 	if last != nil {
 		d := last.Format("2006-01-02")
 		st.LastDay = &d
 	}
 	st.NextFish, st.NextXP = StreakReward(st.NextDay)
+	// After claiming, keep showing the block that holds today's claim.
+	if st.ClaimedToday {
+		st.Week = StreakWeek(st.Current)
+	} else {
+		st.Week = StreakWeek(st.NextDay)
+	}
 	return st, nil
 }
 

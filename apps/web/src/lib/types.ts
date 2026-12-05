@@ -713,6 +713,10 @@ export interface Streak {
   nextFish: number;
   nextXp: number;
   lastDay: string | null;
+  /** missed a day: starts again at day 1 */
+  broken?: boolean;
+  /** server reward schedule for this 7-day block */
+  week?: { day: number; fish: number; xp: number }[];
 }
 
 export interface ProgressResponse {

@@ -458,7 +458,9 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 - **XP and level:** level = 1 + floor(sqrt(XP / 40)). XP for level n = 40 × (n−1)². Ranks are in
   section 1.
 - **Streak:** `POST /streak/claim` once per game day; missing a day resets it. Rewards are fish and
-  XP, never coins.
+  XP, never coins. `streak.week` in `GET /progress` is the server's schedule for the current 7-day
+  block (days 1-7, 8-14, ...) and `streak.broken` says a day was missed; show those, never compute
+  rewards in the client.
 - **Achievements** (`GET /progress`) are unlocked automatically by the server and pay XP and fish:
 
 | key | Title | Condition | XP | Fish |
@@ -666,7 +668,8 @@ truth.
   `/play/penguin` (16: rank art, four cosmetic slots framed by rarity, a picker sheet per slot;
   no stat compare because gear never changes a fight; the stat tiles show the fight plan's equal
   stats from `GET /battle/build`, not the legacy `stats` of `GET /penguin`),
-  `/play/more`. `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
+  `/play/more`. `/play/missions` (21 + 22: daily streak strip from `streak.week`, the mentor's ten steps
+  with one Go/claim action, daily and weekly missions and the weekly chest; fish and XP only), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
   countdown from `refreshesAt`, owned marks from `GET /penguin`, a detail sheet with price, balance
   and balance after; short balance links to the wallet; no stats or effect texts because gear is
   cosmetic).
