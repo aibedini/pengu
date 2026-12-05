@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { DataTable } from "@/components/data-table";
 import { ReasonDialog } from "@/components/reason-dialog";
 import { PermissionGate } from "@/components/permission-gate";
+import { TankWatch } from "./tank-watch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -208,6 +209,8 @@ function Risk() {
       <div className="mt-4">
         <DataTable columns={buildColumns(load)} data={rows} emptyMessage="No flagged users." />
       </div>
+
+      <TankWatch />
 
       <Card className="mt-4 border-amber-500/40 bg-amber-500/5">
         <CardContent className="flex items-start gap-2 px-4 py-3 text-sm text-amber-200">

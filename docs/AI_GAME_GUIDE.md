@@ -259,7 +259,9 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   `REPEAT_LOSS_TO_SAME` (lost to the same fighter 2+ times in 14 nights), `LOSS_STREAK` (6+ staked
   losses in a row), `SHARED_IP_FIGHT` (fought someone who signs in from the same IP). Admins see
   them at `GET /admin/v1/risk/flags?open=1` and close them with
-  `POST /admin/v1/risk/flags/{id}/resolve {resolution: CLEARED|ACTIONED, reason}` (audited).
+  `POST /admin/v1/risk/flags/{id}/resolve {resolution: CLEARED|ACTIONED, reason}` (audited). The admin console shows them on the Risk page
+  (`admin/src/app/(console)/risk/tank-watch.tsx`): open/all filter, counts per kind, Clear/Actioned
+  buttons that ask for a reason (needs `risk.act` and step-up).
 - **Night run at scale:** fights settle in parallel (`NIGHT_WORKERS`, default 8, capped at half the
   database pool; raise the pool with `pool_max_conns` in `DATABASE_URL`). Each fight touches only its
   two fighters and the ledger is append-only, so fights never block each other. `TestNightLoad`

@@ -408,3 +408,19 @@ export interface RoleChangeRequest extends SensitiveActionPayload {
    */
   secondApproverHandle?: string;
 }
+
+/** Tank-watch flag raised after a night (GET /admin/v1/risk/flags). Review only, never a punishment. */
+export interface RiskFlag {
+  id: number;
+  userId: string;
+  username: string;
+  otherId: string | null;
+  otherUsername: string | null;
+  kind: "REPEAT_LOSS_TO_SAME" | "LOSS_STREAK" | "SHARED_IP_FIGHT";
+  night: string;
+  detail: Record<string, unknown> | null;
+  clusterId: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolution: "CLEARED" | "ACTIONED" | null;
+}

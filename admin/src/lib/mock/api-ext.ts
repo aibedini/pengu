@@ -1,5 +1,5 @@
 import type { AdminRole, SensitiveActionPayload } from "../types";
-import type { AdminAccount, AnalyticsOverview, CatalogItem, DepositRecord, EmergencySubsystem, FeatureFlag, FightDetail, FightListItem, FinanceDashboardStats, GameConfig, GrantRequest, InventoryItem, LedgerEntry, MarketRotation, Mission, MissionMetrics, NightControlState, PenguinInspection, ProvisionAdminRequest, RiskRelationship, RiskUserRow, RoleChangeRequest, SupportNote, SystemHealth, WithdrawalQueueItem, WithdrawalRejectReason } from "../types-ext";
+import type { AdminAccount, AnalyticsOverview, CatalogItem, DepositRecord, EmergencySubsystem, FeatureFlag, FightDetail, FightListItem, FinanceDashboardStats, GameConfig, GrantRequest, InventoryItem, LedgerEntry, MarketRotation, Mission, MissionMetrics, NightControlState, PenguinInspection, ProvisionAdminRequest, RiskFlag, RiskRelationship, RiskUserRow, RoleChangeRequest, SupportNote, SystemHealth, WithdrawalQueueItem, WithdrawalRejectReason } from "../types-ext";
 import { adminRequest, idempotencyKey, json, queryString } from "../admin-api";
 
 type AdminRef = { adminId: string; displayName: string };
@@ -61,3 +61,5 @@ export const changeAdminRole = (id: string, newRole: AdminRole, _a: AdminRef, pa
 export const deactivateAdmin = (id: string, _a: AdminRef, payload: SensitiveActionPayload) => mutate(`/admin/v1/admins/${enc(id)}/deactivate`, "POST", payload);
 export const revokeAdminSessions = (id: string, _a: AdminRef, payload: SensitiveActionPayload) => mutate(`/admin/v1/admins/${enc(id)}/revoke-sessions`, "POST", payload);
 export const reactivateAdmin = (id: string, _a: AdminRef, payload: SensitiveActionPayload) => mutate(`/admin/v1/admins/${enc(id)}/reactivate`, "POST", payload);
+export const getRiskFlags = (openOnly: boolean) => get<RiskFlag[] | null>(`/admin/v1/risk/flags${queryString({ open: openOnly ? "1" : undefined, limit: 200 })}`).then((r) => r ?? []);
+export const resolveRiskFlag = (id: number, resolution: "CLEARED" | "ACTIONED", payload: SensitiveActionPayload) => mutate(`/admin/v1/risk/flags/${id}/resolve`, "POST", { resolution, ...payload });
