@@ -14,7 +14,7 @@ export function ShellGate({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-4 py-16 text-center">
         <p className="text-sm text-text-primary">{playText.signedOut}</p>
         <Link
-          href="/"
+          href="/welcome"
           className="flex min-h-11 items-center gap-2 rounded-xl bg-gold px-5 text-sm font-semibold text-on-gold"
         >
           <LogIn className="size-4" aria-hidden />

@@ -679,7 +679,10 @@ truth.
   your own row pinned below when outside the list; `GET /leaderboard` is public but marks
   `isCurrentUser` when a session cookie comes with it), `/play/wallet` (28: read-only fish, test coins with reserved amount, non-withdrawable vouchers,
   ledger activity with a currency filter; deposits and withdrawals stay on the classic `/wallet`
-  until real payments are allowed), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
+  until real payments are allowed), `/welcome` (01: publish landing outside the /play shell: premise, 500 starting fish, the four
+  districts and "placed in the least crowded one", test-money note, one Continue that signs up or
+  signs in; ACTIVE players go to `/play`, others to the classic `/activate`; the /play sign-in card
+  links here), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
   countdown from `refreshesAt`, owned marks from `GET /penguin`, a detail sheet with price, balance
   and balance after; short balance links to the wallet; no stats or effect texts because gear is
   cosmetic).
