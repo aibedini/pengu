@@ -6,18 +6,19 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 import { formatCoins } from "./cash-coin";
+import { faDigitsOf } from "@/lib/fa";
 
 const statusMeta: Record<
   WithdrawalStatusType,
   { variant: "default" | "ice" | "success" | "danger"; icon: typeof Clock; label: string; spin?: boolean }
 > = {
-  REQUESTED: { variant: "default", icon: Clock, label: "Requested" },
-  PENDING_REVIEW: { variant: "ice", icon: Eye, label: "In review" },
-  APPROVED: { variant: "ice", icon: ThumbsUp, label: "Approved" },
-  BROADCAST: { variant: "ice", icon: Radio, label: "Broadcasting", spin: true },
-  CONFIRMED: { variant: "success", icon: CheckCircle2, label: "Confirmed" },
-  REJECTED: { variant: "danger", icon: XCircle, label: "Rejected" },
-  CANCELLED: { variant: "default", icon: Ban, label: "Cancelled" },
+  REQUESTED: { variant: "default", icon: Clock, label: "درخواست شد" },
+  PENDING_REVIEW: { variant: "ice", icon: Eye, label: "در حال بررسی" },
+  APPROVED: { variant: "ice", icon: ThumbsUp, label: "تأیید شد" },
+  BROADCAST: { variant: "ice", icon: Radio, label: "در حال ارسال", spin: true },
+  CONFIRMED: { variant: "success", icon: CheckCircle2, label: "رسید" },
+  REJECTED: { variant: "danger", icon: XCircle, label: "رد شد" },
+  CANCELLED: { variant: "default", icon: Ban, label: "لغو شد" },
 };
 
 /** Withdrawal row across the full pipeline (REQUESTED … CONFIRMED / REJECTED / CANCELLED). */
@@ -35,13 +36,13 @@ export function WithdrawStatus({
     <Card className={cn("flex items-center gap-3 p-4", className)}>
       <div className="min-w-0 flex-1">
         <p className="font-display text-sm font-semibold tabular-nums">
-          {formatCoins(withdrawal.amountCoins)} coins
-          <span className="ml-1.5 text-xs font-normal text-text-muted">
-            ≈ {withdrawal.amountUsdt} USDT · fee {withdrawal.feeUsdt}
+          {formatCoins(withdrawal.amountCoins)} سکه
+          <span className="ms-1.5 text-xs font-normal text-text-muted">
+            حدود {faDigitsOf(withdrawal.amountUsdt)} تتر • کارمزد {faDigitsOf(withdrawal.feeUsdt)}
           </span>
         </p>
         {withdrawal.txHash && (
-          <p className="mt-0.5 truncate font-mono text-xs text-text-muted">
+          <p dir="ltr" className="mt-0.5 truncate text-end font-mono text-xs text-text-muted">
             {withdrawal.txHash}
           </p>
         )}

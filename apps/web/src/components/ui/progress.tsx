@@ -25,10 +25,11 @@ function Progress({
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
         className={cn(
-          "h-full w-full flex-1 rounded-full bg-ice transition-transform duration-700 ease-out-expo",
+          // Fills from the start side: right in Persian.
+          "h-full w-full flex-1 rounded-full bg-ice transition-transform duration-700 ease-out-expo rtl:[translate:calc(var(--p)*1%)_0] ltr:[translate:calc(var(--p)*-1%)_0]",
           indicatorClassName
         )}
-        style={{ transform: `translateX(-${100 - (value ?? 0)}%)` }}
+        style={{ "--p": 100 - (value ?? 0) } as React.CSSProperties}
       />
     </ProgressPrimitive.Root>
   );

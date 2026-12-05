@@ -27,13 +27,14 @@ import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { goodMeta } from "@/components/game/goods";
 import { cn } from "@/lib/utils";
+import { dateFa, dateTimeFa, districtName, num, signed } from "@/lib/fa";
 
-const toman = new Intl.NumberFormat("en-US");
+const toman = new Intl.NumberFormat("fa-IR");
 
 const outcomeMeta = {
-  WON: { variant: "success", label: "Your district took the city" },
-  LOST: { variant: "combat", label: "Your district lost the night" },
-  REFUNDED: { variant: "default", label: "No contest: stake returned" },
+  WON: { variant: "success", label: "محله‌ت شهر رو گرفت!" },
+  LOST: { variant: "combat", label: "محله‌ت دیشب باخت" },
+  REFUNDED: { variant: "default", label: "جنگی نشد، سکه‌هات برگشت" },
 } as const;
 
 export default function CityPage() {
@@ -54,7 +55,7 @@ export default function CityPage() {
         router.replace("/dev-login");
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not reach the city."));
+      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK"));
     } finally {
       setLoading(false);
     }
@@ -70,11 +71,11 @@ export default function CityPage() {
     setMoving(true);
     try {
       await moveDistrict(moveTarget.id);
-      toast.success(`Your family moved to ${moveTarget.name}`);
+      toast.success(`خانواده‌ت رفت ${districtName(moveTarget.name)}`);
       setMoveTarget(null);
       await refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not move");
+      toast.error(err instanceof ApiError ? err.message : "اسباب‌کشی نشد. دوباره امتحان کن.");
     } finally {
       setMoving(false);
     }
@@ -107,14 +108,14 @@ export default function CityPage() {
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tighter">THE CITY</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tighter">شهر</h1>
           <p className="text-xs text-text-muted">
-            {controller ? `${controller.districtName} controls the streets` : "Nobody controls the streets yet"}
+            {controller ? `فعلاً شهر دست ${districtName(controller.districtName)}ه` : "هنوز شهر دست هیچ محله‌ای نیست"}
           </p>
         </div>
         <Button asChild variant="ghost" size="sm">
           <Link href="/messages?tab=family">
-            <MessagesSquare /> Family
+            <MessagesSquare /> گپ محله
           </Link>
         </Button>
       </header>
@@ -122,19 +123,19 @@ export default function CityPage() {
       {/* Tonight's war */}
       <Card className="flex flex-col gap-3 border-combat/30 p-4">
         <div className="flex items-center justify-between">
-          <Countdown label="Turf war at midnight" />
+          <Countdown label="تا جنگ محله‌ها، نصفه‌شب" />
           <Swords className="size-5 text-combat" strokeWidth={1.5} />
         </div>
         <p className="text-sm text-text-muted">
-          Your whole district fights as one family. Tonight you put up{" "}
-          <span className="font-semibold text-cash-coin tabular-nums">{totalStake} coins</span>{" "}
-          <span className="tabular-nums">(≈ {toman.format(totalStake * turf.coinValueToman)} toman)</span>:{" "}
-          {turf.fightStakeCoins} on your own fight and {turf.stakeCoins} on your district. The district with the best
-          win rate splits every turf stake; the others lose theirs.
+          امشب کل محله‌ت با هم می‌جنگه، مثل یه خانواده. تو امشب{" "}
+          <span className="font-semibold text-cash-coin tabular-nums">{num(totalStake)} سکه</span>{" "}
+          <span className="tabular-nums">(حدود {toman.format(totalStake * turf.coinValueToman)} تومن)</span> وسط می‌ذاری:{" "}
+          {num(turf.fightStakeCoins)} تا برای دعوای خودت، {num(turf.stakeCoins)} تا برای محله‌ت. محله‌ای که بیشتر ببره، سکه‌های
+          همه رو بین خودش تقسیم می‌کنه؛ بقیه سکه‌شون رو می‌بازن.
         </p>
         <Button asChild size="lg">
           <Link href="/battle">
-            <Swords /> Prepare for tonight
+            <Swords /> برای امشب آماده شو
           </Link>
         </Button>
       </Card>
@@ -149,11 +150,11 @@ export default function CityPage() {
             <Flag className="size-4" strokeWidth={1.5} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Last night · {latest.night}</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">دیشب • {dateFa(latest.night)}</p>
             <p className="font-display text-sm font-semibold tracking-tight">{outcomeMeta[latest.outcome].label}</p>
           </div>
           <Badge variant={outcomeMeta[latest.outcome].variant}>
-            {latest.outcome === "WON" ? `+${latest.payout - latest.stake}` : latest.outcome === "LOST" ? `−${latest.stake}` : "±0"}
+            {latest.outcome === "WON" ? signed(latest.payout - latest.stake) : latest.outcome === "LOST" ? signed(-latest.stake) : "۰"}
           </Badge>
         </Card>
       )}
@@ -172,29 +173,29 @@ export default function CityPage() {
                 className={cn("flex flex-col gap-2 p-3", mine && "border-ice/40 bg-ice/5", last?.won && "border-cash-coin/40")}
               >
                 <div className="flex items-start justify-between gap-1">
-                  <p className="font-display text-sm font-semibold leading-tight tracking-tight">{d.name}</p>
+                  <p className="font-display text-sm font-semibold leading-tight tracking-tight">{districtName(d.name)}</p>
                   {last?.won && <Crown className="size-4 shrink-0 text-cash-coin" />}
                 </div>
                 <span className="flex items-center gap-1 text-[11px] text-text-muted">
-                  <Icon className="size-3" /> {goodMeta[d.racket].label} racket
+                  <Icon className="size-3" /> کار محله: {goodMeta[d.racket].label}
                 </span>
                 <dl className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] tabular-nums text-text-muted">
-                  <dt>Families</dt>
-                  <dd className="text-right text-text-primary">{d.families}</dd>
-                  <dt>Tonight</dt>
-                  <dd className="text-right text-text-primary">{d.lockedTonight}</dd>
-                  <dt>Nights won</dt>
-                  <dd className="text-right text-text-primary">{d.nightsWon}</dd>
+                  <dt>خانواده‌ها</dt>
+                  <dd className="text-end text-text-primary">{num(d.families)}</dd>
+                  <dt>امشب می‌جنگن</dt>
+                  <dd className="text-end text-text-primary">{num(d.lockedTonight)}</dd>
+                  <dt>شب‌های برده</dt>
+                  <dd className="text-end text-text-primary">{num(d.nightsWon)}</dd>
                   {last && (
                     <>
-                      <dt>Last win rate</dt>
-                      <dd className="text-right text-text-primary">{Math.round(last.scoreMilli / 10)}%</dd>
+                      <dt>درصد برد دیشب</dt>
+                      <dd className="text-end text-text-primary">{num(Math.round(last.scoreMilli / 10))}٪</dd>
                     </>
                   )}
                 </dl>
                 {mine ? (
                   <Badge variant="ice" className="self-start">
-                    <Users className="size-3" /> Your family
+                    <Users className="size-3" /> خونه‌ی خودت
                   </Badge>
                 ) : (
                   <Button
@@ -203,7 +204,7 @@ export default function CityPage() {
                     disabled={moveLocked}
                     onClick={() => setMoveTarget(d)}
                   >
-                    Move here
+                    بیا اینجا
                   </Button>
                 )}
               </Card>
@@ -212,7 +213,7 @@ export default function CityPage() {
       </section>
       {moveLocked && turf.me.moveAvailableAt && (
         <p className="-mt-1 text-center text-[11px] text-text-muted">
-          You can move again on {new Date(turf.me.moveAvailableAt).toLocaleString()}
+          از {dateTimeFa(turf.me.moveAvailableAt)} دوباره می‌تونی اسباب‌کشی کنی
         </p>
       )}
 
@@ -220,21 +221,21 @@ export default function CityPage() {
       {turf.lastWar.length > 0 && (
         <Card className="divide-y divide-border overflow-hidden">
           <p className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Turf war · {turf.lastWar[0].night}
+            جنگ محله‌ها • {dateFa(turf.lastWar[0].night)}
           </p>
           {turf.lastWar.map((r) => (
             <div key={r.districtId} className={cn("flex items-center gap-3 px-4 py-3", r.districtId === myDistrict?.id && "bg-ice/5")}>
-              <span className="w-6 text-center font-display text-sm font-bold tabular-nums">{r.rank}</span>
+              <span className="w-6 text-center font-display text-sm font-bold tabular-nums">{num(r.rank)}</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{r.districtName}</p>
+                <p className="truncate text-sm font-semibold">{districtName(r.districtName)}</p>
                 <p className="text-[11px] tabular-nums text-text-muted">
-                  {r.fighters} {r.fighters === 1 ? "fighter" : "fighters"} · {r.wins}W {r.losses}L {r.draws}D
+                  {num(r.fighters)} نفر جنگیدن • {num(r.wins)} برد، {num(r.losses)} باخت، {num(r.draws)} مساوی
                 </p>
               </div>
               {r.won ? (
-                <Badge variant="gold">+{r.payoutEach} each</Badge>
+                <Badge variant="gold">نفری {num(r.payoutEach)} سکه</Badge>
               ) : (
-                <span className="text-xs tabular-nums text-text-muted">{Math.round(r.scoreMilli / 10)}%</span>
+                <span className="text-xs tabular-nums text-text-muted">{num(Math.round(r.scoreMilli / 10))}٪</span>
               )}
             </div>
           ))}
@@ -244,19 +245,18 @@ export default function CityPage() {
       <Dialog open={moveTarget !== null} onOpenChange={(open) => !open && setMoveTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Move to {moveTarget?.name}?</DialogTitle>
+            <DialogTitle>بریم {moveTarget ? districtName(moveTarget.name) : ""}؟</DialogTitle>
             <DialogDescription>
-              Your family will fight for {moveTarget?.name} from the next lock and produce{" "}
-              {moveTarget ? goodMeta[moveTarget.racket].label.toLowerCase() : ""} instead of your current racket. You
-              can only move once a week.
+              از جنگ بعدی، خانواده‌ت برای {moveTarget ? districtName(moveTarget.name) : ""} می‌جنگه و به جای جنس الانت،{" "}
+              {moveTarget ? goodMeta[moveTarget.racket].label : ""} درمیاره. هفته‌ای فقط یه بار می‌تونی اسباب‌کشی کنی.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="ghost">Stay</Button>
+              <Button variant="ghost">نه، همین‌جا می‌مونم</Button>
             </DialogClose>
             <Button onClick={confirmMove} disabled={moving}>
-              {moving ? "Moving…" : `Move to ${moveTarget?.name ?? ""}`}
+              {moving ? "داریم اسباب‌کشی می‌کنیم…" : "آره، بریم"}
             </Button>
           </DialogFooter>
         </DialogContent>

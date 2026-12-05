@@ -20,6 +20,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { VoucherCoin } from "@/components/game/voucher-coin";
 import { WithdrawStatus } from "@/components/game/withdraw-status";
+import { digitsOnly, faDigitsOf, ledgerReason, num } from "@/lib/fa";
 
 const TX_HASH_RE = /^0x[a-fA-F0-9]{64}$/;
 
@@ -42,7 +43,7 @@ export default function WalletPage() {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError(0, "NETWORK", "Could not reach the arena.")
+          : new ApiError(0, "NETWORK")
       );
     } finally {
       setLoading(false);
@@ -61,19 +62,19 @@ export default function WalletPage() {
   async function onDeposit(e: React.FormEvent) {
     e.preventDefault();
     if (!TX_HASH_RE.test(txHash)) {
-      toast.error("Invalid tx hash — expected 0x followed by 64 hex characters");
+      toast.error("این کد تراکنش درست نیست", { description: "باید با 0x شروع بشه و ۶۴ تا حرف و عدد بعدش داشته باشه." });
       return;
     }
     setBusyDeposit(true);
     try {
       await submitDeposit(txHash);
       setTxHash("");
-      toast.success("Deposit submitted", {
-        description: "The house verifies it on-chain before crediting.",
+      toast.success("واریزت ثبت شد", {
+        description: "اول چکش می‌کنیم، بعد سکه‌ها می‌شینه تو حسابت.",
       });
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? `${err.code}: ${err.message}` : "Deposit failed");
+      toast.error(err instanceof ApiError ? err.message : "واریز ثبت نشد. دوباره امتحان کن.");
     } finally {
       setBusyDeposit(false);
     }
@@ -83,23 +84,23 @@ export default function WalletPage() {
     e.preventDefault();
     const coins = Number(amount);
     if (!Number.isInteger(coins) || coins < 100 || coins % 100 !== 0) {
-      toast.error("Amount must be a multiple of 100 coins");
+      toast.error("مبلغ باید مضرب ۱۰۰ باشه", { description: "مثلاً ۱۰۰، ۵۰۰ یا ۱٬۰۰۰ سکه." });
       return;
     }
     setBusyWithdraw(true);
     try {
       await requestWithdrawal(coins);
       setAmount("");
-      toast.success("Withdrawal requested", {
-        description: "Coins are reserved while the house reviews it.",
+      toast.success("درخواست برداشتت ثبت شد", {
+        description: "تا وقتی بررسی بشه، این سکه‌ها کنار گذاشته می‌شن.",
       });
       refetch();
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) {
-        toast.error("Insufficient funds", { description: "Not enough cash coins." });
+        toast.error("سکه‌ت کافی نیست");
       } else {
         toast.error(
-          err instanceof ApiError ? `${err.code}: ${err.message}` : "Withdrawal failed"
+          err instanceof ApiError ? err.message : "برداشت ثبت نشد. دوباره امتحان کن."
         );
       }
     } finally {
@@ -119,7 +120,7 @@ export default function WalletPage() {
     return (
       <main className="flex flex-1 flex-col justify-center px-4 py-6">
         <ErrorState
-          title="The ledger is offline"
+          title="الان نمی‌تونیم حسابت رو نشون بدیم"
           message={error.message}
           onRetry={refetch}
         />
@@ -140,10 +141,10 @@ export default function WalletPage() {
   return (
     <main className="flex flex-1 flex-col gap-6 px-4 py-6">
       <header>
-        <h1 className="font-display text-2xl font-bold tracking-tighter">WALLET</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">کیف پول</h1>
         <p className="mt-0.5 text-xs text-text-muted">
-          {wallet.coinsPerUsdt} Coins = 1 USDT
-          {wallet.coinValueToman ? ` · 1 Coin = ${wallet.coinValueToman.toLocaleString("en-US")} toman` : ""}
+          هر {num(wallet.coinsPerUsdt)} سکه = ۱ تتر
+          {wallet.coinValueToman ? ` • هر سکه = ${num(wallet.coinValueToman)} تومن` : ""}
         </p>
       </header>
 
@@ -151,19 +152,19 @@ export default function WalletPage() {
       <section className="grid grid-cols-2 gap-2">
         <Card className="flex flex-col gap-2 p-4">
           <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Cash Coins
+            سکه
           </span>
           <CashCoin amount={balances.cashCoins} size="lg" />
           {balances.reservedCashCoins > 0 && (
             <span className="text-[11px] tabular-nums text-text-muted">
-              {formatCoins(balances.reservedCashCoins)} reserved
+              {formatCoins(balances.reservedCashCoins)} تا کنار گذاشته شده
             </span>
           )}
         </Card>
         <Card className="flex flex-col gap-2 p-4">
           <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Vouchers
-            <Badge variant="outline">Not withdrawable</Badge>
+            ژتون
+            <Badge variant="outline">برداشت نمی‌شه</Badge>
           </span>
           <VoucherCoin amount={balances.voucherCoins} size="lg" />
         </Card>
@@ -172,17 +173,18 @@ export default function WalletPage() {
       {/* Deposit */}
       <section className="flex flex-col gap-3">
         <h2 className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-          <ArrowDownToLine className="size-3.5" /> Deposit
+          <ArrowDownToLine className="size-3.5" /> واریز
         </h2>
         <Card className="flex flex-col gap-3 p-4">
           <form onSubmit={onDeposit} className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
               <label htmlFor="deposit-tx" className="text-sm font-medium">
-                Transaction hash
+                کد تراکنش (هش)
               </label>
               <Input
                 id="deposit-tx"
                 placeholder="0x…"
+                dir="ltr"
                 value={txHash}
                 onChange={(e) => setTxHash(e.target.value.trim())}
                 className="font-mono"
@@ -190,7 +192,7 @@ export default function WalletPage() {
                 required
               />
               <p className="text-xs text-text-muted">
-                BNB Smart Chain. Verified on-chain before crediting.
+                فقط روی شبکه‌ی BNB Smart Chain. اول چکش می‌کنیم، بعد سکه‌ها می‌شینه تو حسابت.
               </p>
             </div>
             <Button
@@ -198,7 +200,7 @@ export default function WalletPage() {
               variant="secondary"
               disabled={busyDeposit || !TX_HASH_RE.test(txHash)}
             >
-              {busyDeposit ? "Submitting…" : "Submit deposit"}
+              {busyDeposit ? "داریم ثبت می‌کنیم…" : "ثبت واریز"}
             </Button>
           </form>
         </Card>
@@ -216,29 +218,28 @@ export default function WalletPage() {
       {/* Withdraw */}
       <section className="flex flex-col gap-3">
         <h2 className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-          <ArrowUpFromLine className="size-3.5" /> Withdraw
+          <ArrowUpFromLine className="size-3.5" /> برداشت
         </h2>
         <Card className="flex flex-col gap-3 p-4">
           <form onSubmit={onWithdraw} className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
               <label htmlFor="withdraw-amount" className="text-sm font-medium">
-                Amount (cash coins)
+                چند سکه؟
               </label>
               <Input
                 id="withdraw-amount"
                 inputMode="numeric"
-                placeholder="1000"
+                placeholder="۱۰۰۰"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+                onChange={(e) => setAmount(digitsOnly(e.target.value))}
                 required
               />
               <p className="text-xs text-text-muted">
-                Multiples of 100 · {wallet.withdrawalFeeUsdt} USDT fee · cash coins
-                only.
+                مضرب ۱۰۰ • کارمزد {faDigitsOf(wallet.withdrawalFeeUsdt)} تتر • فقط سکه برداشت می‌شه، ژتون نه.
               </p>
             </div>
             <Button type="submit" variant="secondary" disabled={busyWithdraw || !amount}>
-              {busyWithdraw ? "Requesting…" : "Request withdrawal"}
+              {busyWithdraw ? "داریم ثبت می‌کنیم…" : "درخواست برداشت"}
             </Button>
           </form>
         </Card>
@@ -256,22 +257,22 @@ export default function WalletPage() {
       {/* Ledger */}
       <section className="flex flex-col gap-3">
         <h2 className="text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-          Recent activity
+          تراکنش‌های اخیر
         </h2>
         {wallet.entries.length === 0 ? (
           <EmptyState
-            title="No activity yet"
-            description="Deposits, stakes, and fight payouts land here."
+            title="هنوز تراکنشی نداری"
+            description="واریز، برداشت و سکه‌های دعوا اینجا نشون داده می‌شه."
           />
         ) : (
           <Card className="flex flex-col divide-y divide-border p-0">
             {wallet.entries.map((entry) => (
               <div key={entry.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{entry.reason}</p>
+                  <p className="truncate text-sm">{ledgerReason(entry.reason)}</p>
                   <p className="text-xs tabular-nums text-text-muted">
-                    {new Date(entry.createdAt).toLocaleDateString("en-US", {
-                      month: "short",
+                    {new Date(entry.createdAt).toLocaleDateString("fa-IR", {
+                      month: "long",
                       day: "numeric",
                     })}
                   </p>
@@ -282,10 +283,10 @@ export default function WalletPage() {
                     entry.amount >= 0 ? "text-success" : "text-combat"
                   )}
                 >
-                  {entry.amount > 0 ? "+" : ""}
-                  {formatCoins(entry.amount)}{" "}
+                  {"\u2066"}{entry.amount > 0 ? "+" : ""}
+                  {formatCoins(entry.amount)}{"\u2069"}{" "}
                   <span className="text-xs font-normal text-text-muted">
-                    {entry.currency === "CASH_COINS" ? "coins" : "vouchers"}
+                    {entry.currency === "CASH_COINS" ? "سکه" : "ژتون"}
                   </span>
                 </span>
               </div>

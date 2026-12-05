@@ -7,6 +7,7 @@ import { Check, Gift } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DailyTaskState } from "@/lib/types";
 import { Progress } from "@/components/ui/progress";
+import { num, taskText } from "@/lib/fa";
 
 /** Daily prep task row: checkbox state + progress + reward. */
 export function DailyTask({
@@ -18,10 +19,11 @@ export function DailyTask({
   onToggle?: (taskKey: string, completed: boolean) => void;
   className?: string;
 }) {
+  const { title, about } = taskText(task.key, task.title, task.description);
   const rewardParts: string[] = [];
-  if (task.reward.xp) rewardParts.push(`${task.reward.xp} XP`);
-  if (task.reward.voucherCoins) rewardParts.push(`${task.reward.voucherCoins} vouchers`);
-  if (task.reward.prepPoints) rewardParts.push(`+${task.reward.prepPoints} prep`);
+  if (task.reward.xp) rewardParts.push(`${num(task.reward.xp)} امتیاز`);
+  if (task.reward.voucherCoins) rewardParts.push(`${num(task.reward.voucherCoins)} ژتون`);
+  if (task.reward.prepPoints) rewardParts.push(`${num(task.reward.prepPoints)} آمادگی`);
 
   return (
     <div
@@ -34,7 +36,7 @@ export function DailyTask({
       <CheckboxPrimitive.Root
         checked={task.completed}
         onCheckedChange={(checked) => onToggle?.(task.key, checked === true)}
-        aria-label={`Mark ${task.title} complete`}
+        aria-label={`${title} رو تیک بزن`}
         className={cn(
           "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-all duration-200 ease-out-expo",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ice/50",
@@ -55,9 +57,9 @@ export function DailyTask({
             task.completed && "text-text-muted line-through"
           )}
         >
-          {task.title}
+          {title}
         </p>
-        <p className="mt-0.5 text-xs text-text-muted">{task.description}</p>
+        <p className="mt-0.5 text-xs text-text-muted">{about}</p>
         {task.target > 1 && (
           <div className="mt-2 flex items-center gap-2">
             <Progress
@@ -65,7 +67,7 @@ export function DailyTask({
               className="h-1 flex-1"
             />
             <span className="text-[11px] tabular-nums text-text-muted">
-              {task.progress}/{task.target}
+              {num(task.progress)} از {num(task.target)}
             </span>
           </div>
         )}
@@ -74,7 +76,7 @@ export function DailyTask({
       {rewardParts.length > 0 && (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-voucher/30 bg-voucher/10 px-2 py-0.5 text-[10px] font-medium text-voucher">
           <Gift className="size-3" />
-          {rewardParts.join(" · ")}
+          {rewardParts.join(" • ")}
         </span>
       )}
     </div>

@@ -8,12 +8,13 @@ import { Card } from "@/components/ui/card";
 import { CashCoin } from "./cash-coin";
 import { RarityBadge } from "./rarity-badge";
 import { VoucherCoin } from "./voucher-coin";
+import { itemEffect, itemName, num, signed, slotName, statName } from "@/lib/fa";
 
 const statLabels: Record<string, string> = {
-  power: "PWR",
-  guard: "GRD",
-  speed: "SPD",
-  tactics: "TAC",
+  power: statName.power,
+  guard: statName.guard,
+  speed: statName.speed,
+  tactics: statName.tactics,
 };
 
 /** Equipment / inventory / market item card. */
@@ -44,7 +45,7 @@ export function EquipmentCard({
     >
       <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-elevated">
         {item.assetUrl ? (
-          <Image src={item.assetUrl} alt={item.name} fill className="object-contain p-2" />
+          <Image src={item.assetUrl} alt={itemName(item.name)} fill className="object-contain p-2" />
         ) : (
           <Package className="size-6 text-text-muted" strokeWidth={1.5} />
         )}
@@ -53,18 +54,18 @@ export function EquipmentCard({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="truncate font-display text-sm font-semibold tracking-tight">
-            {item.name}
+            {itemName(item.name)}
           </p>
           {item.equipped && (
             <span className="inline-flex items-center gap-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-ice">
-              <Check className="size-3" /> Equipped
+              <Check className="size-3" /> پوشیده
             </span>
           )}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <RarityBadge rarity={item.rarity} />
           <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-text-muted">
-            {item.slot}
+            {slotName[item.slot]}
           </span>
         </div>
         {statEntries.length > 0 && (
@@ -81,14 +82,13 @@ export function EquipmentCard({
                     : "text-text-muted"
                 )}
               >
-                {comparison && value! > 0 ? "+" : ""}
-                {value} {statLabels[key] ?? key.toUpperCase()}
+                {comparison ? signed(value as number) : num(value as number)} {statLabels[key] ?? key}
               </span>
             ))}
           </div>
         )}
-        {item.effect && (
-          <p className="mt-1.5 line-clamp-2 text-xs text-text-muted">{item.effect}</p>
+        {itemEffect(item.name, item.effect) && (
+          <p className="mt-1.5 line-clamp-2 text-xs text-text-muted">{itemEffect(item.name, item.effect)}</p>
         )}
       </div>
 

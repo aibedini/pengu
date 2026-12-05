@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/game/empty-state";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { compact, goodMeta } from "@/components/game/goods";
+import { digitsOnly, num } from "@/lib/fa";
 
 const goods: RacketKey[] = ["ice", "pearls", "contraband", "arms"];
 
@@ -52,7 +53,7 @@ function TradeInner() {
         router.replace("/dev-login");
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not reach the market."));
+      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK"));
     } finally {
       setLoading(false);
     }
@@ -75,7 +76,7 @@ function TradeInner() {
       await refetch();
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+      toast.error(err instanceof ApiError ? err.message : "یه مشکلی پیش اومد. دوباره امتحان کن.");
       return false;
     } finally {
       setBusy(false);
@@ -90,7 +91,7 @@ function TradeInner() {
   async function confirmBuy() {
     if (!buying) return;
     const qty = Number(buyQty);
-    const ok = await run(() => buyOffer(buying.id, qty), `Bought ${compact(qty)} ${meta.label.toLowerCase()}`);
+    const ok = await run(() => buyOffer(buying.id, qty), `${compact(qty)} تا ${meta.label} خریدی`);
     if (ok) setBuying(null);
   }
 
@@ -98,7 +99,7 @@ function TradeInner() {
     e.preventDefault();
     const ok = await run(
       () => createOffer(good, Number(sellQty), Number(sellPrice)),
-      `${compact(Number(sellQty))} ${meta.label.toLowerCase()} listed`
+      `${compact(Number(sellQty))} تا ${meta.label} گذاشتی برای فروش`
     );
     if (ok) {
       setSellQty("");
@@ -130,9 +131,9 @@ function TradeInner() {
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tighter">GOODS MARKET</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tighter">بازار جنس</h1>
           <p className="text-xs text-text-muted">
-            Families trade goods for fish · {book.feePct}% fee on every sale
+            خانواده‌ها جنس رو با ماهی معامله می‌کنن • از هر فروش {num(book.feePct)}٪ کم می‌شه
           </p>
         </div>
         <Button asChild variant="ghost" size="sm">
@@ -157,18 +158,18 @@ function TradeInner() {
 
       <p className="-mt-1 flex items-center gap-3 text-[11px] tabular-nums text-text-muted">
         <span className="inline-flex items-center gap-1">
-          <Fish className="size-3" /> {compact(fish)} fish
+          <Fish className="size-3" /> {compact(fish)} ماهی
         </span>
         <span className="inline-flex items-center gap-1">
-          <meta.icon className="size-3" /> {compact(have(good))} {meta.label.toLowerCase()}
+          <meta.icon className="size-3" /> {compact(have(good))} {meta.label}
         </span>
       </p>
 
       {/* Order book */}
       <section aria-label="Offers" className="flex flex-col gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Cheapest first</span>
+        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">ارزون‌ترها اول</span>
         {book.offers.length === 0 ? (
-          <EmptyState icon={ArrowLeftRight} title={`No ${meta.label.toLowerCase()} for sale`} description="List some of your own below." />
+          <EmptyState icon={ArrowLeftRight} title={`فعلاً کسی ${meta.label} نمی‌فروشه`} description="می‌تونی پایین مال خودت رو بذاری برای فروش." />
         ) : (
           book.offers.map((o) => (
             <Card key={o.id} className="flex items-center gap-3 p-3">
@@ -177,15 +178,15 @@ function TradeInner() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm font-semibold tabular-nums">
-                  {compact(o.quantityLeft)} × {o.priceFish} fish
+                  {compact(o.quantityLeft)} تا، دونه‌ای {num(o.priceFish)} ماهی
                 </p>
-                <p className="truncate text-[11px] text-text-muted">{o.mine ? "Your offer" : `from ${o.seller}`}</p>
+                <p className="truncate text-[11px] text-text-muted">{o.mine ? "آگهی خودت" : `فروشنده: ${o.seller}`}</p>
               </div>
               {o.mine ? (
-                <Badge>Yours</Badge>
+                <Badge>مال خودت</Badge>
               ) : (
                 <Button size="sm" variant="secondary" disabled={busy || fish < o.priceFish} onClick={() => openBuy(o)}>
-                  Buy
+                  بخر
                 </Button>
               )}
             </Card>
@@ -196,29 +197,29 @@ function TradeInner() {
       {/* Sell */}
       <Card className="flex flex-col gap-3 p-4">
         <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-          Sell {meta.label.toLowerCase()}
+          {meta.label} بفروش
         </span>
         <form onSubmit={sell} className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1">
               <label htmlFor="sell-qty" className="text-sm font-medium">
-                Quantity
+                چند تا
               </label>
-              <Input id="sell-qty" inputMode="numeric" placeholder={String(Math.min(100, have(good)))} value={sellQty} onChange={(e) => setSellQty(e.target.value.replace(/\D/g, ""))} />
+              <Input id="sell-qty" inputMode="numeric" placeholder={num(Math.min(100, have(good)))} value={sellQty} onChange={(e) => setSellQty(digitsOnly(e.target.value))} />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="sell-price" className="text-sm font-medium">
-                Fish each
+                دونه‌ای چند ماهی
               </label>
-              <Input id="sell-price" inputMode="numeric" placeholder="3" value={sellPrice} onChange={(e) => setSellPrice(e.target.value.replace(/\D/g, ""))} />
+              <Input id="sell-price" inputMode="numeric" placeholder="۳" value={sellPrice} onChange={(e) => setSellPrice(digitsOnly(e.target.value))} />
             </div>
           </div>
           <p className="text-[11px] text-text-muted">
-            The goods leave your hideout now and come back if you cancel. Up to 5 open offers.
-            {sellValid && ` You get ${compact(Math.floor((Number(sellQty) * Number(sellPrice) * (100 - book.feePct)) / 100))} fish if it all sells.`}
+            جنس همین الان از مخفیگاهت برداشته می‌شه؛ اگه پشیمون شدی برمی‌گرده. همزمان تا ۵ تا آگهی می‌تونی داشته باشی.
+            {sellValid && ` اگه همه‌ش فروش بره، ${compact(Math.floor((Number(sellQty) * Number(sellPrice) * (100 - book.feePct)) / 100))} ماهی گیرت میاد.`}
           </p>
           <Button type="submit" disabled={!sellValid || busy || myOpen.length >= 5}>
-            List for sale
+            بذار برای فروش
           </Button>
         </form>
       </Card>
@@ -226,7 +227,7 @@ function TradeInner() {
       {/* Mine */}
       {book.mine.length > 0 && (
         <section aria-label="Your offers" className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Your offers</span>
+          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">آگهی‌های خودت</span>
           {book.mine.map((o) => {
             const m = goodMeta[o.good];
             return (
@@ -234,15 +235,15 @@ function TradeInner() {
                 <m.icon className="size-4 shrink-0 text-text-muted" strokeWidth={1.5} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm tabular-nums">
-                    {compact(o.quantityTotal - o.quantityLeft)}/{compact(o.quantityTotal)} sold · {o.priceFish} fish each
+                    {compact(o.quantityTotal - o.quantityLeft)} از {compact(o.quantityTotal)} فروش رفته • دونه‌ای {num(o.priceFish)} ماهی
                   </p>
                 </div>
                 {o.status === "OPEN" ? (
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => cancelOffer(o.id), "Offer cancelled, goods returned")}>
-                    Cancel
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => cancelOffer(o.id), "آگهی برداشته شد و جنس برگشت انبار")}>
+                    بردار
                   </Button>
                 ) : (
-                  <Badge variant={o.status === "FILLED" ? "success" : "default"}>{o.status === "FILLED" ? "Sold out" : "Cancelled"}</Badge>
+                  <Badge variant={o.status === "FILLED" ? "success" : "default"}>{o.status === "FILLED" ? "همه‌ش فروش رفت" : "برداشته شد"}</Badge>
                 )}
               </Card>
             );
@@ -256,25 +257,25 @@ function TradeInner() {
             <>
               <SheetHeader>
                 <SheetTitle>
-                  Buy {meta.label.toLowerCase()} from {buying.seller}
+                  خرید {meta.label} از {buying.seller}
                 </SheetTitle>
                 <SheetDescription>
-                  {compact(buying.quantityLeft)} left at {buying.priceFish} fish each.
+                  {compact(buying.quantityLeft)} تا مونده، دونه‌ای {num(buying.priceFish)} ماهی.
                 </SheetDescription>
               </SheetHeader>
               <div className="flex flex-col gap-3 p-5 pt-0">
                 <label htmlFor="buy-qty" className="text-sm font-medium">
-                  Quantity
+                  چند تا
                 </label>
-                <Input id="buy-qty" inputMode="numeric" value={buyQty} onChange={(e) => setBuyQty(e.target.value.replace(/\D/g, ""))} />
+                <Input id="buy-qty" inputMode="numeric" value={buyQty} onChange={(e) => setBuyQty(digitsOnly(e.target.value))} />
                 <p className={buyTotal > fish ? "text-xs text-danger" : "text-xs text-text-muted"}>
-                  Total {compact(buyTotal)} fish · you have {compact(fish)}
+                  روی هم {compact(buyTotal)} ماهی می‌شه • تو {compact(fish)} ماهی داری
                 </p>
                 <Button
                   disabled={busy || Number(buyQty) <= 0 || Number(buyQty) > buying.quantityLeft || buyTotal > fish}
                   onClick={confirmBuy}
                 >
-                  Buy for {compact(buyTotal)} fish
+                  بخر با {compact(buyTotal)} ماهی
                 </Button>
               </div>
             </>

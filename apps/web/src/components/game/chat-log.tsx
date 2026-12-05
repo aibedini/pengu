@@ -43,7 +43,7 @@ export function ChatLog({ messages, showSender = false }: { messages: ChatMessag
 /** Message box: Enter sends, the button stays disabled while empty or sending. */
 export function ChatComposer({
   onSend,
-  placeholder = "Write a message",
+  placeholder = "یه چیزی بنویس…",
 }: {
   onSend: (body: string) => Promise<boolean>;
   placeholder?: string;
@@ -70,7 +70,7 @@ export function ChatComposer({
         placeholder={placeholder}
         aria-label={placeholder}
       />
-      <Button type="submit" size="icon" disabled={!trimmed || sending} aria-label="Send">
+      <Button type="submit" size="icon" disabled={!trimmed || sending} aria-label="بفرست">
         <SendHorizontal />
       </Button>
     </form>

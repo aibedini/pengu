@@ -19,29 +19,18 @@ import {
 } from "lucide-react";
 
 import type { BuildingKey, GoodKey } from "@/lib/types";
+import { buildingName, duration, goodName, short } from "@/lib/fa";
 
 /** Display names and icons for hideout goods, shared by the hideout and city pages. */
 export const goodMeta: Record<GoodKey, { label: string; icon: LucideIcon }> = {
-  fish: { label: "Fish", icon: Fish },
-  ice: { label: "Ice", icon: Snowflake },
-  pearls: { label: "Pearls", icon: Gem },
-  contraband: { label: "Contraband", icon: Package },
-  arms: { label: "Arms", icon: Crosshair },
+  fish: { label: goodName.fish, icon: Fish },
+  ice: { label: goodName.ice, icon: Snowflake },
+  pearls: { label: goodName.pearls, icon: Gem },
+  contraband: { label: goodName.contraband, icon: Package },
+  arms: { label: goodName.arms, icon: Crosshair },
 };
 
-export const buildingLabel: Record<BuildingKey, string> = {
-  headquarters: "Headquarters",
-  stash_house: "Stash house",
-  fish_market: "Fish market",
-  racket: "Racket",
-  speakeasy: "Speakeasy",
-  union_hall: "Union hall",
-  fixer_office: "Fixer's office",
-  smuggler_dock: "Smuggler's dock",
-  night_crew: "Night crew",
-  cold_storage: "Cold storage",
-  counting_room: "Counting room",
-};
+export const buildingLabel: Record<BuildingKey, string> = buildingName;
 
 export const buildingIcon: Record<BuildingKey, LucideIcon> = {
   headquarters: Landmark,
@@ -57,20 +46,12 @@ export const buildingIcon: Record<BuildingKey, LucideIcon> = {
   counting_room: Calculator,
 };
 
-/** Whole units, compact: 1250 -> 1.3k. */
+/** Whole units, short, Persian digits: 1250 -> ۱٫۳ هزار. */
 export function compact(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}m`;
-  if (n >= 10_000) return `${Math.round(n / 1000)}k`;
-  if (n >= 1_000) return `${(n / 1000).toFixed(1)}k`;
-  return String(Math.floor(n));
+  return short(n);
 }
 
-/** 3725 -> "1h 2m", 45 -> "45s". */
+/** 3725 -> «۱ ساعت و ۲ دقیقه». */
 export function formatDuration(totalSeconds: number): string {
-  const s = Math.max(0, Math.round(totalSeconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s % 60}s`;
-  return `${s}s`;
+  return duration(totalSeconds);
 }

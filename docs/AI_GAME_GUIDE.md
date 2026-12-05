@@ -6,7 +6,11 @@ number, every endpoint and every rule the UI must respect. Read the whole file. 
 the code disagree, the code and `packages/contracts/openapi.yaml` win. Report the difference and do
 not invent a third version.
 
-Last full review: 2026-12-05 (after PRs #12 and #13).
+Last full review: 2026-12-05 (after PRs #12 and #13, plus the Persian UI).
+
+**The game UI is Persian (فارسی), right-to-left.** Every word a player sees is Persian, written the
+way a friendly person talks. Before you write a single label, read section 13. It is as binding as
+the ten rules below.
 
 ---
 
@@ -61,12 +65,14 @@ sea map and no fantasy. It is one frozen city split between mafia families.
   shares a district chat room and pays into the same district works.
 - **Mafia ranks** by level: Associate (1), Soldier (3), Capo (6), Consigliere (10), Underboss (15),
   Boss (20), Godfather (30). Level = 1 + floor(sqrt(XP / 40)).
-- **The mentor** is *Nonno Frost*, an old consigliere who teaches new bosses through ten missions.
+- **The mentor** is *Nonno Frost* in code and **عمو یخی** on screen, an old consigliere who teaches
+  new bosses through ten missions.
 
-**Tone of copy:** short, dry, noir and a little funny. English is the current UI language and a
-Persian version is planned. Examples already in the app include "Steal goods from rival districts.
-Never coins.", "The godfather remembers his friends" and "Your muscle threw them out". Avoid emoji
-in copy. Avoid exclamation marks except on wins.
+**Tone of copy:** the UI language is **Persian**, in a warm, everyday, spoken voice (محاوره‌ای). It
+should feel like a friend explaining the game, never like a form, a bank or a translation. A child
+and a grandparent must both understand every line. Examples already in the app: «از مخفیگاه رقیب‌ها
+جنس بدزد. سکه هیچ‌وقت دزدیده نمی‌شه.»، «پدرخوانده رفیقاش رو یادش نمی‌ره»، «قلدرهات بیرونش کردن».
+Avoid emoji in copy. Use «!» only on wins and warm moments. Full rules in section 13.
 
 **Visual style:** dark, icy, neo-noir, mobile-first. Ice blue is the accent, gold is for coins and
 combat red is for fights and raids.
@@ -496,7 +502,7 @@ truth.
 <main className="flex flex-1 flex-col gap-4 px-4 py-6">
   <header className="flex items-center justify-between">
     <div>
-      <h1 className="font-display text-2xl font-bold tracking-tighter">TITLE</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tighter">عنوان</h1>
       <p className="text-xs text-text-muted">subtitle</p>
     </div>
     <Button asChild variant="ghost" size="sm"><Link href="/x"><Icon /> X</Link></Button>
@@ -508,9 +514,11 @@ truth.
   centred main. 401: `router.replace("/dev-login")`.
 - Section label: `text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted`.
 - Icon tile: `flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated`.
-- Feedback after every action: `toast.success` or `toast.error(err.message)`. Disable buttons while
-  busy. Re-fetch or replace state from the response.
-- Numbers: `tabular-nums`. Compact big numbers with `compact()`.
+- Feedback after every action: `toast.success("…")` in Persian, or `toast.error(err.message)`
+  (`ApiError.message` is already Persian, picked by `code`). Disable buttons while busy. Re-fetch or
+  replace state from the response.
+- Numbers: `tabular-nums` and Persian digits through `num()`, `short()`/`compact()`, `signed()`,
+  `duration()` from `@/lib/fa`. Never print a number raw.
 - Design for **390 px wide first**, with no horizontal scroll and touch targets of at least 32 px.
 
 ---
@@ -553,13 +561,163 @@ truth.
 - Adding new colours, fonts or component libraries.
 - Copying text or art from Ikariam or any other game.
 - Translating game keys (`fish_market`, `muscle` and so on). Translate only labels.
+- Showing English to players: a server `message`, a building `name`, a fight log label or a
+  ledger `reason`. Always look the key up in `apps/web/src/lib/fa.ts`.
+- Writing formal or translated-sounding Persian (see 13.2), or a new word for a thing the glossary
+  already names.
+- Printing a raw number (`{x.level}`) instead of `num(x.level)`, or using `·` as a separator (it
+  looks like the Persian zero «۰»; use `•`).
+- Using `ml-`/`mr-`/`pl-`/`pr-`/`left-`/`right-`/`text-left`/`text-right`. Use the logical
+  `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`/`text-end`.
 
-## 13. Persian and RTL (planned)
+## 13. Persian UI: voice, words and right-to-left
 
-When the UI is localised: use `dir="rtl"` on `<html>`, mirror directional icons (arrows), keep
-numbers in tabular figures (Persian digits are fine for display only), and never translate API keys
-or codes. Use a Persian font that pairs with the current display font. Mixed RTL/LTR strings such as
-usernames need `<bdi>`.
+The whole player UI is Persian and right-to-left. The owner asked for copy that reads like a real
+person talking, "like a normal conversation", simple enough for a child and for a grandparent, with
+no stiff or formal style and **no feeling that an AI translated it**. Treat this section as a rule,
+not a suggestion. When you add a screen, write the Persian first; do not write English and translate.
+
+### 13.1 Where the text lives
+
+- `apps/web/src/lib/fa.ts` is the single source for game words and every text that comes from the
+  server: goods, districts, buildings (name, one-line "what it is", "what each level gives"),
+  research tricks, crew jobs, godfather favours, mentor steps (title, line, goal), ranks, medals,
+  daily tasks, items, fight log labels, fight explanations, ledger reasons and **every API error
+  code**. It also has the number and time helpers.
+- The API keeps sending English (`name`, `description`, `effect`, `title`, `message`, fight
+  `label`, ledger `reason`). The UI **never shows those strings**. It looks the key up in `fa.ts`
+  (`buildingName[key]`, `techText(t)`, `medalText(key, …)`, `mentorStep(step)`, `favorText(f)`,
+  `fightLabel(label, type)`, `fightNote(text)`, `ledgerReason(reason)`, `itemName(name)`,
+  `districtName(name)`) and only falls back to the server text for a key nobody translated yet.
+- `ApiError.message` is Persian, chosen by `code` through `errorText(code)`. The English server
+  text is kept in `ApiError.serverMessage` for logs only. A new error code needs a new line in the
+  `errors` map in `fa.ts`, in the same PR.
+- Short one-off strings (a page title, a button, a toast) are written inline in the page, in Persian.
+- When a number, a building effect, a favour or a mentor step changes on the server, update the
+  matching line in `fa.ts` in the same PR. The comments say which Go file each block mirrors.
+
+### 13.2 The voice
+
+Write the way Divan writes to a friend in chat: spoken Persian (محاوره‌ای), but spelled cleanly.
+
+1. **Spoken forms, not book forms.** «می‌خوای»، «نمی‌تونی»، «یه»، «خونه»، «اینجا»، «بریم»، «بذار».
+   Not «می‌خواهید»، «نمی‌توانید»، «یک»، «منزل»، «در این قسمت».
+2. **Talk to one person, as «تو».** Never «شما», never the passive «انجام شد» when you can say
+   who did it: «ساختی»، «فرستادی»، «گرفتی».
+3. **Everyday words a kid knows.** «ترفند» not «تحقیقات»، «نیرو» not «پرسنل»، «جنس» not «کالا»،
+   «جا داره» not «ظرفیت دارد»، «تموم شد» not «تکمیل گردید»، «بالا ببر» not «ارتقا بده».
+   Loan words players already use are fine: «پروفایل»، «بلاک»، «کپی».
+4. **Short.** A button is 1 to 3 words. A hint is one sentence. A toast title is one short line;
+   put the detail in `description`.
+5. **Say what happened, then what to do.** Errors never blame the player and never show codes:
+   «جنس کافی نداری. یه کم صبر کن تا جمع بشه.» not «خطا: منابع ناکافی».
+6. **Warm, a little cheeky, mafia-flavoured, never rude.** «دمت گرم!»، «پدرخوانده رفیقاش رو یادش
+   نمی‌ره». No insults, no slang a grandparent would not get, no emoji in copy.
+7. **No AI tells.** No «لطفاً توجه داشته باشید»، «در راستای»، «به منظور»، «جهت»، «می‌باشد»،
+   «گردید»، «صورت گرفت»، «فرآیند», no stacked three-word lists for rhythm, no «نه تنها … بلکه»,
+   no sentences that only repeat the title. If a sentence would also fit a bank app, rewrite it.
+8. **Read it out loud.** If you would not say it that way to a friend, it is wrong.
+
+Good and bad, side by side:
+
+| Bad (formal / translated) | Good (how we write) |
+|---|---|
+| ساختمان مورد نظر در حال ساخت می‌باشد | بنّاها رفتن سراغ ماهی‌فروشی |
+| منابع کافی جهت ارتقا موجود نیست | جنس کافی نداری |
+| عملیات با موفقیت انجام شد | ذخیره شد |
+| لطفاً مجدداً تلاش نمایید | دوباره امتحان کن |
+| هیچ پیامی یافت نشد | هنوز پیامی نداری |
+| آیا از انتقال به این منطقه اطمینان دارید؟ | بریم حیاط آهن؟ |
+| ارتقا | ببرش بالا |
+| تحقیق کنید | یاد بگیر |
+| ظرفیت انبار: ۲۰۰۰ | انبار از هر جنس ۲ هزار تا جا داره |
+| حمله ناموفق بود | دستبرد نگرفت |
+
+### 13.3 Glossary (use these words, always the same word for the same thing)
+
+| Code key / English | On screen |
+|---|---|
+| coin (CASH_COINS) | سکه |
+| voucher (VOUCHER_COINS) | ژتون |
+| fish / ice / pearls / contraband / arms | ماهی / یخ / مروارید / جنس قاچاق / اسلحه |
+| district good (racket good) | جنس محله |
+| know-how | فوت‌وفن |
+| research, tech | ترفند (page title «ترفندها», verb «یاد بگیر») |
+| hideout / home hideout / active hideout | مخفیگاه / خونه / «الان اینجایی» |
+| district | محله |
+| family (the player) | خانواده |
+| headquarters | ساختمان اصلی |
+| stash house / fish market / racket | انبار مخفی / ماهی‌فروشی / کارگاه |
+| speakeasy / union hall / fixer's office | کافه مخفی / پاتوق کارگرها / دفتر پارتی |
+| smuggler's dock / night crew / cold storage / counting room | اسکله قاچاق / بنّاهای شب‌کار / سردخونه / اتاق حساب‌وکتاب |
+| level | سطح |
+| build / upgrade / lot | بساز / ببرش بالا / زمین |
+| crew, penguins | نیروها، پنگوئن‌ها |
+| fishers / runners / accountants / muscle / lookouts | ماهیگیرها / کارگرها / حسابدارها / قلدرها / دیده‌بان‌ها |
+| morale / housing | روحیه / جا |
+| raid / scout / spy report | دستبرد / جاسوسی / خبر |
+| shield | در امان |
+| district works | ساخت‌وساز محله |
+| goods market (/trade) | بازار جنس |
+| item shop (/market) | فروشگاه |
+| turf war | جنگ محله‌ها |
+| night fight | دعوای نصفه‌شب، دعوا |
+| loadout, gear | وسایل |
+| power / guard / speed / tactics | زور / دفاع / سرعت / زرنگی |
+| combat rating | قدرت |
+| XP | امتیاز |
+| streak | روزهای پشت سر هم، «سر زدن روزانه» |
+| achievement | مدال |
+| mentor (Nonno Frost) | عمو یخی |
+| mission | مرحله |
+| godfather / favour | پدرخوانده / لطف |
+| ranks: associate, soldier, capo, consigliere, underboss, boss, godfather | تازه‌وارد، سرباز، سرگروه، مشاور، معاون، رئیس، پدرخوانده |
+| inbox / district chat / alerts | پیام‌ها / گپ محله / خبرها |
+| wallet / deposit / withdraw | کیف پول / واریز / برداشت |
+| leaderboard | بهترین‌ها |
+
+District names are Persian on screen (`districtName()`): Old Quarter «محله قدیمی», Pearl Row
+«راسته مروارید», Dockside «کنار اسکله», Iron Yard «حیاط آهن». Usernames and hideout names that
+players type stay exactly as typed.
+
+### 13.4 Numbers, time and money
+
+- Show every number with Persian digits through the helpers in `fa.ts`: `num(1250)` «۱٬۲۵۰»,
+  `short(12500)` «۱۳ هزار», `signed(-20)` «−۲۰» (wrapped so the sign stays on the left),
+  `duration(3725)` «۱ ساعت و ۲ دقیقه», `timeLeft(iso)`, `ago(iso)` «۵ دقیقه پیش»,
+  `dateFa(iso)` «۱۷ آذر» (Persian calendar), `clockFa(iso)`, `faDigitsOf("14:05")`.
+- Use «٪» after the number («۵٪»). Try not to start a line with a number followed by «٪»; put the
+  noun first: «ماهی ۵٪ بیشتر میاد».
+- Money: «سکه» for coins, «تومن» for toman, «تتر» for USDT. A coin is 1,000 toman.
+- Inputs accept Persian digits: always pass typed text through `digitsOnly()` before parsing. Use
+  `inputMode="numeric"` text inputs, not `type="number"`.
+- Separator between facts in one line: `•` (never `·`, it looks like «۰»).
+
+### 13.5 Right-to-left layout
+
+- `<html lang="fa" dir="rtl">` is set in `app/layout.tsx`. Do not set `dir` again on pages.
+- Use logical Tailwind classes only: `ms-/me-/ps-/pe-/start-/end-/text-start/text-end/border-s/
+  border-e/rounded-s/rounded-e`. Flex rows flip on their own.
+- Arrows and chevrons that mean "forward" or "back" are mirrored globally in `globals.css`
+  (`lucide-arrow-*`, `lucide-chevron-*`, `lucide-send*`). Keep using `ArrowRight` for "go" and
+  `ArrowLeft` for "back"; the CSS flips them. Do not flip them again by hand.
+- `Progress` fills from the right in RTL (already handled in `components/ui/progress.tsx`).
+- Letter spacing is forced to 0 in RTL because it breaks joined Persian letters; `uppercase` has
+  no effect on Persian. Do not rely on either for emphasis.
+- Fonts: Vazirmatn (Persian) is loaded with `next/font` next to Space Grotesk and Inter; the
+  `--font-display` and `--font-sans` stacks fall through to it. Do not add another font.
+- A username or other Latin text inside a Persian sentence is fine as is. Wrap it in `<bdi>` only
+  if it starts or ends with punctuation and jumps to the wrong side.
+
+### 13.6 Checklist before you ship a screen
+
+1. No English word visible anywhere, including toasts, empty states, `aria-label`, `placeholder`,
+   `alt` and `title`.
+2. Every game word matches the glossary in 13.3.
+3. Every number goes through a helper and shows Persian digits.
+4. No `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right` classes.
+5. Every API text goes through `fa.ts`; any new error code has a Persian line.
+6. Read each sentence aloud. It sounds like a friend talking, not a form.
 
 ## 14. Running it locally
 

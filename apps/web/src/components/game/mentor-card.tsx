@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { mentorName, mentorStep, num } from "@/lib/fa";
 
 /** Nonno Frost's starter missions. Hidden once all ten are claimed. */
 export function MentorCard({ className }: { className?: string }) {
@@ -32,9 +33,9 @@ export function MentorCard({ className }: { className?: string }) {
     try {
       const res = await claimMentor();
       setMentor(res.mentor);
-      toast.success("Mission done", { description: `+${res.rewardFish} fish, +${res.rewardXp} XP` });
+      toast.success("آفرین! این مرحله تموم شد", { description: `${num(res.rewardFish)} ماهی و ${num(res.rewardXp)} امتیاز گرفتی.` });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not claim");
+      toast.error(err instanceof ApiError ? err.message : "نشد جایزه رو بگیری. دوباره امتحان کن.");
     } finally {
       setBusy(false);
     }
@@ -42,6 +43,7 @@ export function MentorCard({ className }: { className?: string }) {
 
   if (!mentor || mentor.finished || !mentor.current) return null;
   const cur = mentor.current;
+  const text = mentorStep(cur);
 
   return (
     <Card className={cn("flex flex-col gap-3 border-ice/30 p-4", className)}>
@@ -50,27 +52,27 @@ export function MentorCard({ className }: { className?: string }) {
           <GraduationCap className="size-5 text-ice" strokeWidth={1.5} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Nonno Frost · mission {mentor.step + 1}/{mentor.steps.length}
+          <p className="text-[11px] font-medium tracking-[0.16em] text-text-muted">
+            {mentorName} • مرحله {num(mentor.step + 1)} از {num(mentor.steps.length)}
           </p>
-          <p className="font-display text-sm font-semibold tracking-tight">{cur.title}</p>
-          <p className="text-xs italic text-text-muted">“{cur.line}”</p>
-          <p className="mt-1 text-xs">{cur.goal}</p>
+          <p className="font-display text-sm font-semibold tracking-tight">{text.title}</p>
+          <p className="text-xs italic text-text-muted">«{text.line}»</p>
+          <p className="mt-1 text-xs">{text.goal}</p>
         </div>
       </div>
       <Progress value={(mentor.step / mentor.steps.length) * 100} />
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs tabular-nums text-text-muted">
-          Reward: {cur.rewardFish} fish · {cur.rewardXp} XP
+          جایزه: {num(cur.rewardFish)} ماهی و {num(cur.rewardXp)} امتیاز
         </span>
         {mentor.ready ? (
           <Button size="sm" disabled={busy} onClick={claim}>
-            <Check /> Claim
+            <Check /> جایزه‌م رو بده
           </Button>
         ) : (
           <Button asChild size="sm" variant="secondary">
             <Link href={cur.href}>
-              Go <ArrowRight />
+              بریم <ArrowRight />
             </Link>
           </Button>
         )}

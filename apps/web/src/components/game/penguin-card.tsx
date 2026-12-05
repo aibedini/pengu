@@ -37,10 +37,10 @@ export function PenguinCard({
           </Badge>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-          <StatBar label="Power" value={stats.power} tone="combat" />
-          <StatBar label="Guard" value={stats.guard} tone="ice" />
-          <StatBar label="Speed" value={stats.speed} tone="success" />
-          <StatBar label="Tactics" value={stats.tactics} tone="epic" />
+          <StatBar label="زور" value={stats.power} tone="combat" />
+          <StatBar label="دفاع" value={stats.guard} tone="ice" />
+          <StatBar label="سرعت" value={stats.speed} tone="success" />
+          <StatBar label="زرنگی" value={stats.tactics} tone="epic" />
         </div>
       </div>
     </Card>

@@ -42,8 +42,8 @@
   --color-legendary: #e8b04b;
 
   /* Type */
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
 
   /* Motion — spring-like, no linear/ease-in-out */
   --ease-out-expo: cubic-bezier(0.32, 0.72, 0, 1);
@@ -99,4 +99,17 @@
     background-color: var(--color-ice);
     color: var(--color-on-ice);
   }
+}
+
+/*
+ * Persian / right-to-left.
+ * - Letter spacing breaks joined Persian letters, so it is always off.
+ * - Arrows and chevrons point the way you read: flip the left/right ones.
+ */
+html[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+
+html[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left, .lucide-send, .lucide-send-horizontal) {
+  transform: scaleX(-1);
 }

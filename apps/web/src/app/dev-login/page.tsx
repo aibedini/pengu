@@ -9,11 +9,11 @@ export default function DevLoginPage() {
   return (
     <main className="flex flex-1 flex-col justify-center px-6 py-16">
       <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-        PENGU · dev only
+        پنگو • فقط برای تست
       </p>
-      <h1 className="mt-1 font-display text-3xl font-bold tracking-tighter">Sign in</h1>
+      <h1 className="mt-1 font-display text-3xl font-bold tracking-tighter">ورود</h1>
       <p className="mt-1 text-sm text-text-muted">
-        New usernames are registered automatically; existing ones are logged in.
+        اسم تازه بزنی، برات حساب ساخته می‌شه. اسمی که از قبل داری، می‌ری تو همون حساب.
       </p>
       <DevLoginForm />
     </main>

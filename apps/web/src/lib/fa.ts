@@ -1,0 +1,665 @@
+/**
+ * Persian text for the whole game.
+ *
+ * Voice: talk like a friendly person, not like a form or a translation.
+ * Short, everyday words a kid and a grandma both get. Read docs/AI_GAME_GUIDE.md §13
+ * before you add or change any line here.
+ *
+ * The API sends English names, descriptions and error messages. The UI never shows
+ * them as they are: it looks the key up here and only falls back to the server text
+ * when a key is missing (for example a new admin item nobody translated yet).
+ */
+
+import type { BuildingKey, CrewJob, EquipmentSlot, FavorKey, GoodKey, Rarity, TechBranch } from "./types";
+
+// ---------- Numbers and time ----------
+
+const faDigits = "۰۱۲۳۴۵۶۷۸۹";
+
+/** Turns any Latin digits in a string into Persian digits. */
+export function faDigitsOf(s: string | number): string {
+  return String(s).replace(/[0-9]/g, (d) => faDigits[Number(d)]);
+}
+
+/** Whole number with Persian digits and thousands separator: 12500 -> ۱۲٬۵۰۰ */
+export function num(n: number): string {
+  return Math.floor(n).toLocaleString("fa-IR");
+}
+
+/**
+ * Signed number for changes: +۵ / −۳.
+ * Wrapped in a left-to-right isolate so the sign stays on the left of the
+ * number inside Persian (right-to-left) text instead of jumping to its end.
+ */
+export function signed(n: number): string {
+  if (n > 0) return `\u2066+${num(n)}\u2069`;
+  if (n < 0) return `\u2066−${num(-n)}\u2069`;
+  return num(0);
+}
+
+/** Short number: 1250 -> ۱٫۳ هزار, 2400000 -> ۲٫۴ میلیون */
+export function short(n: number): string {
+  const one = (x: number) => faDigitsOf(x.toFixed(1).replace(/\.0$/, "")).replace(".", "٫");
+  if (n >= 1_000_000) return `${one(n / 1_000_000)} میلیون`;
+  if (n >= 10_000) return `${num(Math.round(n / 1000))} هزار`;
+  if (n >= 1_000) return `${one(n / 1000)} هزار`;
+  return num(n);
+}
+
+/** 3725 -> «۱ ساعت و ۲ دقیقه», 45 -> «۴۵ ثانیه» */
+export function duration(totalSeconds: number): string {
+  const s = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return m > 0 ? `${num(h)} ساعت و ${num(m)} دقیقه` : `${num(h)} ساعت`;
+  if (m > 0) return s % 60 > 0 ? `${num(m)} دقیقه و ${num(s % 60)} ثانیه` : `${num(m)} دقیقه`;
+  return `${num(s)} ثانیه`;
+}
+
+/** Time left until an ISO date, or null when it has passed. */
+export function timeLeft(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return null;
+  return duration(Math.ceil(ms / 60000) * 60);
+}
+
+/** «۵ دقیقه پیش» style. */
+export function ago(iso: string): string {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "همین الان";
+  if (s < 3600) return `${num(s / 60)} دقیقه پیش`;
+  if (s < 86400) return `${num(s / 3600)} ساعت پیش`;
+  if (s < 86400 * 7) return `${num(s / 86400)} روز پیش`;
+  return dateFa(iso);
+}
+
+/** Persian calendar date: ۱۴ آذر */
+export function dateFa(iso: string): string {
+  return new Date(iso).toLocaleDateString("fa-IR", { day: "numeric", month: "long" });
+}
+
+/** Persian calendar date and time: ۱۴ آذر، ۲۱:۳۰ */
+export function dateTimeFa(iso: string): string {
+  return new Date(iso).toLocaleString("fa-IR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+}
+
+/** Clock time: ۲۳:۵۹ */
+export function clockFa(iso: string): string {
+  return new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+}
+
+// ---------- Goods ----------
+
+export const goodName: Record<GoodKey, string> = {
+  fish: "ماهی",
+  ice: "یخ",
+  pearls: "مروارید",
+  contraband: "جنس قاچاق",
+  arms: "اسلحه",
+};
+
+/** «۳۰۰ ماهی»، «۲ هزار یخ» */
+export function goodAmount(key: GoodKey | string, amount: number): string {
+  return `${short(amount)} ${goodName[key as GoodKey] ?? key}`;
+}
+
+/** List of goods for loot lines: «۳۰۰ ماهی و ۵۰ یخ», or «هیچی» when empty. */
+export function goodsList(goods: Record<string, number>): string {
+  const parts = Object.entries(goods)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => goodAmount(k, v));
+  if (parts.length === 0) return "هیچی";
+  if (parts.length === 1) return parts[0];
+  return `${parts.slice(0, -1).join("، ")} و ${parts[parts.length - 1]}`;
+}
+
+// ---------- City ----------
+
+/** District names come from the database in English; these are the Persian ones. */
+const districtNames: Record<string, string> = {
+  "Old Quarter": "محله قدیمی",
+  "Pearl Row": "راسته مروارید",
+  Dockside: "کنار اسکله",
+  "Iron Yard": "حیاط آهن",
+};
+
+export function districtName(name: string): string {
+  return districtNames[name] ?? name;
+}
+
+// ---------- Hideout buildings ----------
+
+export const buildingName: Record<BuildingKey, string> = {
+  headquarters: "ساختمان اصلی",
+  stash_house: "انبار مخفی",
+  fish_market: "ماهی‌فروشی",
+  racket: "کارگاه",
+  speakeasy: "کافه مخفی",
+  union_hall: "پاتوق کارگرها",
+  fixer_office: "دفتر پارتی",
+  smuggler_dock: "اسکله قاچاق",
+  night_crew: "بنّاهای شب‌کار",
+  cold_storage: "سردخونه",
+  counting_room: "اتاق حساب‌وکتاب",
+};
+
+/** What the building is, in one easy line. */
+export const buildingAbout: Record<BuildingKey, string> = {
+  headquarters: "خونه‌ی اصلی خانواده. هیچ ساختمونی نمی‌تونه ازش بالاتر بره.",
+  stash_house: "یه جای قایمکی زیر کف خونه برای نگه داشتن جنس.",
+  fish_market: "یه مغازه‌ی آبرومند که برات ماهی درمیاره.",
+  racket: "کار اصلی محله رو می‌چرخونه و جنس محله رو تولید می‌کنه.",
+  speakeasy: "یه کافه‌ی پشتی که اهل محله ماهی‌هاشون رو اونجا خرج می‌کنن.",
+  union_hall: "کارگرهای محله اینجا جمع می‌شن و برای تو کار می‌کنن.",
+  fixer_office: "یکی که می‌دونه به کدوم مأمور باید پول داد.",
+  smuggler_dock: "قایق‌هایی که شب‌ها بی‌سروصدا جنس میارن.",
+  night_crew: "بنّاهایی که شب کار می‌کنن و سؤال نمی‌پرسن.",
+  cold_storage: "یه فریزر بزرگ کنار اسکله. جاش زیاده ولی قایم نیست.",
+  counting_room: "حسابدارهای پنگوئن که می‌دونن هر ماهی کجا رفته.",
+};
+
+/** What one level gives you. Keep in sync with apps/api/internal/hideout/catalog.go. */
+export const buildingEffect: Record<BuildingKey, string> = {
+  headquarters: "بقیه‌ی ساختمون‌ها تا سطح همین ساختمون می‌تونن بالا برن.",
+  stash_house: "هر سطح: جای ۳٬۰۰۰ تا بیشتر برای هر جنس.",
+  fish_market: "هر سطح: ساعتی ۴۰ ماهی بیشتر.",
+  racket: "هر سطح: ساعتی ۲۵ تا بیشتر از جنس محله.",
+  speakeasy: "هر سطح: ۳٪ ماهی بیشتر، تا سقف ۹۰٪.",
+  union_hall: "هر سطح: ۳٪ جنس محله‌ی بیشتر، تا سقف ۹۰٪.",
+  fixer_office: "هر سطح: ساختن ۱٪ ماهی کمتر می‌خواد، تا ۵۰٪.",
+  smuggler_dock: "هر سطح: ساختن ۱٪ جنس محله‌ی کمتر می‌خواد، تا ۵۰٪.",
+  night_crew: "هر سطح: ساختن ۲٪ زودتر تموم می‌شه، تا ۴۰٪.",
+  cold_storage: "هر سطح: جای ۵٬۰۰۰ تا بیشتر برای هر جنس.",
+  counting_room: "هر سطح: ساعتی ۱۰ فوت‌وفن بیشتر. با فوت‌وفن ترفند یاد می‌گیری.",
+};
+
+// ---------- Tricks (research) ----------
+
+export const branchName: Record<TechBranch, string> = {
+  streets: "کار خیابونی",
+  brains: "زرنگی",
+  docks: "اسکله",
+};
+
+interface TechText {
+  name: string;
+  about: string;
+  effect: string;
+}
+
+/** Keep in sync with apps/api/internal/hideout/research.go. */
+const techs: Record<string, TechText> = {
+  protection_money: {
+    name: "حق حساب",
+    about: "هر مغازه‌ی محله هر هفته یه چیزی می‌ده.",
+    effect: "ماهی ۵٪ بیشتر میاد.",
+  },
+  prohibition: {
+    name: "جنس ممنوعه",
+    about: "شهر یه چیزایی رو ممنوع کرده. خانواده بازم می‌فروشه.",
+    effect: "کافه مخفی باز می‌شه.",
+  },
+  labor_organizing: {
+    name: "جمع کردن کارگرها",
+    about: "کارگرها دور هم جمع می‌شن، خانواده هم پشتشونه.",
+    effect: "پاتوق کارگرها باز می‌شه.",
+  },
+  cooked_books: {
+    name: "دفتر دوبل",
+    about: "دو تا دفتر حساب: یکی برای مأمور مالیات، یکی برای رئیس.",
+    effect: "ماهی و جنس محله ۱۰٪ بیشتر میاد.",
+  },
+  ledgers: {
+    name: "دفترچه",
+    about: "همه چی رو بنویس، بعد دفترچه رو قایم کن.",
+    effect: "فوت‌وفن ۱۰٪ بیشتر میاد.",
+  },
+  bribery: {
+    name: "رشوه",
+    about: "یاد می‌گیری کدوم مأمور پول می‌گیره، کدوم ماهی.",
+    effect: "دفتر پارتی باز می‌شه.",
+  },
+  off_the_books: {
+    name: "کار زیرزیرکی",
+    about: "کارهایی که انگار هیچ‌وقت انجام نشدن.",
+    effect: "بنّاهای شب‌کار باز می‌شن.",
+  },
+  franchise: {
+    name: "شعبه زدن",
+    about: "اسم خانواده تو محله‌های دیگه هم در باز می‌کنه.",
+    effect: "می‌تونی یه مخفیگاه دوم تو یه محله‌ی دیگه بزنی.",
+  },
+  think_tank: {
+    name: "اتاق فکر",
+    about: "باهوش‌ترین پنگوئن‌های شهر برات فکر می‌کنن.",
+    effect: "فوت‌وفن ۲۰٪ بیشتر میاد.",
+  },
+  loose_floorboards: {
+    name: "کف‌پوش لق",
+    about: "زیر کف همیشه یه جای خالی پیدا می‌شه.",
+    effect: "انبار ۱۰٪ جای بیشتری داره.",
+  },
+  night_boats: {
+    name: "قایق‌های شبونه",
+    about: "موتور خاموش، چراغ خاموش، بار رسید.",
+    effect: "اسکله قاچاق باز می‌شه.",
+  },
+  refrigeration: {
+    name: "یخچال",
+    about: "ماهی رو یخ بیشتر سالم می‌مونه. بقیه چیزا هم همین‌طور.",
+    effect: "سردخونه باز می‌شه.",
+  },
+  bulk_deals: {
+    name: "خرید عمده",
+    about: "کل کامیون رو بخر، نه یه جعبه.",
+    effect: "ساختن ۵٪ ارزون‌تر می‌شه.",
+  },
+};
+
+export function techText(t: { key: string; name: string; description: string; effect: string }): TechText {
+  return techs[t.key] ?? { name: t.name, about: t.description, effect: t.effect };
+}
+
+export function techName(key: string, fallback = key): string {
+  return techs[key]?.name ?? fallback;
+}
+
+// ---------- Crew ----------
+
+export const jobName: Record<CrewJob, string> = {
+  fishers: "ماهیگیرها",
+  runners: "کارگرها",
+  accountants: "حسابدارها",
+  muscle: "قلدرها",
+  lookouts: "دیده‌بان‌ها",
+};
+
+// ---------- Godfather ----------
+
+interface FavorText {
+  name: string;
+  about: string;
+}
+
+/** Keep in sync with apps/api/internal/hideout/godfather.go. */
+const favors: Record<FavorKey, FavorText> = {
+  tribute: {
+    name: "باج",
+    about: "مغازه‌های شهر احترام می‌ذارن: ۳۰۰ ماهی، به‌علاوه‌ی ۱۰۰ تا برای هر سطح ساخت‌وساز محله.",
+  },
+  shield: {
+    name: "امان‌نامه",
+    about: "کسی جرئت نمی‌کنه به رفیق پدرخوانده دست بزنه: همه‌ی مخفیگاه‌هات ۱۲ ساعت از دستبرد در امانن.",
+  },
+  recruits: {
+    name: "نیروی تازه",
+    about: "ده تا پنگوئن جوون می‌خوان برات کار کنن: ۱۰ نیروی بیشتر، تا جایی که جا داری.",
+  },
+};
+
+export function favorText(f: { key: FavorKey; name: string; description: string }): FavorText {
+  return favors[f.key] ?? { name: f.name, about: f.description };
+}
+
+// ---------- Mentor (عمو یخی) ----------
+
+export const mentorName = "عمو یخی";
+
+interface StepText {
+  title: string;
+  line: string;
+  /** What the player must do, as a plain instruction. */
+  goal: string;
+}
+
+/** Keep in sync with apps/api/internal/progress/mentor.go. */
+const mentorSteps: Record<string, StepText> = {
+  fish_market: {
+    title: "یه مغازه بزن",
+    line: "هر خانواده‌ای یه کاسبی آبرومند لازم داره. ماهی خرج همه چی رو می‌ده.",
+    goal: "تو مخفیگاهت یه ماهی‌فروشی بساز.",
+  },
+  headquarters_2: {
+    title: "ساختمان اصلی رو بزرگ کن",
+    line: "ساختمان اصلی که بزرگ‌تر بشه، بقیه‌ی ساختمون‌ها هم می‌تونن بزرگ بشن.",
+    goal: "ساختمان اصلی رو به سطح ۲ برسون.",
+  },
+  counting_room: {
+    title: "حساب‌وکتاب راه بنداز",
+    line: "خانواده‌ی زرنگ می‌بره. حسابدارها فوت‌وفن درمیارن، با فوت‌وفن ترفند یاد می‌گیری.",
+    goal: "یه اتاق حساب‌وکتاب بساز.",
+  },
+  research: {
+    title: "اولین ترفند",
+    line: "فوت‌وفنت رو خرج کن. هر ترفند خانواده رو برای همیشه قوی‌تر می‌کنه.",
+    goal: "اولین ترفندت رو یاد بگیر.",
+  },
+  streak: {
+    title: "هر روز سر بزن",
+    line: "رئیسی که هر روز میاد، هر روز هم جایزه می‌گیره.",
+    goal: "جایزه‌ی امروزت رو از صفحه‌ی خونه بگیر.",
+  },
+  hire: {
+    title: "نیرو بگیر",
+    line: "ساختمون‌ها خودشون کار نمی‌کنن. چند تا پنگوئن استخدام کن.",
+    goal: "۵ تا نیرو تو یه مخفیگاه داشته باش.",
+  },
+  assign: {
+    title: "بفرستشون سر کار",
+    line: "پنگوئن بیکار فقط می‌خوره و می‌خوابه. بهشون کار بده.",
+    goal: "به ۵ تا از نیروهات کار بده.",
+  },
+  donate: {
+    title: "به محله کمک کن",
+    line: "محله تیم توئه. به ساخت‌وساز محله کمک کنی، همه بیشتر درمیارن.",
+    goal: "۱۰۰ ماهی به ساخت‌وساز محله بده.",
+  },
+  trade: {
+    title: "معامله کن",
+    line: "محله‌ی تو فقط یه جنس درمیاره. بقیه رو از بازار بخر یا بفروش.",
+    goal: "تو بازار جنس بخر یا بفروش.",
+  },
+  district_chat: {
+    title: "با هم‌محله‌ای‌ها آشنا شو",
+    line: "امشب کل محله با هم می‌جنگه. یه سلام بده و نقشه‌ی امشب رو بچینین.",
+    goal: "تو گپ محله یه پیام بنویس.",
+  },
+};
+
+export function mentorStep(s: { key: string; title: string; line?: string; goal?: string }): StepText {
+  return mentorSteps[s.key] ?? { title: s.title, line: s.line ?? "", goal: s.goal ?? "" };
+}
+
+// ---------- Ranks and medals ----------
+
+export const rankName: Record<string, string> = {
+  associate: "تازه‌وارد",
+  soldier: "سرباز",
+  capo: "سرگروه",
+  consigliere: "مشاور",
+  underboss: "معاون",
+  boss: "رئیس",
+  godfather: "پدرخوانده",
+};
+
+interface MedalText {
+  title: string;
+  about: string;
+}
+
+/** Keep in sync with apps/api/internal/progress/progress.go. */
+const medals: Record<string, MedalText> = {
+  first_words: { title: "اولین حرف", about: "اولین پیامت رو بفرست." },
+  first_brick: { title: "اولین آجر", about: "اولین ساختمونت رو شروع کن." },
+  headquarters_5: { title: "پاتوق محکم", about: "ساختمان اصلی رو به سطح ۵ برسون." },
+  made_man: { title: "خودی", about: "به سطح ۳ برس و سرباز شو." },
+  capo: { title: "سرگروه", about: "به سطح ۶ برس." },
+  first_blood: { title: "اولین برد", about: "اولین دعوای شبونه رو ببر." },
+  enforcer: { title: "بزن‌بهادر", about: "۱۰ تا دعوای شبونه رو ببر." },
+  turf_king: { title: "شاه محله", about: "برای محله‌ای بجنگ که شهر دستشه." },
+  turf_dynasty: { title: "سلسله", about: "۵ بار با محله‌ت جنگ محله‌ها رو ببر." },
+  loyal_7: { title: "پایه", about: "۷ روز پشت سر هم سر بزن." },
+  new_turf: { title: "محله‌ی تازه", about: "خانواده‌ت رو ببر یه محله‌ی دیگه." },
+  bright_idea: { title: "فکر بکر", about: "اولین ترفندت رو یاد بگیر." },
+  mastermind: { title: "مغز متفکر", about: "۸ تا ترفند یاد بگیر." },
+  patron: { title: "خیّر محله", about: "۱٬۰۰۰ ماهی به ساخت‌وساز محله بده." },
+  first_deal: { title: "اولین معامله", about: "تو بازار جنس بخر یا بفروش." },
+  full_house: { title: "خونه‌ی شلوغ", about: "۲۰ تا نیرو تو یه مخفیگاه داشته باش." },
+  first_heist: { title: "اولین دستبرد", about: "اولین دستبردت رو ببر." },
+  eyes_everywhere: { title: "چشم همه‌جا", about: "اولین خبر جاسوسی رو بیار." },
+};
+
+export function medalText(key: string, fallbackTitle: string, fallbackAbout = ""): MedalText {
+  return medals[key] ?? { title: fallbackTitle, about: fallbackAbout };
+}
+
+// ---------- Daily tasks (admin can add more; unknown keys show server text) ----------
+
+const tasks: Record<string, MedalText> = {
+  open_intel: { title: "خبر امشب رو بخون", about: "ببین حریف امشبت کیه و چی داره." },
+  review_replay: { title: "دعوای قبلی رو ببین", about: "فیلم آخرین دعوات رو ببین." },
+  configure_loadout: { title: "وسایلت رو بچین", about: "قبل از قفل شدن، حداقل یه وسیله رو عوض کن یا بپوش." },
+  training: { title: "تمرین", about: "۳ تا تمرین انجام بده." },
+  visit_market: { title: "یه سر به فروشگاه بزن", about: "جنس‌های امروز فروشگاه رو ببین." },
+};
+
+export function taskText(key: string, fallbackTitle: string, fallbackAbout = ""): MedalText {
+  return tasks[key] ?? { title: fallbackTitle, about: fallbackAbout };
+}
+
+// ---------- Penguin gear ----------
+
+export const slotName: Record<EquipmentSlot, string> = {
+  HEAD: "کلاه",
+  BODY: "لباس",
+  GADGET: "ابزار",
+  TACTIC: "ترفند دعوا",
+};
+
+export const rarityName: Record<Rarity, string> = {
+  COMMON: "معمولی",
+  RARE: "کمیاب",
+  EPIC: "خفن",
+  LEGENDARY: "افسانه‌ای",
+};
+
+const items: Record<string, { name: string; effect?: string }> = {
+  "Frost Helm": { name: "کلاه یخی" },
+  "Aurora Visor": { name: "عینک شفق" },
+  "Blizzard Crown": { name: "تاج کولاک", effect: "تو هر دعوا، اولین ضدحمله رو برمی‌گردونه سمت خودش." },
+  Nightmail: { name: "زره شب" },
+  "Glacier Plate": { name: "زره یخچالی" },
+  "Emperor's Shroud": { name: "شنل امپراتور", effect: "تو هر دعوا، اولین طلسم روش اثر نمی‌کنه." },
+  "Ice Lantern": { name: "فانوس یخی" },
+  "Snowglobe of Whispers": { name: "گوی برفی پچ‌پچ", effect: "هر دعوا رو یه قدم جلوتر شروع می‌کنی." },
+  "Slipstream Feint": { name: "جاخالی سریع", effect: "اولین حمله‌ت تو هر دعوا رو نمی‌شه جواب داد." },
+  "Frozen Bulwark": { name: "سنگر یخی", effect: "وقتی دفاع می‌کنی، یه کم هم جون می‌گیری." },
+  "Peck Order": { name: "قانون نوک", effect: "بردهای پشت سر هم امتیاز بیشتری می‌دن." },
+};
+
+export function itemName(name: string): string {
+  return items[name]?.name ?? name;
+}
+
+export function itemEffect(name: string, effect: string | null | undefined): string | null {
+  return items[name]?.effect ?? effect ?? null;
+}
+
+export const statName = {
+  power: "زور",
+  guard: "دفاع",
+  speed: "سرعت",
+  tactics: "زرنگی",
+} as const;
+
+// ---------- Errors ----------
+
+/**
+ * One message per API error code. Say what happened and what to do next,
+ * like a friend would. Never blame the player.
+ */
+const errors: Record<string, string> = {
+  NETWORK: "به سرور نرسیدیم. اینترنتت رو چک کن و دوباره امتحان کن.",
+  UNKNOWN: "یه مشکلی پیش اومد. یه بار دیگه امتحان کن.",
+  INTERNAL: "یه مشکلی از طرف ما پیش اومد. چند لحظه دیگه دوباره امتحان کن.",
+  UNAUTHORIZED: "باید دوباره وارد بشی.",
+  FORBIDDEN: "اجازه‌ی این کار رو نداری.",
+  NOT_FOUND: "اینی که دنبالشی پیدا نشد.",
+  INVALID_REQUEST: "یه چیزی درست وارد نشده. یه نگاه بنداز و دوباره بزن.",
+  RATE_LIMITED: "یه کم آروم‌تر! چند ثانیه صبر کن، بعد دوباره بزن.",
+  CONFLICT: "همین الان یه چیزی عوض شد. صفحه رو تازه کن و دوباره امتحان کن.",
+  DUPLICATE_REQUEST: "این کار رو همین الان انجام دادی.",
+  ACCOUNT_RESTRICTED: "حسابت فعلاً محدود شده. با پشتیبانی حرف بزن.",
+  STEP_UP_REQUIRED: "برای این کار باید یه بار دیگه خودت رو تأیید کنی.",
+  USERNAME_TAKEN: "این اسم رو یکی دیگه برداشته. یه اسم دیگه امتحان کن.",
+  INVALID_REFERRAL: "این کد معرف درست نیست.",
+  WAITLIST_ONLY: "فعلاً فقط با دعوت‌نامه می‌شه اومد. تو صف انتظاری.",
+  // money
+  INSUFFICIENT_FUNDS: "سکه‌ت کافی نیست.",
+  INVALID_ADDRESS: "این آدرس کیف پول درست نیست. دوباره نگاهش کن.",
+  INVALID_DEPOSIT: "این واریز پیدا نشد یا درست نیست.",
+  DEPOSIT_ALREADY_CREDITED: "این واریز قبلاً به حسابت اومده.",
+  CHAIN_VERIFICATION_UNAVAILABLE: "الان نمی‌تونیم واریز رو چک کنیم. چند دقیقه دیگه دوباره امتحان کن.",
+  // penguin and fights
+  ALREADY_OWNED: "اینو از قبل داری.",
+  ITEM_NOT_IN_CATALOG: "این وسیله دیگه تو فروشگاه نیست.",
+  NON_CASH_ITEM: "این وسیله با سکه فروخته نمی‌شه.",
+  LOADOUT_LOCKED: "وسایل امشب قفل شده. فردا می‌تونی عوضشون کنی.",
+  TASK_ALREADY_COMPLETED: "این کار رو امروز انجام دادی.",
+  ALREADY_CLAIMED: "جایزه‌ش رو قبلاً گرفتی.",
+  ALREADY_ACTIVE: "این از قبل روشنه.",
+  // hideout
+  INSUFFICIENT_RESOURCES: "جنس کافی نداری. یه کم صبر کن تا جمع بشه.",
+  BUILD_QUEUE_BUSY: "بنّاها سرشون شلوغه. بذار ساختمون قبلی تموم بشه.",
+  REQUIREMENT_NOT_MET: "هنوز شرایطش جور نیست. ببین چی کم داری.",
+  MOVE_COOLDOWN: "تازه اسباب‌کشی کردی. یه مدت دیگه می‌تونی دوباره جابه‌جا بشی.",
+  WORKS_MAXED: "ساخت‌وساز محله به آخرش رسیده.",
+  OFFER_GONE: "یکی زودتر این جنس رو خرید یا آگهی برداشته شد.",
+  TOO_MANY_OFFERS: "آگهی‌هات زیاد شده. اول یکی رو بردار.",
+  // crew and raids
+  CREW_HOUSING_FULL: "جا نداری. ساختمان اصلی رو بزرگ‌تر کن تا جای نیروی بیشتر باز بشه.",
+  CREW_REQUIRED: "برای این کار نیرو لازم داری. اول تو صفحه‌ی نیروها بهشون کار بده.",
+  RAID_COOLDOWN: "نیروهات هنوز خسته‌ن. یه کم صبر کن بعد دوباره دستبرد بزن.",
+  TARGET_SHIELDED: "این مخفیگاه فعلاً در امانه. بعداً سر بزن.",
+  INVALID_TARGET: "به این مخفیگاه نمی‌شه دستبرد زد.",
+  // expansion and godfather
+  MAX_HIDEOUTS: "بیشتر از این مخفیگاه نمی‌تونی داشته باشی.",
+  DISTRICT_TAKEN: "تو این محله از قبل مخفیگاه داری.",
+  NOT_GODFATHER: "این لطف فقط مال پدرخونده‌هاست، یعنی محله‌ای که دیشب برده.",
+  NOT_READY: "هنوز وقتش نرسیده.",
+};
+
+export function errorText(code: string, fallback?: string): string {
+  return errors[code] ?? fallback ?? errors.UNKNOWN;
+}
+
+// ---------- Fight replay ----------
+
+const moveName: Record<string, string> = {
+  QUICK_ATTACK: "ضربه‌ی سریع",
+  HEAVY_ATTACK: "ضربه‌ی سنگین",
+  ATTACK: "حمله",
+  BLOCK: "دفاع",
+  DEFEND: "دفاع",
+  DODGE: "جاخالی",
+  COUNTER: "ضدحمله",
+  SPECIAL: "حرکت ویژه",
+  IDLE: "منتظر",
+  DAMAGE: "آسیب",
+  HEAL: "جون گرفت",
+  EFFECT: "اثر",
+  ROUND: "دور",
+  END: "تموم شد",
+  STUN: "گیج شد",
+  BLEED: "زخمی شد",
+  FREEZE: "یخ زد",
+  SHIELD: "سپر",
+  RAGE: "عصبانی شد",
+  WIN: "برد",
+  LOSS: "باخت",
+  DRAW: "مساوی",
+};
+
+const stanceName: Record<string, string> = {
+  AGGRESSIVE: "حمله‌ای",
+  BALANCED: "متعادل",
+  DEFENSIVE: "دفاعی",
+};
+
+/** The fight engine labels events in English; this turns them into short Persian lines. */
+export function fightLabel(label: string | undefined, type: string): string {
+  if (!label) return moveName[type] ?? type;
+  const fixed: Record<string, string> = {
+    "item effect": "اثر وسیله",
+    "fight start": "شروع دعوا",
+    "rage +30% power": "عصبانی شد: ۳۰٪ زور بیشتر",
+    stunned: "گیج شده",
+    blocked: "دفاع کرد",
+    "block parry": "دفاع و ضربه",
+    dodged: "جاخالی داد",
+    counter: "ضدحمله",
+    strike: "ضربه",
+    "guard shield": "سپر گرفت",
+    "froze opponent": "حریف رو یخ زد",
+    "applied bleed": "حریف رو زخمی کرد",
+    "stunned opponent": "حریف رو گیج کرد",
+  };
+  if (fixed[label]) return fixed[label];
+  if (moveName[label]) return moveName[label];
+  let m = label.match(/^round (\d+)$/);
+  if (m) return `دور ${num(Number(m[1]))}`;
+  m = label.match(/^bleed (\d+)$/);
+  if (m) return `خونریزی ${num(Number(m[1]))}`;
+  m = label.match(/^stance (\w+)$/);
+  if (m) return `حالت ${stanceName[m[1]] ?? m[1]}`;
+  m = label.match(/^synergy (\w+)$/);
+  if (m) return m[1] === "FROST" ? "ست یخی جور شد" : `ست ${m[1]}`;
+  return label;
+}
+
+/** Fight explanations and tips from the engine, in Persian. */
+export function fightNote(text: string): string {
+  const fixed: Record<string, string> = {
+    "Your speed advantage granted first strike every round": "چون سریع‌تر بودی، هر دور اول تو زدی.",
+    "Opponent's speed advantage granted them first strike every round": "حریف سریع‌تر بود و هر دور اول اون زد.",
+    "Even speed: initiative came down to chance": "سرعت‌تون یکی بود، پس شانس تعیین کرد کی اول بزنه.",
+    "Opponent's counter build punished your attacks": "حریف آماده‌ی ضدحمله بود و حمله‌هات رو بی‌جواب نذاشت.",
+    "Your counter build punished their attacks": "آماده‌ی ضدحمله بودی و حمله‌هاش رو بی‌جواب نذاشتی.",
+    "Neither penguin could break the other within 30 rounds": "تو ۳۰ دور هیچ‌کدوم نتونستین اون یکی رو بزنین زمین.",
+    "More Power or a crit-focused Tactics build would have broken the stalemate":
+      "یه کم زور بیشتر یا زرنگی بیشتر، این مساوی رو به برد تبدیل می‌کرد.",
+    "You won but took heavy damage: more Guard would make wins safer":
+      "بردی ولی حسابی کتک خوردی. دفاع بیشتر بردهات رو راحت‌تر می‌کنه.",
+  };
+  if (fixed[text]) return fixed[text];
+  let m = text.match(/^You landed (\d+) critical hits$/);
+  if (m) return `${num(Number(m[1]))} تا ضربه‌ی محکم زدی.`;
+  m = text.match(/^Opponent landed (\d+) critical hits$/);
+  if (m) return `حریف ${num(Number(m[1]))} تا ضربه‌ی محکم زد.`;
+  m = text.match(/^Raise Guard above (\d+) to survive their burst$/);
+  if (m) return `دفاعت رو ببر بالای ${num(Number(m[1]))} تا زیر ضربه‌هاش دووم بیاری.`;
+  m = text.match(/^Raise Power above (\d+) to break through their defense$/);
+  if (m) return `زورت رو ببر بالای ${num(Number(m[1]))} تا دفاعش رو بشکنی.`;
+  return text;
+}
+
+// ---------- Input ----------
+
+/** Persian or Arabic digits typed by the player -> Latin digits the code can parse. */
+export function latinDigits(s: string): string {
+  return s
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
+/** Keeps only digits from what the player typed, Persian digits included. */
+export function digitsOnly(s: string): string {
+  return latinDigits(s).replace(/\D/g, "");
+}
+
+// ---------- Wallet history ----------
+
+/** Ledger reasons from the API (ledger_transactions.reason). Unknown ones show a plain fallback. */
+const ledgerReasons: Record<string, string> = {
+  activation_mint: "سکه‌ی شروع بازی",
+  dev_fund: "سکه‌ی آزمایشی",
+  fight_stake: "سکه‌ی دعوای امشب",
+  fight_stake_refund: "سکه‌ی دعوا برگشت",
+  fight_settlement: "نتیجه‌ی دعوا",
+  market_purchase: "خرید از فروشگاه",
+  referral_reward: "جایزه‌ی دعوت دوست",
+  task_reward: "جایزه‌ی کار روزانه",
+  turf_stake: "سکه‌ی جنگ محله‌ها",
+  turf_refund: "سکه‌ی جنگ محله‌ها برگشت",
+  turf_payout: "برد جنگ محله‌ها",
+  turf_house_cut: "سهم بازی از جنگ محله‌ها",
+  admin_grant: "هدیه از طرف بازی",
+  deposit: "واریز",
+  withdrawal: "برداشت",
+  withdrawal_release: "برداشت لغو شد، سکه برگشت",
+};
+
+export function ledgerReason(reason: string): string {
+  return ledgerReasons[reason] ?? "تراکنش";
+}

@@ -28,8 +28,9 @@ import { EmptyState } from "@/components/game/empty-state";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { buildingLabel } from "@/components/game/goods";
-import type { BuildingKey } from "@/lib/types";
+import type { BuildingKey, GoodKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ago, goodName, medalText, mentorName, mentorStep, num, signed } from "@/lib/fa";
 
 type Tab = "inbox" | "family" | "alerts";
 const POLL_MS = 5000;
@@ -39,15 +40,11 @@ function onAuthError(err: unknown, router: ReturnType<typeof useRouter>): ApiErr
     router.replace("/dev-login");
     return null;
   }
-  return err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not reach the city.");
+  return err instanceof ApiError ? err : new ApiError(0, "NETWORK");
 }
 
 function timeAgo(iso: string) {
-  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86400)}d`;
+  return ago(iso);
 }
 
 function InboxTab() {
@@ -83,13 +80,13 @@ function InboxTab() {
           if (name) router.push(`/messages/${encodeURIComponent(name)}`);
         }}
       >
-        <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Player name" aria-label="Player name" />
+        <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="اسم بازیکن" aria-label="اسم بازیکن" />
         <Button type="submit" variant="secondary" disabled={!to.trim()}>
-          Write
+          بنویس
         </Button>
       </form>
       {convs.length === 0 ? (
-        <EmptyState icon={Inbox} title="No messages yet" description="Write to a player by name, or talk to your family." />
+        <EmptyState icon={Inbox} title="هنوز پیامی نداری" description="اسم یه بازیکن رو بنویس و بهش پیام بده، یا تو گپ محله با هم‌محله‌ای‌ها حرف بزن." />
       ) : (
         <Card className="divide-y divide-border overflow-hidden">
           {convs.map((c) => (
@@ -107,11 +104,11 @@ function InboxTab() {
                   <span className="text-[10px] font-normal text-text-muted">{timeAgo(c.lastAt)}</span>
                 </p>
                 <p className={cn("truncate text-xs", c.unreadCount > 0 ? "text-text-primary" : "text-text-muted")}>
-                  {c.lastMine && "You: "}
+                  {c.lastMine && "خودت: "}
                   {c.lastBody}
                 </p>
               </div>
-              {c.unreadCount > 0 && <Badge variant="ice">{c.unreadCount}</Badge>}
+              {c.unreadCount > 0 && <Badge variant="ice">{num(c.unreadCount)}</Badge>}
             </Link>
           ))}
         </Card>
@@ -162,7 +159,7 @@ function FamilyTab() {
       setMessages((prev) => [...(prev ?? []), m]);
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Message not sent");
+      toast.error(err instanceof ApiError ? err.message : "پیامت نرفت. دوباره بفرست.");
       return false;
     }
   }
@@ -173,17 +170,17 @@ function FamilyTab() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-xs text-text-muted">
-        Everyone in your district fights for the same pot tonight. Plan it here.
+        امشب همه‌ی محله سر یه پول می‌جنگن. نقشه‌تون رو اینجا بچینین.
       </p>
       {messages.length === 0 ? (
-        <EmptyState icon={Users} title="The room is quiet" description="Be the first to speak to your family." />
+        <EmptyState icon={Users} title="هنوز کسی چیزی نگفته" description="تو اولین نفر باش و یه سلام بده." />
       ) : (
         <Card className="p-3">
           <ChatLog messages={messages} showSender />
         </Card>
       )}
       <div className="sticky bottom-24 bg-background/80 py-2 backdrop-blur">
-        <ChatComposer onSend={send} placeholder="Message your family" />
+        <ChatComposer onSend={send} placeholder="به هم‌محله‌ای‌ها بگو…" />
       </div>
     </div>
   );
@@ -206,15 +203,15 @@ function describe(n: GameNotification): { text: string; href?: string } {
   const p = n.payload as Record<string, string | number>;
   switch (n.kind) {
     case "message":
-      return { text: `${p.from} sent you a message`, href: `/messages/${encodeURIComponent(String(p.from))}` };
+      return { text: `${p.from} بهت پیام داد`, href: `/messages/${encodeURIComponent(String(p.from))}` };
     case "build_complete":
-      return { text: `${buildingLabel[p.building as BuildingKey] ?? p.building} reached level ${p.level}`, href: "/hideout" };
+      return { text: `${buildingLabel[p.building as BuildingKey] ?? p.building} رسید به سطح ${num(Number(p.level))}`, href: "/hideout" };
     case "fight_result": {
       const r = String(p.result);
-      const word = r === "WIN" ? "won" : r === "LOSS" ? "lost" : "drew";
+      const word = r === "WIN" ? "بردی" : r === "LOSS" ? "باختی" : "مساوی کردی";
       const delta = Number(p.coinsDelta);
       return {
-        text: `You ${word} last night's fight (${delta >= 0 ? "+" : ""}${delta} coins)`,
+        text: `دعوای دیشب رو ${word} (${signed(delta)} سکه)`,
         href: p.fightId ? `/battle/result/${p.fightId}` : "/battle",
       };
     }
@@ -222,29 +219,29 @@ function describe(n: GameNotification): { text: string; href?: string } {
       const o = String(p.outcome);
       const text =
         o === "WON"
-          ? `Your district took the city: +${p.payout} coins`
+          ? `محله‌ت شهر رو گرفت! ${num(Number(p.payout))} سکه گیرت اومد`
           : o === "LOST"
-            ? "Your district lost the turf war"
-            : "No turf war for your district: stake returned";
+            ? "محله‌ت جنگ محله‌ها رو باخت"
+            : "محله‌ت امشب جنگ نداشت، سکه‌هات برگشت";
       return { text, href: "/city" };
     }
     case "achievement":
-      return { text: `Achievement unlocked: ${p.title} (+${p.fish} fish, +${p.xp} XP)`, href: "/profile" };
+      return { text: `مدال تازه گرفتی: ${medalText(String(p.key), String(p.title)).title} (${num(Number(p.fish))} ماهی و ${num(Number(p.xp))} امتیاز)`, href: "/profile" };
     case "streak":
-      return { text: `Day ${p.day} streak claimed: +${p.fish} fish`, href: "/profile" };
+      return { text: `جایزه‌ی روز ${num(Number(p.day))} رو گرفتی: ${num(Number(p.fish))} ماهی`, href: "/profile" };
     case "trade_sold":
-      return { text: `${p.buyer} bought ${p.qty} ${p.good} from you: +${p.fish} fish`, href: `/trade?good=${p.good}` };
+      return { text: `${p.buyer} ازت ${num(Number(p.qty))} تا ${goodName[p.good as GoodKey] ?? p.good} خرید. ${num(Number(p.fish))} ماهی گیرت اومد`, href: `/trade?good=${p.good}` };
     case "mentor":
-      return { text: `Mission done: ${p.title} (+${p.fish} fish, +${p.xp} XP)`, href: "/home" };
+      return { text: `${mentorName}: «${mentorStep({ key: String(p.key), title: String(p.title) }).title}» تموم شد (${num(Number(p.fish))} ماهی و ${num(Number(p.xp))} امتیاز)`, href: "/home" };
     case "raided":
       return {
         text: p.lost
-          ? `${p.from} raided ${p.hideout} and got away with goods`
-          : `${p.from} tried to raid ${p.hideout}. Your muscle threw them out`,
+          ? `${p.from} به ${p.hideout} دستبرد زد و جنس برد`
+          : `${p.from} خواست به ${p.hideout} دستبرد بزنه، قلدرهات بیرونش کردن`,
         href: "/raids",
       };
     case "scout_caught":
-      return { text: `Your lookouts caught a spy from ${p.from}`, href: "/raids" };
+      return { text: `دیده‌بان‌هات یه جاسوس از طرف ${p.from} گرفتن`, href: "/raids" };
   }
 }
 
@@ -270,7 +267,7 @@ function AlertsTab() {
 
   if (error && !items) return <ErrorState message={error.message} onRetry={load} />;
   if (!items) return <LoadingState rows={4} />;
-  if (items.length === 0) return <EmptyState icon={Bell} title="Nothing yet" description="Builds, fights and turf wars show up here." />;
+  if (items.length === 0) return <EmptyState icon={Bell} title="فعلاً خبری نیست" description="هر وقت ساختمونی تموم بشه، دعوا کنی یا محله‌ها بجنگن، اینجا خبرش میاد." />;
 
   return (
     <Card className="divide-y divide-border overflow-hidden">
@@ -305,18 +302,18 @@ function MessagesHub() {
   return (
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tighter">MESSAGES</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">پیام‌ها</h1>
       </header>
       <Tabs value={tab} onValueChange={(v) => router.replace(`/messages?tab=${v}`, { scroll: false })}>
         <TabsList className="w-full">
           <TabsTrigger value="inbox" className="flex-1">
-            <MessageCircle className="size-3.5" /> Inbox
+            <MessageCircle className="size-3.5" /> پیام‌ها
           </TabsTrigger>
           <TabsTrigger value="family" className="flex-1">
-            <Users className="size-3.5" /> Family
+            <Users className="size-3.5" /> گپ محله
           </TabsTrigger>
           <TabsTrigger value="alerts" className="flex-1">
-            <Bell className="size-3.5" /> Alerts
+            <Bell className="size-3.5" /> خبرها
           </TabsTrigger>
         </TabsList>
       </Tabs>
