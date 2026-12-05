@@ -660,6 +660,9 @@ truth.
   dummies marked «فقط تمرین»; save button «آماده‌ی دعوا» saves even an unchanged default plan),
   `/play/battle/result/{id}` (19: both fighters, verdict, coins with the test tag, XP and rating,
   the replay with play/pause/scrub/speed only, why, tip, what-if analysis, revenge, verify link),
+  `/play/war` (20: winner, tie, live and "nobody yet" states, district table by the server's
+  `weightMilli` (the reference's win-rate formula is not used), your share from `GET /turf`
+  `me.latest` with the test tag, weekly holder, revenge requests; polls every 5 s),
   `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.
