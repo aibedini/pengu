@@ -653,6 +653,9 @@ truth.
   (04), `/play/city` (05), `/play/district` (workshop, 06), `/play/godfather` (13), `/play/market` (08-10, tabs buy/sell/mine/storage
   in `?tab=`), `/play/research` (07), `/play/crew` (11), `/play/raids` (15, `?tab=intel` for 14), `/play/hideouts` (12), `/play/battle` (battle hub: steps on the server
   countdown, stake with the test tag, plan summary, opponent, last result),
+  `/play/battle/plan` (18: the four stats with steppers, cosmetic gear slots linking to the penguin,
+  one card per phase instead of the reference's stances, finisher, perks, practice against
+  dummies marked «فقط تمرین»; save button «آماده‌ی دعوا» saves even an unchanged default plan),
   `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.
