@@ -1531,3 +1531,30 @@ export const profileText = {
   logoutFailed: "نشد خارج بشی. دوباره امتحان کن.",
   joined: (date: string) => `عضو از ${date}`,
 };
+
+/** /play/leaderboard (handoff 26). Ranks come from the server. */
+export const boardText = {
+  title: "بهترین‌ها",
+  sub: "کی بالای جدول شهره؟",
+  back: "برگرد",
+  periods: { global: "کل", weekly: "این هفته", streak: "برد پشت سر هم" } as Record<string, string>,
+  periodNote: {
+    global: "بر اساس امتیاز رتبه‌ی دعواهای شبانه",
+    weekly: "فقط دعواهای این هفته",
+    streak: "بیشترین برد پشت سر هم الان",
+  } as Record<string, string>,
+  you: "خودت",
+  yourPlace: "جای تو",
+  notRanked: "هنوز تو این جدول نیستی. یه شب دعوا کن تا اسمت بیاد.",
+  outside: "بیرون از این صفحه‌ای؛ جای دقیقت این‌جاست:",
+  level: (n: number) => `سطح ${num(n)}`,
+  record: (w: number, l: number, d: number) => `${num(w)} برد • ${num(l)} باخت • ${num(d)} مساوی`,
+  winRate: (n: number) => `${num(n)}٪ برد`,
+  streak: (n: number) => `${num(n)} برد پشت سر هم`,
+  rating: "امتیاز",
+  tie: "هم‌امتیاز",
+  more: "بیشتر نشون بده",
+  empty: "هنوز کسی تو این جدول نیست.",
+  emptySub: "اولین دعواهای شبانه که تموم بشه، جدول پر می‌شه.",
+  watch: "فیلم آخرین دعوات",
+};

@@ -76,6 +76,20 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 	})
 }
 
+// optionalAuth attaches the signed-in user when the session cookie is
+// valid and lets anonymous requests through unchanged (public pages that
+// mark the caller's own row, like the leaderboard).
+func (s *Server) optionalAuth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
+			if user, _, err := s.store.GetSessionUser(r.Context(), auth.HashSessionToken(cookie.Value)); err == nil {
+				r = r.WithContext(context.WithValue(r.Context(), ctxUserKey, &user))
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // setSessionCookie writes the session cookie: HttpOnly, SameSite=Lax,
 // Secure only in production, 7-day TTL by default (config SESSION_TTL_HOURS).
 func (s *Server) setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {

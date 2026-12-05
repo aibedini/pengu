@@ -211,7 +211,7 @@ func (s *Server) Router() http.Handler {
 		r.With(s.requireAuth).Get("/wallet", s.handleWallet)
 		r.With(s.requireAuth).Get("/home", s.handleHome)
 		r.Route("/leaderboard", func(r chi.Router) {
-			r.Get("/", s.handleLeaderboard)
+			r.With(s.optionalAuth).Get("/", s.handleLeaderboard)
 			r.With(s.requireAuth).Get("/me", s.handleLeaderboardMe)
 		})
 		r.Route("/dev", func(r chi.Router) {

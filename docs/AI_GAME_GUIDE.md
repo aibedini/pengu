@@ -675,7 +675,9 @@ truth.
   groups, deep links mapped to /play with `toPlay`, opening the page marks all read), `/play/achievements` (25: all medals, earned or not, with filter; the server awards them, no claim
   step and no per-medal progress in the API yet), `/play/profile` (27: rank art, level and XP from
   `GET /progress`, rank ladder, quick links, settings: language (Persian only for now), "less
-  motion" saved on the device as `html.reduce-motion`, sign out via `POST /auth/logout`), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
+  motion" saved on the device as `html.reduce-motion`, sign out via `POST /auth/logout`), `/play/leaderboard` (26: global/weekly/streak tabs, podium, "same score" tags, top 50 then 100,
+  your own row pinned below when outside the list; `GET /leaderboard` is public but marks
+  `isCurrentUser` when a session cookie comes with it), `/play/night-market` (17: cosmetic gear for coins or vouchers, slot and rarity filters, refresh
   countdown from `refreshesAt`, owned marks from `GET /penguin`, a detail sheet with price, balance
   and balance after; short balance links to the wallet; no stats or effect texts because gear is
   cosmetic).
