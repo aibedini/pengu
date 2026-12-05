@@ -128,6 +128,23 @@ func TestHideoutBuildFlow(t *testing.T) {
 			t.Errorf("%s %s: %d %v, want 400 %s", tc.path, tc.body, status, body, tc.code)
 		}
 	}
+
+	// A speakeasy needs fish market 3: it is listed as locked and refused.
+	time.Sleep(time.Second) // let the limiter refill
+	_, body = c.do("GET", "/api/v1/hideout", "", cookie, "")
+	var speakeasy map[string]any
+	for _, o := range body["options"].([]any) {
+		if m := o.(map[string]any); m["building"] == hideout.Speakeasy {
+			speakeasy = m
+		}
+	}
+	if speakeasy == nil || len(speakeasy["missing"].([]any)) != 1 || speakeasy["next"] == nil {
+		t.Fatalf("speakeasy option = %v", speakeasy)
+	}
+	status, body = c.do("POST", "/api/v1/hideout/buildings/4/upgrade", `{"building":"speakeasy"}`, cookie, "")
+	if status != 409 || body["code"] != "REQUIREMENT_NOT_MET" {
+		t.Fatalf("locked speakeasy: %d %v, want 409 REQUIREMENT_NOT_MET", status, body)
+	}
 }
 
 // Concurrent upgrade requests must start exactly one construction and pay

@@ -24,6 +24,7 @@ var (
 	ErrMaxLevel           = errors.New("hideout: building is at max level")
 	ErrHeadquartersTooLow = errors.New("hideout: headquarters level too low")
 	ErrInsufficientStock  = errors.New("hideout: not enough resources")
+	ErrLocked             = errors.New("hideout: building requirements not met")
 )
 
 // Building is one constructed building.
@@ -57,6 +58,51 @@ type View struct {
 	Cap          int64 // whole units per resource
 	Buildings    []Building
 	Queue        *QueueItem
+	Options      []Option
+}
+
+// Option is one catalog building as this hideout sees it: what the next
+// level costs here (after discounts) and what still blocks it.
+type Option struct {
+	Spec    BuildingSpec
+	Level   int // 0 = not built
+	Slot    int // -1 = not built
+	Next    *NextLevel
+	Missing []Requirement // unmet requirements to found it (level 0 only)
+	NeedsHQ bool          // next level is above the headquarters level
+}
+
+// NextLevel is the price and duration of the next level of a building.
+type NextLevel struct {
+	Level   int
+	Cost    Cost
+	Seconds int64
+}
+
+// options lists every catalog building for a hideout in catalog order.
+func options(buildings []Building, levels Levels, racket string) []Option {
+	slotOf := map[string]int{}
+	for _, b := range buildings {
+		slotOf[b.Key] = b.Slot
+	}
+	out := make([]Option, 0, len(Catalog))
+	for _, spec := range Catalog {
+		o := Option{Spec: spec, Level: levels[spec.Key], Slot: -1}
+		if slot, ok := slotOf[spec.Key]; ok {
+			o.Slot = slot
+		}
+		if o.Level < MaxLevel {
+			next := o.Level + 1
+			o.Next = &NextLevel{Level: next, Cost: ConstructionCost(spec, next, racket, levels),
+				Seconds: int64(ConstructionTime(spec, next, levels).Seconds())}
+			o.NeedsHQ = spec.Key != Headquarters && next > levels[Headquarters]
+		}
+		if o.Level == 0 {
+			o.Missing = MissingRequirements(spec, levels)
+		}
+		out = append(out, o)
+	}
+	return out
 }
 
 // Service runs hideout operations against Postgres.
@@ -263,6 +309,7 @@ func (s *Service) view(ctx context.Context, tx pgx.Tx, c *hideoutRow, at time.Ti
 		Cap:       capUnits,
 		Buildings: c.buildings,
 		Queue:     q,
+		Options:   options(c.buildings, levels, c.racket),
 	}, nil
 }
 
@@ -365,7 +412,10 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 	if building != Headquarters && target > levels[Headquarters] {
 		return View{}, ErrHeadquartersTooLow
 	}
-	cost := UpgradeCost(spec, target, c.racket)
+	if target == 1 && len(MissingRequirements(spec, levels)) > 0 {
+		return View{}, ErrLocked
+	}
+	cost := ConstructionCost(spec, target, c.racket, levels)
 	if !CanAfford(c.stock, cost) {
 		return View{}, ErrInsufficientStock
 	}
@@ -375,7 +425,7 @@ func (s *Service) Upgrade(ctx context.Context, userID string, slot int, building
 	if err != nil {
 		return View{}, err
 	}
-	finishes := now.Add(UpgradeTime(spec, target))
+	finishes := now.Add(ConstructionTime(spec, target, levels))
 	var queueID string
 	if err := tx.QueryRow(ctx,
 		`INSERT INTO build_queue (hideout_id, slot, building, target_level, cost, started_at, finishes_at)

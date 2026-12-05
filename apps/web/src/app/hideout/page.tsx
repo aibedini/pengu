@@ -3,21 +3,23 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock, Hammer, Lock, Map as MapIcon, Plus, Warehouse } from "lucide-react";
+import { Check, Clock, Hammer, Lock, Map as MapIcon, Plus, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 
-import { ApiError, getHideout, getHideoutCatalog, upgradeBuilding } from "@/lib/api";
-import type { BuildingKey, GoodKey, Hideout, HideoutCatalog } from "@/lib/types";
+import { ApiError, getHideout, upgradeBuilding } from "@/lib/api";
+import type { BuildingKey, BuildingRequirement, GoodKey, Hideout, HideoutOption } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
-import { buildingLabel, compact, formatDuration, goodMeta } from "@/components/game/goods";
+import { buildingIcon, buildingLabel, compact, formatDuration, goodMeta } from "@/components/game/goods";
 import { cn } from "@/lib/utils";
 
-const SLOTS = 8;
+/** Lots in a hideout; lot 0 is always the headquarters. Matches hideout.MaxSlot. */
+const SLOTS = 10;
 
 /** Seconds elapsed on the client clock since the server snapshot. */
 function useNow(intervalMs = 1000) {
@@ -34,27 +36,30 @@ function clientNow() {
   return Date.now();
 }
 
-function resolveCost(cost: Record<string, number>, racket: GoodKey): [GoodKey, number][] {
-  return Object.entries(cost).map(([k, v]) => [(k === "racket" ? racket : k) as GoodKey, v]);
+function costEntries(cost: Record<string, number>): [GoodKey, number][] {
+  return Object.entries(cost) as [GoodKey, number][];
+}
+
+function requirementText(r: BuildingRequirement) {
+  return `${buildingLabel[r.building]} ${r.level}`;
 }
 
 export default function HideoutPage() {
   const router = useRouter();
   const [hideout, setHideout] = React.useState<Hideout | null>(null);
-  const [catalog, setCatalog] = React.useState<HideoutCatalog | null>(null);
   const [fetchedAt, setFetchedAt] = React.useState(0);
   const [error, setError] = React.useState<ApiError | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [busySlot, setBusySlot] = React.useState<number | null>(null);
+  const [openLot, setOpenLot] = React.useState<number | null>(null);
   const now = useNow();
 
   const refetch = React.useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [h, c] = await Promise.all([getHideout(), getHideoutCatalog()]);
+      const h = await getHideout();
       setHideout(h);
-      setCatalog(c);
       setFetchedAt(clientNow());
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -87,7 +92,8 @@ export default function HideoutPage() {
       const h = await upgradeBuilding(slot, building);
       setHideout(h);
       setFetchedAt(clientNow());
-      toast.success("Construction started");
+      setOpenLot(null);
+      toast.success(`${buildingLabel[h.queue?.building ?? building ?? "headquarters"]} is under construction`);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Could not start construction");
     } finally {
@@ -103,7 +109,7 @@ export default function HideoutPage() {
     );
   }
 
-  if (error || !hideout || !catalog) {
+  if (error || !hideout) {
     return (
       <main className="flex flex-1 flex-col justify-center px-4 py-6">
         <ErrorState message={error?.message} onRetry={refetch} />
@@ -119,26 +125,20 @@ export default function HideoutPage() {
     if (g.amount >= hideout.capacity) return g.amount;
     return Math.min(hideout.capacity, g.amount + g.perHour * elapsedH);
   };
-  const levels = new Map(hideout.buildings.map((b) => [b.building, b.level]));
-  const hqLevel = levels.get("headquarters") ?? 1;
-  const bySlot = new Map(hideout.buildings.map((b) => [b.slot, b]));
-  const unbuilt = catalog.buildings.filter((b) => !levels.has(b.key));
+  const bySlot = new Map(hideout.options.filter((o) => o.slot !== null).map((o) => [o.slot as number, o]));
+  const unbuilt = hideout.options.filter((o) => o.level === 0);
   const queue = hideout.queue;
-  const firstEmpty = Array.from({ length: SLOTS }, (_, i) => i).find((i) => !bySlot.has(i));
+  const affordable = (o: HideoutOption) => !!o.next && costEntries(o.next.cost).every(([k, v]) => stock(k) >= v);
+  const canBuild = (o: HideoutOption) =>
+    !queue && busySlot === null && !!o.next && !o.needsHeadquarters && o.missing.length === 0 && affordable(o);
+  const firstEmpty = Array.from({ length: SLOTS }, (_, i) => i).find((i) => !bySlot.has(i) && queue?.slot !== i);
+  const opened = openLot === null ? null : (bySlot.get(openLot) ?? null);
 
-  function nextLevelInfo(key: BuildingKey, level: number) {
-    const spec = catalog?.buildings.find((b) => b.key === key);
-    const next = spec?.levels.find((l) => l.level === level + 1);
-    if (!next) return null;
-    const cost = resolveCost(next.cost, racket);
-    const affordable = cost.every(([k, v]) => stock(k) >= v);
-    return { cost, seconds: next.buildSeconds, affordable };
-  }
-
-  function CostLine({ cost }: { cost: [GoodKey, number][] }) {
+  function costLine(option: HideoutOption) {
+    if (!option.next) return <span className="text-xs text-text-muted">Max level</span>;
     return (
-      <span className="flex flex-wrap gap-x-2 text-xs tabular-nums text-text-muted">
-        {cost.map(([k, v]) => {
+      <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-text-muted">
+        {costEntries(option.next.cost).map(([k, v]) => {
           const Icon = goodMeta[k].icon;
           return (
             <span key={k} className={cn("inline-flex items-center gap-1", stock(k) < v && "text-danger")}>
@@ -146,8 +146,19 @@ export default function HideoutPage() {
             </span>
           );
         })}
+        <span className="inline-flex items-center gap-1">
+          <Clock className="size-3" /> {formatDuration(option.next.buildSeconds)}
+        </span>
       </span>
     );
+  }
+
+  /** Why the next level cannot start yet, or null when only stock or the queue matter. */
+  function blocker(o: HideoutOption): string | null {
+    if (!o.next) return "Max level";
+    if (o.missing.length > 0) return `Needs ${o.missing.map(requirementText).join(" · ")}`;
+    if (o.needsHeadquarters) return `Needs Headquarters ${o.next.level}`;
+    return null;
   }
 
   return (
@@ -185,7 +196,7 @@ export default function HideoutPage() {
         })}
       </Card>
       <p className="-mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
-        <Warehouse className="size-3" /> Stash holds {compact(hideout.capacity)} of each good
+        <Warehouse className="size-3" /> Storage holds {compact(hideout.capacity)} of each good
       </p>
 
       {/* Construction */}
@@ -210,85 +221,153 @@ export default function HideoutPage() {
         </Card>
       )}
 
-      {/* Slots */}
-      <section aria-label="Buildings" className="flex flex-col gap-3">
-        {Array.from({ length: SLOTS }, (_, slot) => {
-          const b = bySlot.get(slot);
-          if (b) {
-            const info = nextLevelInfo(b.building, b.level);
-            const capped = b.building !== "headquarters" && b.level >= hqLevel;
-            const building = queue?.slot === slot;
+      {/* Lots */}
+      <section aria-label="Lots" className="flex flex-col gap-2">
+        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
+          Lots · {bySlot.size}/{SLOTS} built
+        </span>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {Array.from({ length: SLOTS }, (_, slot) => {
+            const o = bySlot.get(slot);
+            const underway = queue?.slot === slot;
+            if (!o) {
+              const ready = slot === firstEmpty && unbuilt.some(canBuild);
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  onClick={() => setOpenLot(slot)}
+                  className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-border p-3 text-text-muted transition-colors hover:border-ice/50 hover:text-text-primary"
+                >
+                  <Plus className="size-5" strokeWidth={1.5} />
+                  <span className="text-xs">{underway ? "Breaking ground" : "Empty lot"}</span>
+                  {ready && !underway && <span className="size-1.5 rounded-full bg-ice" aria-label="Something can be built" />}
+                </button>
+              );
+            }
+            const Icon = buildingIcon[o.building];
             return (
-              <Card key={slot} className="flex items-center gap-3 p-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated font-display text-sm font-bold tabular-nums">
-                  {b.level}
+              <button
+                key={slot}
+                type="button"
+                onClick={() => setOpenLot(slot)}
+                className={cn(
+                  "relative flex min-h-24 flex-col items-start gap-2 rounded-2xl border border-border bg-surface p-3 text-left transition-colors hover:border-ice/50",
+                  underway && "border-ice/50"
+                )}
+              >
+                <span className="flex w-full items-center justify-between">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated">
+                    <Icon className="size-5" strokeWidth={1.5} />
+                  </span>
+                  <Badge variant={underway ? "ice" : "default"} className="tabular-nums">
+                    {underway ? <Hammer className="size-3" /> : null}
+                    Lv {o.level}
+                  </Badge>
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-sm font-semibold tracking-tight">{buildingLabel[b.building]}</p>
-                  {info ? (
-                    <div className="flex flex-col gap-0.5">
-                      <CostLine cost={info.cost} />
-                      <span className="text-[11px] text-text-muted">{formatDuration(info.seconds)}</span>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-text-muted">Max level</span>
-                  )}
-                </div>
-                {building ? (
-                  <Badge variant="ice">Building</Badge>
-                ) : capped ? (
-                  <Badge>
-                    <Lock className="size-3" /> HQ {hqLevel + 1}
+                <span className="font-display text-sm font-semibold tracking-tight">{o.name}</span>
+                {canBuild(o) && <span className="absolute right-3 bottom-3 size-1.5 rounded-full bg-ice" aria-label="Can upgrade" />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <Sheet open={openLot !== null} onOpenChange={(open) => !open && setOpenLot(null)}>
+        <SheetContent>
+          {openLot !== null && opened && (
+            <>
+              <SheetHeader>
+                <SheetTitle>
+                  {opened.name} · level {opened.level}
+                </SheetTitle>
+                <SheetDescription>{opened.description}</SheetDescription>
+              </SheetHeader>
+              <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5 pt-0">
+                <Card className="flex flex-col gap-1 p-4">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Each level</span>
+                  <p className="text-sm">{opened.effect}</p>
+                </Card>
+                {opened.next && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
+                      Level {opened.next.level}
+                    </span>
+                    {costLine(opened)}
+                  </div>
+                )}
+                {blocker(opened) ? (
+                  <Badge className="self-start">
+                    <Lock className="size-3" /> {blocker(opened)}
+                  </Badge>
+                ) : queue?.slot === openLot ? (
+                  <Badge variant="ice" className="self-start">
+                    Under construction
                   </Badge>
                 ) : (
-                  info && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={!!queue || !info.affordable || busySlot !== null}
-                      onClick={() => build(slot)}
-                    >
-                      <Hammer /> Upgrade
-                    </Button>
-                  )
+                  <Button disabled={!canBuild(opened)} onClick={() => build(openLot)}>
+                    <Hammer /> {queue ? "Another job is running" : affordable(opened) ? "Upgrade" : "Not enough goods"}
+                  </Button>
                 )}
-              </Card>
-            );
-          }
-          // Offer new buildings in the first empty lot only; one choice list is enough.
-          if (unbuilt.length === 0 || slot !== firstEmpty) return null;
-          return (
-            <Card key={slot} className="flex flex-col gap-3 border-dashed p-4">
-              <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-                <Plus className="size-3" /> New building · lot {slot}
-              </span>
-              <div className="flex flex-col gap-2">
-                {unbuilt.map((spec) => {
-                  const info = nextLevelInfo(spec.key, 0);
-                  if (!info) return null;
-                  return (
-                    <div key={spec.key} className="flex items-center gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium">{buildingLabel[spec.key]}</p>
-                        <p className="text-[11px] text-text-muted">{spec.description}</p>
-                        <CostLine cost={info.cost} />
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={!!queue || !info.affordable || busySlot !== null}
-                        onClick={() => build(slot, spec.key)}
-                      >
-                        Build
-                      </Button>
-                    </div>
-                  );
-                })}
               </div>
-            </Card>
-          );
-        })}
-      </section>
+            </>
+          )}
+          {openLot !== null && !opened && (
+            <>
+              <SheetHeader>
+                <SheetTitle>Empty lot</SheetTitle>
+                <SheetDescription>Pick what the family builds here. Each building can stand once.</SheetDescription>
+              </SheetHeader>
+              <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-5 pt-0">
+                {unbuilt.length === 0 && <p className="text-sm text-text-muted">Every building is already standing.</p>}
+                {[...unbuilt]
+                  .sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0))
+                  .map((o) => {
+                    const Icon = buildingIcon[o.building];
+                    const locked = o.missing.length > 0;
+                    return (
+                      <Card key={o.building} className={cn("flex flex-col gap-2 p-4", locked && "opacity-70")}>
+                        <div className="flex items-start gap-3">
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated">
+                            {locked ? <Lock className="size-4" /> : <Icon className="size-5" strokeWidth={1.5} />}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-display text-sm font-semibold tracking-tight">{o.name}</p>
+                            <p className="text-xs text-text-muted">{o.effect}</p>
+                          </div>
+                        </div>
+                        {o.requires.length > 0 && (
+                          <p className="flex flex-wrap gap-x-3 text-[11px] text-text-muted">
+                            {o.requires.map((r) => {
+                              const met = !o.missing.some((m) => m.building === r.building);
+                              return (
+                                <span key={r.building} className={cn("inline-flex items-center gap-1", met ? "text-success" : "text-danger")}>
+                                  {met ? <Check className="size-3" /> : <Lock className="size-3" />}
+                                  {requirementText(r)}
+                                </span>
+                              );
+                            })}
+                          </p>
+                        )}
+                        <div className="flex items-center justify-between gap-3">
+                          {costLine(o)}
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={!canBuild(o)}
+                            onClick={() => build(openLot, o.building)}
+                          >
+                            Build
+                          </Button>
+                        </div>
+                      </Card>
+                    );
+                  })}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </main>
   );
 }
