@@ -159,15 +159,31 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
 
 ## 5. The penguin and the night fight
 
-- **Stats:** power, guard, speed, tactics, plus level, combatRating and XP. HP = 100 + 5 × guard.
-- **Equipment slots:** HEAD, BODY, GADGET, TACTIC. Rarity runs COMMON < RARE < EPIC < LEGENDARY
-  (tokens `--color-common/rare/epic/legendary`).
-- **Stance:** AGGRESSIVE, BALANCED or DEFENSIVE. The equipped tactic item sets it ("Frozen
-  Bulwark" → defensive; "Slipstream Feint" and "Peck Order" → aggressive). Otherwise the stat
-  build decides. The player does not pick a stance directly.
-- **Engine v1.1.0** is deterministic and server-side. It has up to 30 rounds, an energy economy
-  (start 60, max 100, +25 per round), moves (quick, heavy, block, dodge, counter, special), crits,
-  and statuses (FREEZE, BLEED, SHIELD, RAGE, STUN).
+- **Engine v2.0.0** (`apps/api/internal/fight`). Coins never buy fight power. Every fighter spends
+  the same **40-point budget** on power, guard, speed and tactics (each 4–18). HP = 180 + 7 × guard.
+  - **power** = damage; **guard** = HP and armor; **speed** = initiative and dodging;
+    **tactics** = accuracy, crits (a crit goes through 75% of guard) and GUARD parry chance.
+- **Fight plan:** three cards, one per phase (exchanges 1–4, 5–8, 9+). RUSH beats FEINT, FEINT beats
+  GUARD, GUARD beats RUSH. The winning card gets the upper hand for that phase (+25% damage,
+  +10% accuracy). RUSH hits harder but is easier to hit; GUARD takes less and can parry; FEINT
+  ignores half of guard.
+- **Finisher:** one double-damage strike per fight, fired by a chosen trigger
+  (OPPONENT_HP_BELOW_30, SELF_HP_BELOW_40, EXCHANGE_6). A GUARD card can parry it (50%).
+- **Perks:** 9 small traits (ICE_BLADE, DEEP_CUT, WALL, SECOND_WIND, FIRST_STRIKE, THICK_SKIN,
+  HUNTER, COOL_HEAD, RAGE), each worth about +1–5% win rate. Slots by level: 1 (level 1–2),
+  2 (level 3–5), 3 (level 6+).
+- **Length:** at most 15 exchanges; from exchange 12 damage grows 10% per exchange (fatigue); if
+  nobody is down after 15, the judges decide by HP share.
+- **Fair seeds (commit-reveal):** at lock time the server creates a secret for the night and stores
+  its hash. Seed = hash(secret, fight id, both user ids). The secret is revealed after the night
+  ran, and each fight stores its exact inputs (`fights.inputs`), so anyone can re-run it.
+- **Items are cosmetic** for fights. Prep points no longer change a fight.
+- **Balance:** `go run ./cmd/fight-balance -n 400` (in `apps/api`) prints archetype matchups,
+  the card-edge curve, perk values and finisher triggers. Targets: matchups 40–60%, each won phase
+  about +10%, perks +1–5%, draws under 1%, 9–13 exchanges. `TestBalance` guards the range.
+- **Saved builds** live in `fight_builds`; a player without one fights with the default
+  (10/10/10/10, plan GUARD, FEINT, RUSH, finisher OPPONENT_HP_BELOW_30). The build editing endpoint
+  and screen are the next step.
 - **The client only replays `FightDetail.events`.** Never simulate. Each event has `seq`, `type`,
   `actor` (PLAYER/OPPONENT/SYSTEM) and `data` (amount, crit, HP, energy). `explanation[]` and
   `recommendation` are server text to display.
@@ -176,8 +192,7 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   the item received.
 - **Loadout:** `PUT /penguin/loadout` (Idempotency-Key header) is rejected after the lock (409).
 - **Daily tasks** (`/tasks`): open_intel, review_replay, configure_loadout, training (3×) and
-  visit_market. They reward XP, voucher coins and prep points (prep points add a small power boost,
-  capped).
+  visit_market. They reward XP, voucher coins and prep points (prep points no longer affect fights in v2).
 - **Battle phases** (`/battle/today`): PREP → LOCKED → FIGHTING → SETTLED. **Readiness** (`/home`):
   READY, NEEDS_COINS, NEEDS_LOADOUT or LOCKED.
 

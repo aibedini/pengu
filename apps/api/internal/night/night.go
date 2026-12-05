@@ -84,6 +84,10 @@ func (s *Service) LockPlayers(ctx context.Context, night time.Time, players []st
 			skipped++
 		}
 	}
+	// Commit to tonight's secret before any fight exists (commit-reveal).
+	if _, err := s.store.EnsureNightSecret(ctx, nightStr); err != nil {
+		return locked, skipped, err
+	}
 	if err := s.store.MarkNightLocked(ctx, nightStr); err != nil {
 		return locked, skipped, err
 	}
@@ -172,9 +176,17 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 		fought[id] = true
 	}
 
-	// Snapshot every locked player not already fought tonight.
+	secret, err := s.store.EnsureNightSecret(ctx, nightStr)
+	if err != nil {
+		return err
+	}
+
+	// Snapshot every locked player not already fought tonight. In v2 the
+	// fight uses only the saved build (equal 40-point budget); items are
+	// cosmetic and recorded for display.
 	prepDay := prepDayFor(nightStr)
 	statsByUser := map[string]store.CombatStats{}
+	buildByUser := map[string]fight.Build{}
 	for _, userID := range locked {
 		if fought[userID] {
 			continue
@@ -184,12 +196,17 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 			log.Printf("night: combat stats %s: %v", userID, err)
 			continue
 		}
+		build, err := s.buildForFight(ctx, userID, cs.Level)
+		if err != nil {
+			log.Printf("night: build %s: %v", userID, err)
+			continue
+		}
+		cs.CombatRating = fight.CombatRating(build)
 		statsByUser[userID] = cs
-		resolved := combatantForFight(cs)
+		buildByUser[userID] = build
 		loadoutSnapshot := map[string]any{
 			"itemNames": cs.EquippedItemNames,
-			"stance":    resolved.Stance,
-			"synergy":   resolved.Synergy,
+			"build":     build,
 		}
 		if err := s.store.InsertSnapshot(ctx, nightStr, cs, loadoutSnapshot); err != nil {
 			return err
@@ -222,7 +239,8 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 	// Simulate and settle each fight.
 	settled := 0
 	for _, p := range pairs {
-		if err := s.runFight(ctx, nightStr, statsByUser[p.A.UserID], statsByUser[p.B.UserID]); err != nil {
+		a, b := statsByUser[p.A.UserID], statsByUser[p.B.UserID]
+		if err := s.runFight(ctx, nightStr, secret.Secret, a, b, buildByUser[a.UserID], buildByUser[b.UserID]); err != nil {
 			return fmt.Errorf("night: fight %s vs %s: %w", p.A.UserID, p.B.UserID, err)
 		}
 		settled++
@@ -252,31 +270,32 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 	if err := s.store.CompleteNightRun(ctx, nightStr, stats); err != nil {
 		return err
 	}
+	// Every fight is settled: publish the secret so seeds can be checked.
+	if err := s.store.RevealNightSecret(ctx, nightStr); err != nil {
+		return err
+	}
 	return s.store.InsertAuditLog(ctx, nil, "night_run", "night", nightStr, stats)
 }
 
-func combatantForFight(cs store.CombatStats) fight.Combatant {
-	c := fight.Combatant{
-		UserID: cs.UserID, Power: cs.Power, Guard: cs.Guard,
-		Speed: cs.Speed, Tactics: cs.Tactics, HasEffect: cs.HasEffect,
+// buildForFight loads the player's saved build and fits it to the rules
+// for their level (perk slots). An invalid build falls back to the default.
+func (s *Service) buildForFight(ctx context.Context, userID string, level int) (fight.Build, error) {
+	b, _, err := s.store.GetFightBuild(ctx, userID)
+	if err != nil {
+		return fight.Build{}, err
 	}
-	c.Stance = fight.StanceForTactic(cs.TacticItemName, c)
-	c.Synergy = fight.SynergyForEquipment(cs.EquippedItemNames)
-	return c
+	b.UserID = userID
+	return b.Normalize(fight.PerkSlots(level)), nil
 }
 
 // runFight creates, simulates and settles one fight.
-func (s *Service) runFight(ctx context.Context, night string, a, b store.CombatStats) error {
+func (s *Service) runFight(ctx context.Context, night, secret string, a, b store.CombatStats, buildA, buildB fight.Build) error {
 	fightID, err := store.NewUUID()
 	if err != nil {
 		return err
 	}
-	seed := fight.Seed(fightID, fight.ConfigVersion)
-	outcome := fight.Simulate(seed,
-		combatantForFight(a),
-		combatantForFight(b),
-		a.PrepPoints, b.PrepPoints,
-	)
+	seed := fight.Seed(secret, fightID, a.UserID, b.UserID)
+	outcome := fight.Simulate(seed, buildA, buildB)
 
 	// Persist fight + participants + replay events.
 	tx, err := s.store.BeginTx(ctx)
@@ -286,6 +305,11 @@ func (s *Service) runFight(ctx context.Context, night string, a, b store.CombatS
 	defer tx.Rollback(ctx) //nolint:errcheck
 
 	if _, err := s.store.CreateFight(ctx, tx, fightID, night, seed, fight.ConfigVersion); err != nil {
+		return err
+	}
+	if err := s.store.SetFightInputs(ctx, tx, fightID, map[string]any{
+		"player": buildA, "opponent": buildB,
+	}); err != nil {
 		return err
 	}
 	if err := s.store.InsertFightPlayer(ctx, tx, fightID, a.UserID, "PLAYER"); err != nil {
@@ -307,16 +331,14 @@ func (s *Service) runFight(ctx context.Context, night string, a, b store.CombatS
 		return err
 	}
 
-	return s.settleFight(ctx, night, fightID, a, b, outcome)
+	return s.settleFight(ctx, night, fightID, a, b, buildA, buildB, outcome)
 }
 
 // settleFight pays out from escrow, applies xp/rating deltas and stamps
 // the fight settled — all in one exactly-once transaction.
-func (s *Service) settleFight(ctx context.Context, night, fightID string, a, b store.CombatStats, o fight.Outcome) error {
-	combatantA := combatantForFight(a)
-	combatantB := combatantForFight(b)
-	explanationsA, recommendationA := fight.Explain(combatantA, combatantB, o)
-	explanationsB, recommendationB := fight.Explain(combatantB, combatantA, mirrorOutcome(o))
+func (s *Service) settleFight(ctx context.Context, night, fightID string, a, b store.CombatStats, buildA, buildB fight.Build, o fight.Outcome) error {
+	explanationsA, recommendationA := fight.Explain(buildA, buildB, o)
+	explanationsB, recommendationB := fight.Explain(buildB, buildA, fight.Mirror(o))
 
 	tx, err := s.store.BeginTx(ctx)
 	if err != nil {
@@ -383,28 +405,6 @@ func (s *Service) settleFight(ctx context.Context, night, fightID string, a, b s
 type participantNarrative struct {
 	explanation    []string
 	recommendation *string
-}
-
-func mirrorOutcome(o fight.Outcome) fight.Outcome {
-	mirrored := o
-	mirrored.HPA, mirrored.HPB = o.HPB, o.HPA
-	switch o.Result {
-	case fight.Win:
-		mirrored.Result = fight.Loss
-	case fight.Loss:
-		mirrored.Result = fight.Win
-	}
-	mirrored.Events = make([]fight.Event, len(o.Events))
-	for i, event := range o.Events {
-		mirrored.Events[i] = event
-		switch event.Actor {
-		case "PLAYER":
-			mirrored.Events[i].Actor = "OPPONENT"
-		case "OPPONENT":
-			mirrored.Events[i].Actor = "PLAYER"
-		}
-	}
-	return mirrored
 }
 
 func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, fightID string, a, b store.CombatStats, resultA string, netA, payoutB int64, resultB string, narrativeA, narrativeB participantNarrative) error {

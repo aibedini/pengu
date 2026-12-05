@@ -556,6 +556,12 @@ const moveName: Record<string, string> = {
   FREEZE: "یخ زد",
   SHIELD: "سپر",
   RAGE: "عصبانی شد",
+  CARD: "کارت",
+  EDGE: "دستش بالاست",
+  FINISHER: "ضربه‌ی آخر",
+  PARRY: "دفع",
+  PERK: "مهارت",
+  JUDGES: "داورها",
   WIN: "برد",
   LOSS: "باخت",
   DRAW: "مساوی",
@@ -584,6 +590,14 @@ export function fightLabel(label: string | undefined, type: string): string {
     "froze opponent": "حریف رو یخ زد",
     "applied bleed": "حریف رو زخمی کرد",
     "stunned opponent": "حریف رو گیج کرد",
+    "upper hand": "دستش بالاست",
+    finisher: "ضربه‌ی آخر",
+    "parried finisher": "ضربه‌ی آخر رو دفع کرد",
+    parry: "دفع کرد و جواب داد",
+    "finisher hit": "ضربه‌ی آخر خورد",
+    "second wind": "نفس تازه گرفت",
+    "rage +15% damage": "عصبانی شد: ۱۵٪ ضربه‌ی محکم‌تر",
+    "judges decision": "داورها تصمیم گرفتن",
   };
   if (fixed[label]) return fixed[label];
   if (moveName[label]) return moveName[label];
@@ -591,12 +605,43 @@ export function fightLabel(label: string | undefined, type: string): string {
   if (m) return `دور ${num(Number(m[1]))}`;
   m = label.match(/^bleed (\d+)$/);
   if (m) return `خونریزی ${num(Number(m[1]))}`;
+  m = label.match(/^card (\w+)$/);
+  if (m) return `کارت ${cardName[m[1]] ?? m[1]}`;
+  m = label.match(/^perk (\w+)$/);
+  if (m) return perkName[m[1]] ?? m[1];
   m = label.match(/^stance (\w+)$/);
   if (m) return `حالت ${stanceName[m[1]] ?? m[1]}`;
   m = label.match(/^synergy (\w+)$/);
   if (m) return m[1] === "FROST" ? "ست یخی جور شد" : `ست ${m[1]}`;
   return label;
 }
+
+/** Fight plan cards. */
+export const cardName: Record<string, string> = {
+  RUSH: "یورش",
+  GUARD: "گارد",
+  FEINT: "فریب",
+};
+
+/** Finisher triggers. */
+export const finisherName: Record<string, string> = {
+  OPPONENT_HP_BELOW_30: "وقتی جون حریف زیر ۳۰٪ شد",
+  SELF_HP_BELOW_40: "وقتی جون خودم زیر ۴۰٪ شد",
+  EXCHANGE_6: "دور ششم",
+};
+
+/** Fight perks. */
+export const perkName: Record<string, string> = {
+  ICE_BLADE: "تیغ یخی",
+  DEEP_CUT: "زخم عمیق",
+  WALL: "دیوار",
+  SECOND_WIND: "نفس تازه",
+  FIRST_STRIKE: "دست پیش",
+  THICK_SKIN: "پوست کلفت",
+  HUNTER: "شکارچی",
+  COOL_HEAD: "خونسرد",
+  RAGE: "خشم",
+};
 
 /** Fight explanations and tips from the engine, in Persian. */
 export function fightNote(text: string): string {
@@ -609,11 +654,28 @@ export function fightNote(text: string): string {
     "Neither penguin could break the other within 30 rounds": "تو ۳۰ دور هیچ‌کدوم نتونستین اون یکی رو بزنین زمین.",
     "More Power or a crit-focused Tactics build would have broken the stalemate":
       "یه کم زور بیشتر یا زرنگی بیشتر، این مساوی رو به برد تبدیل می‌کرد.",
+    "Neither plan out-read the other": "هیچ‌کدوم نقشه‌ی اون یکی رو نخوند.",
+    "Your finisher landed": "ضربه‌ی آخرت نشست.",
+    "Your finisher was parried": "ضربه‌ی آخرت رو دفع کرد.",
+    "Your finisher never fired": "ضربه‌ی آخرت اصلاً وقت نشد بزنی.",
+    "Their finisher landed": "ضربه‌ی آخر حریف بهت خورد.",
+    "Nobody went down: the judges decided": "هیچ‌کس زمین نخورد و داورها برنده رو گفتن.",
+    "Pick a finisher trigger that fires earlier": "ضربه‌ی آخرت رو بذار زودتر بزنی.",
+    "They struck first most rounds: a little more speed helps": "حریف بیشتر وقتا اول زد. یه کم سرعت بیشتر کمکت می‌کنه.",
+    "You won but took heavy damage: more guard makes wins safer":
+      "بردی ولی حسابی کتک خوردی. دفاع بیشتر بردهات رو راحت‌تر می‌کنه.",
     "You won but took heavy damage: more Guard would make wins safer":
       "بردی ولی حسابی کتک خوردی. دفاع بیشتر بردهات رو راحت‌تر می‌کنه.",
   };
   if (fixed[text]) return fixed[text];
-  let m = text.match(/^You landed (\d+) critical hits$/);
+  let m = text.match(/^Your cards beat theirs in (\d) of 3 phases$/);
+  if (m) return `کارت‌هات تو ${num(Number(m[1]))} تا از ۳ مرحله کارت‌های حریف رو بردن.`;
+  m = text.match(/^Their cards beat yours in (\d) of 3 phases$/);
+  if (m) return `کارت‌های حریف تو ${num(Number(m[1]))} تا از ۳ مرحله کارت‌هات رو بردن.`;
+  m = text.match(/^Phase (\d): (\w+) would have beaten their (\w+)$/);
+  if (m)
+    return `مرحله‌ی ${num(Number(m[1]))}: حریف ${cardName[m[3]] ?? m[3]} زد، ${cardName[m[2]] ?? m[2]} می‌بردش.`;
+  m = text.match(/^You landed (\d+) critical hits$/);
   if (m) return `${num(Number(m[1]))} تا ضربه‌ی محکم زدی.`;
   m = text.match(/^Opponent landed (\d+) critical hits$/);
   if (m) return `حریف ${num(Number(m[1]))} تا ضربه‌ی محکم زد.`;
