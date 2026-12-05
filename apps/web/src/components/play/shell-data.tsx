@@ -18,6 +18,8 @@ export interface ShellData {
   /** "signedOut" on 401, "failed" on anything else, null when fine. */
   error: "signedOut" | "failed" | null;
   online: boolean;
+  /** Client-clock ms of tonight's fight (from the server countdown), null until known. */
+  fightAt: number | null;
   /** Pages call this after a change that moves balances or XP. */
   refresh: () => void;
 }
@@ -51,6 +53,7 @@ export function PlayShellProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const online = useOnline();
   const [state, setState] = React.useState<Omit<ShellData, "online" | "refresh">>({
+    fightAt: null,
     me: null,
     home: null,
     hideout: null,
@@ -82,6 +85,7 @@ export function PlayShellProvider({ children }: { children: React.ReactNode }) {
           hideout: hideout.status === "fulfilled" ? hideout.value : null,
           progress: progress.status === "fulfilled" ? progress.value : null,
           unread: unread.status === "fulfilled" ? unread.value : null,
+          fightAt: home.status === "fulfilled" ? Date.now() + home.value.fightCountdownSeconds * 1000 : null,
           loading: false,
           error: null,
         });

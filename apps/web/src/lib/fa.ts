@@ -922,3 +922,76 @@ export function gainText(key: string, value: number): string {
   const good = goodName[key as GoodKey];
   return `${signed(value)} ${good ?? key} در ساعت`;
 }
+
+/** City screens under /play (handoff pages 05, 06, 13). */
+export const cityText = {
+  title: "شهر",
+  subtitle: "شهر یخی پنگوئن‌ها",
+  mapLabel: "نقشه‌ی شهر",
+  yourHome: "خونه‌ی تو",
+  holdsCity: "شهر دستشه",
+  noHolder: "هنوز شهر دست هیچ محله‌ای نیست",
+  holder: (d: string) => `شهر دست ${d}ه`,
+  racket: (g: string) => `کارش ${g}ه`,
+  families: "خانواده‌ها",
+  tonight: "امشب می‌جنگن",
+  nightsWon: "شب‌های برده",
+  lastScore: "درصد برد دیشب",
+  moveHere: "خانواده‌م رو بیار اینجا",
+  moveWhen: (when: string) => `از ${when} دوباره می‌تونی اسباب‌کشی کنی`,
+  moveTitle: (d: string) => `بریم ${d}؟`,
+  moveBody: (d: string, g: string) =>
+    `از جنگ بعدی، خانواده‌ت برای ${d} می‌جنگه و به جای جنس الانت ${g} درمیاره. هفته‌ای فقط یه بار می‌شه اسباب‌کشی کرد.`,
+  moveYes: "آره، بریم",
+  moveNo: "نه، همین‌جا می‌مونم",
+  moving: "داریم اسباب‌کشی می‌کنیم…",
+  moved: (d: string) => `خانواده‌ت رفت ${d}`,
+  moveFailed: "اسباب‌کشی نشد. دوباره امتحان کن.",
+  teamNote: "هر محله یه تیمه: همه‌ی خانواده‌هاش با هم می‌جنگن.",
+  warTitle: "جنگ محله‌ها، امشب",
+  warLeft: "مونده",
+  warStake: (fight: string, turf: string) => `امشب ${fight} سکه برای دعوای خودت و ${turf} سکه برای محله‌ت وسطه.`,
+  getReady: "برای امشب آماده شو",
+  liveTable: "جدول زنده و حساب‌کشی‌ها",
+  workshop: "کارگاه محله",
+  workshopLine: (lvl: string, pct: string) => `سطح ${lvl} · ${pct}٪ جنس بیشتر برای همه`,
+  godfather: "پدرخوانده",
+  chat: "گپ محله",
+  loadFailed: "نقشه‌ی شهر نیومد. یه بار دیگه امتحان کن.",
+};
+
+export const workshopText = {
+  title: "کارگاه محله",
+  about: "همه‌ی خانواده‌های محله با هم ماهی می‌ریزن. هر سطح، جنس محله رو برای همه ۵٪ بیشتر می‌کنه.",
+  level: (n: number, max: number) => `سطح ${num(n)} از ${num(max)}`,
+  bonusNow: (p: number) => `الان: ${num(p)}٪ بیشتر`,
+  bonusNext: (p: number) => `سطح بعد: ${num(p)}٪`,
+  progress: (a: string, b: string) => `${a} از ${b} ماهی`,
+  mine: (a: string) => `سهم تو: ${a} ماهی`,
+  give: "ماهی بده",
+  onlyFish: "فقط ماهی قبول می‌کنه.",
+  notEnough: "این‌قدر ماهی نداری",
+  thanks: (a: string) => `${a} ماهی دادی به کارگاه. دمت گرم!`,
+  levelUp: (n: number) => `کارگاه محله رسید به سطح ${num(n)}!`,
+  levelUpNote: (p: number, g: string) => `حالا همه‌ی خانواده‌های اینجا ${num(p)}٪ ${g} بیشتر درمیارن.`,
+  failed: "ماهی نرسید. دوباره امتحان کن.",
+  maxed: "کارگاه به آخرین سطح رسیده. دمتون گرم!",
+  top: "ده تا رفیق که بیشتر از همه کمک کردن",
+  noTop: "هنوز کسی ماهی نداده. اولیش تو باش!",
+  showAll: "همه رو ببین",
+  showLess: "کمترش کن",
+};
+
+export const godfatherText = {
+  title: "پدرخوانده",
+  noControl: "هنوز هیچ محله‌ای شهر رو نگرفته. اولین جنگ محله‌ها که تموم بشه، پدرخوانده معلوم می‌شه.",
+  holds: (d: string) => `از دیشب شهر دست ${d}ه`,
+  eligible: "تو هم برای این محله جنگیدی. یه لطف ازش بخواه، فقط یکی.",
+  forbidden: "فقط خانواده‌هایی که دیشب برای محله‌ی برنده جنگیدن، از پدرخوانده لطف می‌گیرن.",
+  forbiddenHint: "امشب با محله‌ت بجنگ؛ اگه ببرید، نوبت تو هم می‌شه.",
+  claimed: "لطفی که گرفتی",
+  pick: "همینو می‌خوام",
+  thanks: "پدرخوانده رفیقاش رو یادش نمی‌ره",
+  failed: "نشد بگیری. دوباره امتحان کن.",
+  until: "این فرصت تا جنگ بعدی سر جاشه",
+};

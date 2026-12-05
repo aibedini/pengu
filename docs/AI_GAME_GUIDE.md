@@ -642,7 +642,12 @@ truth.
 - **Interim pages:** a `/play/...` page that is only `export { default } from
   "@/app/(classic)/.../page"` still shows the classic screen inside the new shell. Replace it with
   its handoff design; keep the URL.
-- **Words:** shell text is in `playText` and `playMore` in `lib/fa.ts`.
+- **Words:** shell text is in `playText` and `playMore` in `lib/fa.ts`; page text in `safehouseText`,
+  `cityText`, `workshopText`, `godfatherText` and so on, one object per area.
+- **Built so far:** `/play` (safehouse yard, handoff 02), `/play/building/[slot]` (03), `/play/queue`
+  (04), `/play/city` (05), `/play/district` (workshop, 06), `/play/godfather` (13), `/play/more`.
+  Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
+  device's midnight.
 - Targets: 360, 390, 768 and 1440 px wide, 44 px touch targets, logical CSS (`ps-`, `me-`,
   `start-`), numbers inside `<bdi>`.
 
