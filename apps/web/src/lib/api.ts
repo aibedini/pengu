@@ -208,6 +208,10 @@ export function login(username: string, password: string): Promise<unknown> {
   });
 }
 
+export function logout(): Promise<void> {
+  return request<void>("/auth/logout", { method: "POST" });
+}
+
 export function getMe(): Promise<MeResponse> {
   return request<MeResponse>("/auth/me");
 }

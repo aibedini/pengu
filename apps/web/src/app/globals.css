@@ -148,6 +148,15 @@ html[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-rig
   outline-offset: 2px;
 }
 
+/* Player setting on /play/profile: less motion, whatever the system says. */
+html.reduce-motion .theme-noir *,
+html.reduce-motion .theme-noir *::before,
+html.reduce-motion .theme-noir *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .theme-noir *,
   .theme-noir *::before,

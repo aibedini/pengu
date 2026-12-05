@@ -850,7 +850,8 @@ export const playMore: { title: string; items: { key: string; href: string; name
   {
     title: "پیشرفت",
     items: [
-      { key: "missions", href: "/play/missions", name: "مأموریت‌ها", about: "کار روزانه و هفتگی، جایزه بگیر." },
+      { key: "missions", href: "/play/missions", name: "کارهای امروز", about: "سر زدن روزانه، قدم‌های عمو یخی، مأموریت‌ها." },
+      { key: "achievements", href: "/play/achievements", name: "مدال‌ها", about: "کارهای بزرگ و جایزه‌هاشون." },
       { key: "season", href: "/play/season", name: "فصل و لیگ", about: "رتبه‌ت تو این فصل و جایزه‌ی آخرش." },
       { key: "leaderboard", href: "/play/leaderboard", name: "بهترین‌ها", about: "ببین کی بالای جدوله." },
       { key: "penguin", href: "/play/penguin", name: "پنگوئن من", about: "لباس و وسایل پنگوئنت." },
@@ -1485,4 +1486,48 @@ export const socialText = {
   to: (who: string) => `پیام به ${who}…`,
   sendFailed: "پیامت نرفت. دوباره بفرست.",
   failed: "نشد. دوباره امتحان کن.",
+};
+
+/** /play/achievements (handoff 25). The server awards them by itself; rewards are fish and XP. */
+export const medalsText = {
+  title: "مدال‌ها",
+  sub: "کارهای بزرگ مدال دارن. خود بازی وقتی انجامش بدی بهت می‌ده.",
+  back: "برگرد به پروفایل",
+  count: (got: number, all: number) => `${num(got)} از ${num(all)} مدال`,
+  earnedTotal: (fish: number, xp: number) => `تا حالا ${num(fish)} ماهی و ${num(xp)} تجربه از مدال‌ها گرفتی`,
+  earned: "گرفتی",
+  locked: "هنوز نگرفتی",
+  on: (date: string) => `گرفته شده: ${date}`,
+  how: "چطوری بگیرمش؟",
+  all: "همه",
+  got: "گرفته‌ها",
+  todo: "مونده‌ها",
+  empty: "این‌جا مدالی نیست.",
+};
+
+/** /play/profile (handoff 27): rank, XP, quick links and device settings. */
+export const profileText = {
+  title: "پروفایل",
+  back: "برگرد",
+  level: (n: number) => `سطح ${num(n)}`,
+  xpTo: (have: number, need: number, next: number) => `${num(have)} از ${num(need)} تجربه تا سطح ${num(next)}`,
+  nextRank: (name: string, lvl: number) => `درجه‌ی بعد: ${name} در سطح ${num(lvl)}`,
+  topRank: "به بالاترین درجه رسیدی!",
+  ranks: "درجه‌ها",
+  streak: "روز پشت سر هم",
+  best: "بهترین رکورد",
+  medals: "مدال",
+  links: { achievements: "مدال‌ها", leaderboard: "بهترین‌ها", penguin: "پنگوئن من", wallet: "موجودی", missions: "کارهای امروز" },
+  settings: "تنظیمات",
+  language: "زبان",
+  languageValue: "فارسی",
+  languageNote: "فعلاً بازی فقط فارسیه.",
+  motion: "حرکت کمتر",
+  motionNote: "انیمیشن‌ها و لرزش‌ها خاموش می‌شن. فقط روی همین دستگاه.",
+  saved: "ذخیره شد",
+  offline: "اینترنتت قطعه. تنظیمات این صفحه روی همین دستگاه ذخیره می‌شه.",
+  logout: "خروج از حساب",
+  loggingOut: "دارم خارج می‌شم…",
+  logoutFailed: "نشد خارج بشی. دوباره امتحان کن.",
+  joined: (date: string) => `عضو از ${date}`,
 };
