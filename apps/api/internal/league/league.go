@@ -74,3 +74,45 @@ func Place(points, cityRank int) Placement {
 	}
 	return p
 }
+
+// MinSeasonFights is how many night fights a season needs before it pays
+// an end-of-season reward (stops "fight once, collect").
+const MinSeasonFights = 5
+
+// Reward is what a fighter gets when a season closes. Fish and XP only,
+// never coins; the badge is cosmetic.
+type Reward struct {
+	Fish  int64  `json:"fish"`
+	XP    int    `json:"xp"`
+	Badge string `json:"badge"` // LEAGUE, or TOP10 for the ten best of the city
+}
+
+// rewardByLeague is the base reward per league.
+var rewardByLeague = map[string]Reward{
+	Street:    {Fish: 100, XP: 20},
+	Alley:     {Fish: 250, XP: 40},
+	District:  {Fish: 500, XP: 70},
+	City:      {Fish: 1000, XP: 120},
+	Godfather: {Fish: 2500, XP: 250},
+}
+
+// SeasonReward returns the end-of-season reward for a placement. Division
+// 1 adds half again (division 2 a quarter), so climbing inside a league
+// pays too; the city's top ten get a double reward and the TOP10 badge.
+func SeasonReward(p Placement, rank, fights int) (Reward, bool) {
+	if fights < MinSeasonFights {
+		return Reward{}, false
+	}
+	r := rewardByLeague[p.League]
+	r.Badge = p.League
+	switch p.Division {
+	case 1:
+		r.Fish, r.XP = r.Fish*3/2, r.XP*3/2
+	case 2:
+		r.Fish, r.XP = r.Fish*5/4, r.XP*5/4
+	}
+	if p.League == Godfather && rank >= 1 && rank <= 10 {
+		r.Fish, r.XP, r.Badge = r.Fish*2, r.XP*2, "TOP10"
+	}
+	return r, true
+}

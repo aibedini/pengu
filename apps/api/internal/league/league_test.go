@@ -32,3 +32,23 @@ func TestPlace(t *testing.T) {
 		}
 	}
 }
+
+func TestSeasonReward(t *testing.T) {
+	if _, ok := SeasonReward(Place(500, 0), 3, MinSeasonFights-1); ok {
+		t.Fatal("too few fights should not pay")
+	}
+	low, _ := SeasonReward(Place(10, 0), 900, 5)    // STREET 3
+	top, _ := SeasonReward(Place(290, 0), 500, 5)   // STREET 1
+	alley, _ := SeasonReward(Place(310, 0), 400, 5) // ALLEY 3
+	if low.Fish != 100 || top.Fish != 150 || alley.Fish != 250 || low.Badge != Street {
+		t.Fatalf("low=%+v top=%+v alley=%+v", low, top, alley)
+	}
+	gf, _ := SeasonReward(Place(1500, 5), 5, 20)
+	if gf.Badge != "TOP10" || gf.Fish != 5000 {
+		t.Fatalf("godfather top ten = %+v", gf)
+	}
+	gf50, _ := SeasonReward(Place(1000, 50), 50, 20)
+	if gf50.Badge != Godfather || gf50.Fish != 2500 {
+		t.Fatalf("godfather = %+v", gf50)
+	}
+}

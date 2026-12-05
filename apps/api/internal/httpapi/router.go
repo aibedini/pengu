@@ -216,6 +216,7 @@ func (s *Server) Router() http.Handler {
 			r.Post("/run-fight", s.handleDevRunFight)
 		})
 		r.With(s.requireAuth).Get("/season", s.handleSeason)
+		r.With(s.requireAuth).Post("/season/rewards/{season}/claim", s.handleClaimSeasonReward)
 		r.Route("/street", func(r chi.Router) {
 			r.Use(s.requireAuth)
 			r.Get("/", s.handleStreet)

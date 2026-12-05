@@ -15,6 +15,7 @@ import type {
   Streak,
   TurfResponse,
   TurfLive,
+  SeasonReward,
   FightVerification,
   Rivalry,
   UnreadCounts,
@@ -142,6 +143,10 @@ export function askRevenge(fightId: string): Promise<Rivalry> {
 
 export function answerRevenge(id: string, accept: boolean): Promise<Rivalry> {
   return request<Rivalry>(`/rivalries/${encodeURIComponent(id)}/${accept ? "accept" : "decline"}`, { method: "POST" });
+}
+
+export function claimSeasonReward(season: number): Promise<SeasonReward> {
+  return request<SeasonReward>(`/season/rewards/${season}/claim`, { method: "POST" });
 }
 
 export function getStreet(): Promise<StreetBoard> {

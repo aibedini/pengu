@@ -277,6 +277,9 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 	if err := s.store.RevealNightSecret(ctx, nightStr); err != nil {
 		return err
 	}
+	if err := s.CloseSeasons(ctx, nightStr); err != nil {
+		log.Printf("night: close seasons: %v", err)
+	}
 	if n, err := s.tankWatch(ctx, nightStr); err != nil {
 		log.Printf("night: tank-watch %s: %v", nightStr, err)
 	} else {
@@ -314,6 +317,28 @@ func (s *Service) settleAll(ctx context.Context, night, secret string, pairs []m
 	}
 	err := g.Wait()
 	return int(settled.Load()), err
+}
+
+// CloseSeasons writes the end-of-season rewards of every season that
+// finished before this night and tells each rewarded fighter. Safe to call
+// every night: each season closes once.
+func (s *Service) CloseSeasons(ctx context.Context, night string) error {
+	last, err := s.store.LastClosedSeason(ctx)
+	if err != nil {
+		return err
+	}
+	for season := last + 1; season < league.SeasonOf(night); season++ {
+		paid, err := s.store.CloseSeason(ctx, season)
+		if err != nil {
+			return err
+		}
+		for _, uid := range paid {
+			if err := social.Notify(ctx, s.store.Pool(), uid, social.KindSeasonReward, map[string]any{"season": season}); err != nil {
+				log.Printf("night: notify season reward %s: %v", uid, err)
+			}
+		}
+	}
+	return nil
 }
 
 // TankWatchNights is how far back the tank-watch looks.

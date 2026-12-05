@@ -628,6 +628,11 @@ export const leagueName: Record<string, string> = {
   GODFATHER: "پدرخوانده",
 };
 
+/** Season badge names (league keys plus TOP10). */
+export function badgeName(badge: string): string {
+  return badge === "TOP10" ? "ده نفر اول شهر" : leagueName[badge] ?? badge;
+}
+
 /** Practice dummies. */
 export const dummyName: Record<string, string> = {
   heavy: "آدمک سنگین",

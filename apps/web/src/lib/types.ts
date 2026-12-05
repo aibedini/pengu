@@ -635,7 +635,9 @@ export type NotificationKind =
   | "scout_caught"
   | "opponent_ready"
   | "rivalry_request"
-  | "rivalry_accepted";
+  | "rivalry_accepted"
+  | "season_reward"
+  | "mission_done";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 
@@ -858,6 +860,29 @@ export interface SeasonResponse {
   me: SeasonStanding;
   placement: LeaguePlacement;
   top: (SeasonStanding & { username: string; placement: LeaguePlacement })[];
+  /** what closing the season tonight would pay; null until 5 fights */
+  ifEndedNow: SeasonRewardPreview | null;
+  fightsToQualify: number;
+  /** past seasons, newest first: badges and claimable rewards */
+  rewards: SeasonReward[];
+  /** base reward per league (division 3) */
+  rewardTable: { league: string; fish: number; xp: number }[];
+}
+
+export interface SeasonRewardPreview {
+  fish: number;
+  xp: number;
+  /** league key, or TOP10 */
+  badge: string;
+}
+
+export interface SeasonReward extends SeasonRewardPreview {
+  season: number;
+  league: string;
+  division: number;
+  rank: number;
+  points: number;
+  claimedAt: string | null;
 }
 
 export interface StreetFightRow {

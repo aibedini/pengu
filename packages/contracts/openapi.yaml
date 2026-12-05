@@ -837,7 +837,19 @@ paths:
       summary: Current 28-night season, your league points, league/division and the top 20
       security: [{ session: [] }]
       responses:
-        '200': { description: 'season, startsOn, endsOn, nightsLeft, me, placement, top[]', content: { application/json: { schema: { type: object } } } }
+        '200': { description: 'season, startsOn, endsOn, nightsLeft, me, placement, top[], ifEndedNow {fish, xp, badge} | null, fightsToQualify, rewardTable[] {league, fish, xp}, rewards[] {season, league, division, rank, points, fish, xp, badge, claimedAt}', content: { application/json: { schema: { type: object } } } }
+  /api/v1/season/rewards/{season}/claim:
+    post:
+      tags: [battle]
+      summary: Collect a closed season's reward (fish and XP, never coins). Once per season.
+      security: [{ session: [] }]
+      parameters:
+        - { name: season, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: 'The reward: season, league, division, rank, points, fish, xp, badge, claimedAt', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Bad season number }
+        '409': { description: ALREADY_CLAIMED (or no reward for that season) }
   /api/v1/street:
     get:
       tags: [battle]

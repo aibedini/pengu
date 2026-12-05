@@ -205,7 +205,15 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   a night win +20..+30, a loss −15..−25, by how strong the opponent was. Leagues every 300 points:
   STREET, ALLEY, DISTRICT, CITY (3 divisions of 100 each, 3 lowest); the top 100 of CITY are
   GODFATHER. A new season starts from half of last season's points. `GET /season`. Screen `/season`.
-  Practice nights don't move league points. Season-end rewards are not built yet.
+  Practice nights don't move league points.
+- **Season-end rewards** (fish, XP and a cosmetic badge, **never coins**): after the first night run
+  of a new season the server closes every finished season once (`season_closings`) and writes a
+  reward for each fighter with at least 5 night fights that season. Base per league (division 3):
+  STREET 100 fish/20 XP, ALLEY 250/40, DISTRICT 500/70, CITY 1000/120, GODFATHER 2500/250. Division 2
+  gets ×1.25, division 1 ×1.5; the city's top 10 (GODFATHER rank 1-10) get ×2 and the TOP10 badge.
+  Notification `season_reward` → `/season`. `GET /season` adds `ifEndedNow` (preview, null until 5
+  fights), `fightsToQualify`, `rewardTable` and `rewards[]` (past seasons = badges, `claimedAt` null
+  = claimable). `POST /season/rewards/{season}/claim` pays it (409 `ALREADY_CLAIMED` the second time).
 - **Street fights** (`GET /street`, `POST /street/fight` with Idempotency-Key): 5 tickets a game day,
   against the saved build ("ghost") of a random real fighter within 3 levels. Win 15 fish + 8 XP,
   draw 10 + 5, loss 5 + 3. Never coins, never the night rating. Screen `/street`.

@@ -5,8 +5,10 @@ import (
 	"encoding/binary"
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
 	"pengu/internal/fight"
@@ -68,6 +70,18 @@ type seasonResponse struct {
 	Me         store.Standing   `json:"me"`
 	Placement  league.Placement `json:"placement"`
 	Top        []seasonTopEntry `json:"top"`
+	// IfEndedNow is the reward the player would get if the season ended
+	// tonight (null until they have MinSeasonFights fights).
+	IfEndedNow  *league.Reward       `json:"ifEndedNow"`
+	FightsToGo  int                  `json:"fightsToQualify"`
+	Rewards     []store.SeasonReward `json:"rewards"` // past seasons, newest first (badges)
+	RewardTable []rewardTableRow     `json:"rewardTable"`
+}
+
+type rewardTableRow struct {
+	League string `json:"league"`
+	Fish   int64  `json:"fish"`
+	XP     int    `json:"xp"`
 }
 
 type seasonTopEntry struct {
@@ -105,6 +119,20 @@ func (s *Server) handleSeason(w http.ResponseWriter, r *http.Request) {
 			rank = st.Rank
 		}
 		resp.Top = append(resp.Top, seasonTopEntry{Standing: st, Placement: league.Place(st.Points, rank)})
+	}
+	fights := me.Wins + me.Losses + me.Draws
+	if rw, ok := league.SeasonReward(resp.Placement, me.Rank, fights); ok {
+		resp.IfEndedNow = &rw
+	} else {
+		resp.FightsToGo = league.MinSeasonFights - fights
+	}
+	for _, l := range []string{league.Street, league.Alley, league.District, league.City, league.Godfather} {
+		rw, _ := league.SeasonReward(league.Placement{League: l, Division: 3}, 0, league.MinSeasonFights)
+		resp.RewardTable = append(resp.RewardTable, rewardTableRow{League: l, Fish: rw.Fish, XP: rw.XP})
+	}
+	if resp.Rewards, err = s.store.SeasonRewards(ctx, user.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
@@ -288,4 +316,43 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request) {
 		Dummy: req.Dummy, Runs: tally.Fights, WinRate: tally.WinRateA(), DrawRate: tally.DrawRate(),
 		RunsLeft: SandboxRunsPerDay - used, Sample: sample.Result, Events: sample.Events, Exchanges: sample.Exchanges,
 	})
+}
+
+// handleClaimSeasonReward implements POST /season/rewards/{season}/claim:
+// pays a closed season's fish and XP (never coins). Exactly once.
+func (s *Server) handleClaimSeasonReward(w http.ResponseWriter, r *http.Request) {
+	user := UserFromContext(r.Context())
+	ctx := r.Context()
+	season, err := strconv.Atoi(chi.URLParam(r, "season"))
+	if err != nil || season < 1 {
+		writeError(w, http.StatusNotFound, CodeNotFound, "season not found")
+		return
+	}
+	tx, err := s.store.BeginTx(ctx)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	rw, err := s.store.ClaimSeasonReward(ctx, tx, user.ID, season)
+	if errors.Is(err, store.ErrRewardClaimed) {
+		writeError(w, http.StatusConflict, CodeAlreadyClaimed, "no unclaimed reward for that season")
+		return
+	}
+	if err == nil {
+		err = s.store.AddXP(ctx, tx, user.ID, rw.XP)
+	}
+	if err == nil {
+		if gerr := s.hideout.AddGoods(ctx, tx, user.ID, map[string]int64{hideout.Fish: rw.Fish}); gerr != nil && !errors.Is(gerr, pgx.ErrNoRows) {
+			err = gerr
+		}
+	}
+	if err == nil {
+		err = tx.Commit(ctx)
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
+	}
+	writeJSON(w, http.StatusOK, rw)
 }
