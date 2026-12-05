@@ -1,7 +1,11 @@
 package httpapi
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"log"
 	"net/http"
 	"time"
 
@@ -227,5 +231,21 @@ func (s *Server) issueSession(w http.ResponseWriter, r *http.Request, userID str
 		return false
 	}
 	s.setSessionCookie(w, token, expiresAt)
+	s.recordLoginIP(r, userID)
 	return true
+}
+
+// recordLoginIP keeps a keyed hash of the sign-in IP (never the IP itself)
+// for linked-account detection. Best effort: a failure never blocks a
+// sign-in.
+func (s *Server) recordLoginIP(r *http.Request, userID string) {
+	ip := clientIP(r)
+	if ip == "" {
+		return
+	}
+	mac := hmac.New(sha256.New, []byte(s.cfg.SessionSecret))
+	mac.Write([]byte("pengu-ip:" + ip))
+	if err := s.store.RecordLoginIP(r.Context(), userID, hex.EncodeToString(mac.Sum(nil))); err != nil {
+		log.Printf("httpapi: record login ip: %v", err)
+	}
 }

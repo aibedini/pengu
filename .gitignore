@@ -29,3 +29,6 @@ raw/
 # local AI assistant settings
 .claude/
 .codex/
+
+# fight engine WebAssembly (make wasm; built in deploy/Dockerfile.web)
+apps/web/public/verify/

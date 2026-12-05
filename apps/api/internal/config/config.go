@@ -50,7 +50,10 @@ type Config struct {
 	// PracticeNights: a new fighter's first N nights have no stake (fish
 	// and XP only, against other new fighters). 0 turns practice off.
 	PracticeNights int
-	FightTime      string
+	// NightWorkers: how many night fights settle at once (capped at half
+	// the database pool so a fight never waits on a connection it holds).
+	NightWorkers int
+	FightTime    string
 
 	// FakeMoneyMode accepts any well-formed tx hash as a verified deposit.
 	// When false, chain verification is required (not yet implemented).
@@ -129,6 +132,7 @@ func Load() (Config, error) {
 		LoadoutLockTime:   getEnv("LOADOUT_LOCK_TIME", "23:55"),
 		PairingTime:       getEnv("PAIRING_TIME", "22:00"),
 		PracticeNights:    getEnvInt("PRACTICE_NIGHTS", 3),
+		NightWorkers:      getEnvInt("NIGHT_WORKERS", 8),
 		FightTime:         getEnv("FIGHT_TIME", "00:00"),
 		FakeMoneyMode:     getEnvBool("FAKE_MONEY_MODE", true),
 

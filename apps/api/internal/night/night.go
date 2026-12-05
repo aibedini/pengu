@@ -12,13 +12,16 @@ import (
 	"log"
 	"math"
 	"sort"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/sync/errgroup"
 
 	"pengu/internal/config"
 	"pengu/internal/fight"
 	"pengu/internal/hideout"
+	"pengu/internal/integrity"
 	"pengu/internal/league"
 	"pengu/internal/ledger"
 	"pengu/internal/match"
@@ -238,14 +241,12 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 		return err
 	}
 
-	// Simulate and settle each fight.
-	settled := 0
-	for _, p := range pairs {
-		a, b := statsByUser[p.A.UserID], statsByUser[p.B.UserID]
-		if err := s.runFight(ctx, nightStr, secret.Secret, a, b, buildByUser[a.UserID], buildByUser[b.UserID]); err != nil {
-			return fmt.Errorf("night: fight %s vs %s: %w", p.A.UserID, p.B.UserID, err)
-		}
-		settled++
+	// Simulate and settle the fights in parallel. Each fight touches only
+	// its own two fighters (the ledger is append-only), so fights do not
+	// contend; one failure stops the rest and the run is retried.
+	settled, err := s.settleAll(ctx, nightStr, secret.Secret, pairs, statsByUser, buildByUser)
+	if err != nil {
+		return err
 	}
 
 	// Refund unmatched players' stakes.
@@ -276,7 +277,60 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 	if err := s.store.RevealNightSecret(ctx, nightStr); err != nil {
 		return err
 	}
+	if n, err := s.tankWatch(ctx, nightStr); err != nil {
+		log.Printf("night: tank-watch %s: %v", nightStr, err)
+	} else {
+		stats["riskFlags"] = n
+	}
 	return s.store.InsertAuditLog(ctx, nil, "night_run", "night", nightStr, stats)
+}
+
+// nightWorkers is how many fights settle at once.
+func (s *Service) nightWorkers() int {
+	n := s.cfg.NightWorkers
+	if limit := int(s.store.Pool().Config().MaxConns) / 2; n > limit {
+		n = limit
+	}
+	if n < 1 {
+		n = 1
+	}
+	return n
+}
+
+func (s *Service) settleAll(ctx context.Context, night, secret string, pairs []match.Pairing,
+	statsByUser map[string]store.CombatStats, buildByUser map[string]fight.Build) (int, error) {
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(s.nightWorkers())
+	var settled atomic.Int64
+	for _, p := range pairs {
+		a, b := statsByUser[p.A.UserID], statsByUser[p.B.UserID]
+		g.Go(func() error {
+			if err := s.runFight(gctx, night, secret, a, b, buildByUser[a.UserID], buildByUser[b.UserID]); err != nil {
+				return fmt.Errorf("night: fight %s vs %s: %w", a.UserID, b.UserID, err)
+			}
+			settled.Add(1)
+			return nil
+		})
+	}
+	err := g.Wait()
+	return int(settled.Load()), err
+}
+
+// TankWatchNights is how far back the tank-watch looks.
+const TankWatchNights = 14
+
+// tankWatch flags fighters who may be losing on purpose, for admin review.
+func (s *Service) tankWatch(ctx context.Context, night string) (int, error) {
+	history, err := s.store.StakedNightHistory(ctx, night, TankWatchNights)
+	if err != nil {
+		return 0, err
+	}
+	shared, err := s.store.SharedIPPairs(ctx, night)
+	if err != nil {
+		return 0, err
+	}
+	flags := integrity.TankWatch(night, history, func(a, b string) bool { return shared[[2]string{a, b}] })
+	return s.store.InsertRiskFlags(ctx, night, flags)
 }
 
 // pairsForRun returns tonight's fights among the given fighters: the pairs
@@ -322,6 +376,14 @@ func (s *Service) matchmake(ctx context.Context, night string, statsByUser map[s
 	if err != nil {
 		return nil, nil, err
 	}
+	// Linked accounts (one person, many accounts) never fight each other.
+	if _, err := s.store.RebuildClusters(ctx); err != nil {
+		return nil, nil, err
+	}
+	clusters, err := s.store.ClusterMap(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	ids := make([]string, 0, len(statsByUser))
 	for id := range statsByUser {
 		ids = append(ids, id)
@@ -332,7 +394,7 @@ func (s *Service) matchmake(ctx context.Context, night string, statsByUser map[s
 		cs := statsByUser[id]
 		candidates = append(candidates, match.Candidate{
 			UserID: cs.UserID, MMR: cs.MMR, CombatRating: cs.CombatRating, Level: cs.Level,
-			Team: teams[cs.UserID], Practice: practice[cs.UserID],
+			Team: teams[cs.UserID], Practice: practice[cs.UserID], Cluster: clusters[cs.UserID],
 		})
 	}
 	recent := map[string]map[string]bool{}

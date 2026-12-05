@@ -157,8 +157,11 @@ export default function FightResultPage({
         </Link>
       </Button>
 
-      <p className="pb-2 text-center font-mono text-[10px] text-text-muted/60">
-        نسخه‌ی قوانین {fight.configVersion}
+      <p className="pb-2 text-center text-xs text-text-muted">
+        <Link href={`/battle/verify/${fight.summary.id}`} className="underline underline-offset-4">
+          این نتیجه رو خودت چک کن
+        </Link>
+        <span className="block font-mono text-[10px] text-text-muted/60">نسخه‌ی قوانین {fight.configVersion}</span>
       </p>
     </main>
   );

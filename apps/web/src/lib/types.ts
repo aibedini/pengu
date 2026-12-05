@@ -896,3 +896,34 @@ export interface SandboxResult {
   events: FightEvent[];
   exchanges: number;
 }
+
+/** GET /battle/fights/{id}/verify: what a player needs to re-run a fight. */
+export interface FightVerification {
+  fightId: string;
+  night: string;
+  configVersion: string;
+  /** 64-bit seed as a decimal string */
+  seed: string;
+  inputs: Record<string, unknown>;
+  secretHash: string | null;
+  /** null until every fight of the night is done */
+  secret: string | null;
+  playerA: string;
+  playerB: string;
+  mySide: "PLAYER" | "OPPONENT";
+  seedMatches: boolean | null;
+}
+
+/** What the in-browser engine (public/verify/fight.wasm) returns. */
+export interface LocalReplay {
+  engineVersion: string;
+  versionMatches: boolean;
+  hashMatches: boolean | null;
+  seedMatches: boolean | null;
+  result: "WIN" | "LOSS" | "DRAW";
+  exchanges: number;
+  hpA: number;
+  hpB: number;
+  events: { seq: number; type: string; actor: string; data: Record<string, unknown> }[];
+  error?: string;
+}

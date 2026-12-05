@@ -25,6 +25,16 @@ dev-worker:
 test-api:
 	cd apps/api && go test ./...
 
+# --- fight engine in the browser (the /battle/verify page loads these) ---
+wasm:
+	mkdir -p apps/web/public/verify
+	cd apps/api && GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o ../web/public/verify/fight.wasm ./cmd/fightwasm
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" apps/web/public/verify/wasm_exec.js
+
+# Same engine output under WebAssembly as natively (needs node on PATH).
+test-wasm:
+	cd apps/api && env -i HOME="$$HOME" PATH="$$(go env GOROOT)/lib/wasm:$$PATH" GOCACHE="$$(go env GOCACHE)" GOMODCACHE="$$(go env GOMODCACHE)" GOOS=js GOARCH=wasm go test ./internal/fight/ -run 'Golden|Validate|Seed'
+
 # --- full stack (production-like) ---
 stack-up:
 	docker compose -f deploy/docker-compose.yml up -d --build

@@ -1192,6 +1192,27 @@ paths:
     get: { tags: [admin], security: [{ adminSession: [] }], x-permission: risk.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
   /admin/v1/risk/users/{id}/action:
     post: { tags: [admin], security: [{ adminSession: [] }], x-permission: risk.act, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Applied } } }
+  /admin/v1/risk/flags:
+    get:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      x-permission: risk.view
+      summary: 'Tank-watch flags, newest first (open=1 for unresolved only; limit 1-1000)'
+      description: 'Kinds REPEAT_LOSS_TO_SAME, LOSS_STREAK, SHARED_IP_FIGHT. Fields id, userId, username, otherId, otherUsername, kind, night, detail, clusterId, createdAt, resolvedAt, resolution.'
+      responses: { '200': { $ref: '#/components/responses/AdminJSON' } }
+  /admin/v1/risk/flags/{id}/resolve:
+    post:
+      tags: [admin]
+      security: [{ adminSession: [] }]
+      x-permission: risk.act
+      x-step-up: true
+      summary: 'Close a tank-watch flag: {resolution: CLEARED|ACTIONED, reason, reference}. Audited.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { $ref: '#/components/requestBodies/AdminObject' }
+      responses:
+        '204': { description: Resolved }
+        '400': { description: Bad resolution or missing reason }
+        '409': { description: Flag is not open }
   /admin/v1/analytics:
     get: { tags: [admin], security: [{ adminSession: [] }], x-permission: analytics.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
   /admin/v1/system:
@@ -1519,6 +1540,9 @@ components:
         inputs: { type: object, description: 'Builds used: { player, opponent }' }
         secretHash: { type: string, nullable: true }
         secret: { type: string, nullable: true }
+        playerA: { type: string, format: uuid, description: PLAYER side user id (part of the seed formula) }
+        playerB: { type: string, format: uuid, description: OPPONENT side user id }
+        mySide: { type: string, enum: [PLAYER, OPPONENT], description: 'The caller''s side; GET /battle/fights/{id} shows the fight from it' }
         seedMatches: { type: boolean, nullable: true }
     Error:
       type: object

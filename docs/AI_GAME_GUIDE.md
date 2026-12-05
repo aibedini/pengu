@@ -214,8 +214,31 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
 - **Practice nights:** a fighter's first `PRACTICE_NIGHTS` (default 3) nights have no stake and no
   turf stake; they only meet other practice fighters and earn fish (30/20/10) and XP. Notification
   payload has `practice: true` and `fish`.
-- **Verify:** `GET /battle/fights/{id}/verify` returns seed, inputs, secret hash, and (after the
-  night) the secret and `seedMatches`.
+- **Verify:** `GET /battle/fights/{id}/verify` returns seed, inputs, secret hash, both players' ids
+  (`playerA` = PLAYER side, `playerB` = OPPONENT side, part of the seed formula), `mySide`, and
+  (after the night) the secret and `seedMatches`. The page `/battle/verify/{id}` (linked under every
+  fight result as «این نتیجه رو خودت چک کن») loads the **same Go engine compiled to WebAssembly**
+  (`/verify/fight.wasm` + `/verify/wasm_exec.js`, built by `make wasm` and by `deploy/Dockerfile.web`,
+  never committed) and checks four things in the player's own browser: rules version, the replay
+  gives the same events and result, the revealed secret matches the hash published before the
+  night, and the seed comes from that secret. `TestGoldenOutcomes` pins the engine output; `make
+  test-wasm` runs it under WebAssembly to prove both builds give the same fights. If you change the
+  mechanics, bump `ConfigVersion` and the golden hash together.
+- **Linked accounts (clusters):** before each night's pairing the server groups accounts that look
+  like one person: referral chain, a shared wallet (linked wallet, deposit sender or withdrawal
+  address), or a shared sign-in IP. An IP or wallet shared by more than 3 accounts links nobody
+  (mobile carriers, cafés and exchange hot wallets). Only a keyed hash of the IP is stored. Accounts
+  in one cluster are never paired and cannot ask each other for revenge. Players never see clusters.
+- **Tank-watch:** after each night the server raises review flags (never automatic punishment):
+  `REPEAT_LOSS_TO_SAME` (lost to the same fighter 2+ times in 14 nights), `LOSS_STREAK` (6+ staked
+  losses in a row), `SHARED_IP_FIGHT` (fought someone who signs in from the same IP). Admins see
+  them at `GET /admin/v1/risk/flags?open=1` and close them with
+  `POST /admin/v1/risk/flags/{id}/resolve {resolution: CLEARED|ACTIONED, reason}` (audited).
+- **Night run at scale:** fights settle in parallel (`NIGHT_WORKERS`, default 8, capped at half the
+  database pool; raise the pool with `pool_max_conns` in `DATABASE_URL`). Each fight touches only its
+  two fighters and the ledger is append-only, so fights never block each other. `TestNightLoad`
+  (`PENGU_LOAD_PLAYERS`, `PENGU_LOAD_WORKERS`) runs a full night and checks the ledger still sums
+  to zero; one fight simulates in about 18 µs.
 - **Turf score** is shrunk toward 50%: (wins + draws/2 + 10) / (fights + 20), front-line fights count
   twice. A fight against your own district does not count; its turf stake is refunded. See §4.
 - **Pairing order at 22:00:** accepted revenge rematches, then front line vs front line, then everyone
@@ -593,6 +616,7 @@ truth.
 | /raids | /raids | Attack, defence, protected amount, cooldown, shield, targets, last scout report per target, raid log | Scout, raid |
 | /city | /turf, /district/works, /godfather | Countdown, stakes in coins and toman, **godfather card**, district works, last night, 4-district map, move district | Donate, claim favour, move |
 | /war | /turf/live, /rivalries | Weekly holder, districts ranked by weighted score, front-line count, revenge requests; polls every 5 s | Accept or decline revenge |
+| /battle/verify/{id} | /battle/fights/{id}/verify, /battle/fights/{id}, /verify/fight.wasm | Four checks with done/failed/waiting icons, seed and hash in small mono LTR text | Retry |
 | /battle | /battle/today, fights | Phase, eligibility, opponent intel, latest fight, replay | Open replay |
 | /penguin, /market | /penguin, /market/catalog | Stats, layers, inventory, compare deltas | Equip (before lock), buy |
 | /messages | /messages, /district-chat, /notifications | Tabs: DMs, District, Alerts (every kind handled) | Send, block, mark read |
@@ -780,7 +804,8 @@ players type stay exactly as typed.
 ## 14. Running it locally
 
 ```bash
-make db-up && make migrate-up   # Postgres + migrations (000001…000016)
+make db-up && make migrate-up   # Postgres + migrations (000001…000021)
+make wasm                       # fight engine for the /battle/verify page
 make dev-api                    # :8080
 make dev-web                    # :3000
 make dev-worker                 # nightly lock/fight + build completion
@@ -803,7 +828,8 @@ Open `/dev-login` and use any username and password. On `/activate`, paste `0x` 
 | District works | apps/api/internal/hideout/works.go |
 | Trade | apps/api/internal/hideout/trade.go |
 | Mentor, achievements, streak | apps/api/internal/progress/ |
-| Fight engine | apps/api/internal/fight/fight.go |
+| Fight engine | apps/api/internal/fight/fight.go (WebAssembly wrapper: apps/api/cmd/fightwasm) |
+| Linked accounts, tank-watch | apps/api/internal/integrity/, apps/api/internal/store/integrity.go |
 | Night and turf settlement | apps/api/internal/night/ |
 | Routes | apps/api/internal/httpapi/router.go |
 | Web client and types | apps/web/src/lib/api.ts, apps/web/src/lib/types.ts |

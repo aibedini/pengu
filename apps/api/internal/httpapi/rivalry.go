@@ -49,6 +49,14 @@ func (s *Server) handleCreateRivalry(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, CodeInvalidRequest, "fightId must be a fight id")
 		return
 	}
+	var opp string
+	if err := s.store.Pool().QueryRow(r.Context(),
+		`SELECT user_id::text FROM fight_players WHERE fight_id = $1 AND user_id <> $2`, req.FightID, user.ID).Scan(&opp); err == nil {
+		if same, err := s.store.SameCluster(r.Context(), user.ID, opp); err == nil && same {
+			writeError(w, http.StatusConflict, CodeRivalryNotAllowed, "revenge is not allowed between linked accounts")
+			return
+		}
+	}
 	rv, err := s.store.CreateRivalry(r.Context(), user.ID, req.FightID)
 	switch {
 	case errors.Is(err, store.ErrRivalryNotAllowed):

@@ -15,6 +15,7 @@ import type {
   Streak,
   TurfResponse,
   TurfLive,
+  FightVerification,
   Rivalry,
   UnreadCounts,
   Deposit,
@@ -267,6 +268,10 @@ export function getBattleToday(): Promise<BattleTodayResponse> {
 
 export function getFight(fightId: string): Promise<FightDetail> {
   return request<FightDetail>(`/battle/fights/${encodeURIComponent(fightId)}`);
+}
+
+export function getFightVerification(fightId: string): Promise<FightVerification> {
+  return request<FightVerification>(`/battle/fights/${encodeURIComponent(fightId)}/verify`);
 }
 
 // --- Leaderboard ---

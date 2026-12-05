@@ -136,6 +136,13 @@ type fightVerifyResponse struct {
 	Inputs        map[string]any `json:"inputs"`
 	SecretHash    *string        `json:"secretHash"`
 	Secret        *string        `json:"secret"`
+	// PlayerA/PlayerB are the PLAYER and OPPONENT user ids, part of the
+	// seed formula, so anyone can re-derive the seed.
+	PlayerA string `json:"playerA"`
+	PlayerB string `json:"playerB"`
+	// MySide is the caller's side; GET /battle/fights/{id} shows the
+	// fight from it (actors swapped for OPPONENT).
+	MySide string `json:"mySide"`
 	// SeedMatches is set once the secret is public: the stored seed equals
 	// hash(secret, fight, both players).
 	SeedMatches *bool `json:"seedMatches"`
@@ -162,6 +169,10 @@ func (s *Server) handleFightVerify(w http.ResponseWriter, r *http.Request) {
 	resp := fightVerifyResponse{
 		FightID: v.FightID, Night: v.Night, ConfigVersion: v.ConfigVersion,
 		Seed: formatSeed(v.Seed), Inputs: v.Inputs, SecretHash: v.SecretHash, Secret: v.Secret,
+		PlayerA: v.PlayerA, PlayerB: v.PlayerB, MySide: "PLAYER",
+	}
+	if v.PlayerB == user.ID {
+		resp.MySide = "OPPONENT"
 	}
 	if v.Secret != nil {
 		ok := fight.Seed(*v.Secret, v.FightID, v.PlayerA, v.PlayerB) == v.Seed
