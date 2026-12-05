@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/game/empty-state";
 import { ErrorState } from "@/components/game/error-state";
+import { FightAnalysisCard } from "@/components/game/fight-analysis";
 import { FightResult } from "@/components/game/fight-result";
 import { LoadingState } from "@/components/game/loading-state";
 import { ReplayPlayer } from "@/components/game/replay-player";
@@ -144,6 +145,8 @@ export default function FightResultPage({
           </div>
         </Card>
       )}
+
+      <FightAnalysisCard fightId={fight.summary.id} />
 
       <Button asChild size="lg">
         <Link href="/home">

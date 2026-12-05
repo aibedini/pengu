@@ -169,3 +169,17 @@ func TestBalance(t *testing.T) {
 		t.Errorf("average fight length %.1f exchanges", avg)
 	}
 }
+
+func TestAnalyzeDeterministicAndUseful(t *testing.T) {
+	me := DefaultBuild("a")
+	opp := DefaultBuild("b")
+	opp.Plan = [3]Card{CardRush, CardRush, CardRush} // GUARD beats RUSH everywhere
+	me.Plan = [3]Card{CardFeint, CardFeint, CardFeint}
+	a1, a2 := Analyze(11, me, opp), Analyze(11, me, opp)
+	if a1.Baseline != a2.Baseline || len(a1.WhatIfs) != 6 {
+		t.Fatalf("analysis not deterministic or incomplete: %+v", a1)
+	}
+	if a1.Best == nil || a1.Best.Card != CardGuard {
+		t.Fatalf("best change should be GUARD, got %+v", a1.Best)
+	}
+}

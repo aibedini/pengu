@@ -19,7 +19,7 @@ import { FightResult } from "@/components/game/fight-result";
 import { LoadingState } from "@/components/game/loading-state";
 import { faDigitsOf, itemName, num } from "@/lib/fa";
 
-const phaseName = { PREP: "آماده شو", LOCKED: "قفل شد", FIGHTING: "در حال دعوا", SETTLED: "تموم شد" } as const;
+const phaseName = { PREP: "آماده شو", PLANNING: "شب نقشه‌کشی", LOCKED: "قفل شد", FIGHTING: "در حال دعوا", SETTLED: "تموم شد" } as const;
 const formText: Record<string, string> = { W: "✓", L: "✗", D: "=" };
 
 const formPill: Record<"W" | "L" | "D", string> = {
@@ -109,7 +109,7 @@ export default function BattlePage() {
           variant={
             data.phase === "SETTLED"
               ? "success"
-              : data.phase === "FIGHTING"
+              : data.phase === "FIGHTING" || data.phase === "PLANNING"
                 ? "combat"
                 : data.phase === "LOCKED"
                   ? "gold"
@@ -119,6 +119,23 @@ export default function BattlePage() {
           {phaseName[data.phase]}
         </Badge>
       </header>
+
+      {/* PLANNING: opponents are known, plans still editable */}
+      {data.phase === "PLANNING" && (
+        <>
+          <Card className="flex flex-col gap-2 p-4">
+            <p className="font-display text-lg font-semibold">حریف امشبت معلوم شد</p>
+            <p className="text-sm text-text-muted">
+              تا ساعت ۲۳:۵۵ وقت داری حریفت رو ببینی و نقشه‌ات رو عوض کنی. بعدش همه‌چیز قفل می‌شه.
+            </p>
+          </Card>
+          <Button asChild size="lg">
+            <Link href="/battle/plan">
+              حریفت رو ببین و نقشه بچین <ArrowRight />
+            </Link>
+          </Button>
+        </>
+      )}
 
       {/* PREP */}
       {data.phase === "PREP" && (

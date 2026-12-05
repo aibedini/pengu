@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -196,7 +197,7 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 			log.Printf("night: combat stats %s: %v", userID, err)
 			continue
 		}
-		build, err := s.buildForFight(ctx, userID, cs.Level)
+		build, err := s.buildForFight(ctx, nightStr, userID, cs.Level)
 		if err != nil {
 			log.Printf("night: build %s: %v", userID, err)
 			continue
@@ -213,28 +214,12 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 		}
 	}
 
-	// Matchmake from the snapshots just written. Each player's team is the
-	// district they locked in for (turf_members); rivals are preferred.
-	teams, err := s.teamsTonight(ctx, nightStr)
+	// Pairs fixed at the planning hour win; without them (pairing never
+	// ran, e.g. a dev night) matchmake now from the snapshots just written.
+	pairs, unmatched, err := s.pairsForRun(ctx, nightStr, statsByUser)
 	if err != nil {
 		return err
 	}
-	candidates := make([]match.Candidate, 0, len(statsByUser))
-	for _, cs := range statsByUser {
-		candidates = append(candidates, match.Candidate{
-			UserID: cs.UserID, MMR: cs.MMR, CombatRating: cs.CombatRating, Level: cs.Level,
-			Team: teams[cs.UserID],
-		})
-	}
-	recent := map[string]map[string]bool{}
-	for _, c := range candidates {
-		opp, err := s.store.RecentOpponents(ctx, c.UserID, nightStr, match.RecentNights)
-		if err != nil {
-			return err
-		}
-		recent[c.UserID] = opp
-	}
-	pairs, unmatched := match.Pair(candidates, recent)
 
 	// Simulate and settle each fight.
 	settled := 0
@@ -277,9 +262,147 @@ func (s *Service) RunNight(ctx context.Context, night time.Time) error {
 	return s.store.InsertAuditLog(ctx, nil, "night_run", "night", nightStr, stats)
 }
 
+// pairsForRun returns tonight's fights among the given fighters: the pairs
+// fixed at the planning hour when they exist (a pair whose other side is
+// gone leaves the remaining fighter unmatched and refunded), else a fresh
+// matchmaking.
+func (s *Service) pairsForRun(ctx context.Context, night string, statsByUser map[string]store.CombatStats) ([]match.Pairing, []match.Candidate, error) {
+	fixed, err := s.store.NightPairs(ctx, night)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(fixed) == 0 {
+		return s.matchmake(ctx, night, statsByUser)
+	}
+	var pairs []match.Pairing
+	paired := map[string]bool{}
+	for _, fp := range fixed {
+		a, okA := statsByUser[fp.UserA]
+		b, okB := statsByUser[fp.UserB]
+		if okA && okB {
+			pairs = append(pairs, match.Pairing{A: match.Candidate{UserID: a.UserID}, B: match.Candidate{UserID: b.UserID}})
+			paired[a.UserID], paired[b.UserID] = true, true
+		}
+	}
+	var unmatched []match.Candidate
+	for id := range statsByUser {
+		if !paired[id] {
+			unmatched = append(unmatched, match.Candidate{UserID: id})
+		}
+	}
+	sort.Slice(unmatched, func(i, j int) bool { return unmatched[i].UserID < unmatched[j].UserID })
+	return pairs, unmatched, nil
+}
+
+// matchmake pairs fighters. Each player's team is the district they locked
+// in for (turf_members); rivals are preferred.
+func (s *Service) matchmake(ctx context.Context, night string, statsByUser map[string]store.CombatStats) ([]match.Pairing, []match.Candidate, error) {
+	teams, err := s.teamsTonight(ctx, night)
+	if err != nil {
+		return nil, nil, err
+	}
+	ids := make([]string, 0, len(statsByUser))
+	for id := range statsByUser {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	candidates := make([]match.Candidate, 0, len(ids))
+	for _, id := range ids {
+		cs := statsByUser[id]
+		candidates = append(candidates, match.Candidate{
+			UserID: cs.UserID, MMR: cs.MMR, CombatRating: cs.CombatRating, Level: cs.Level,
+			Team: teams[cs.UserID],
+		})
+	}
+	recent := map[string]map[string]bool{}
+	for _, c := range candidates {
+		opp, err := s.store.RecentOpponents(ctx, c.UserID, night, match.RecentNights)
+		if err != nil {
+			return nil, nil, err
+		}
+		recent[c.UserID] = opp
+	}
+	pairs, unmatched := match.Pair(candidates, recent)
+	return pairs, unmatched, nil
+}
+
+// PairNight fixes tonight's opponents at the planning hour, after the lock
+// phase escrowed stakes. Every fighter sees their opponent until the build
+// lock. Exactly-once: a night is paired at most one time.
+func (s *Service) PairNight(ctx context.Context, night time.Time) (pairs, unmatched int, err error) {
+	nightStr := nightString(night)
+	if done, err := s.store.IsNightPaired(ctx, nightStr); err != nil || done {
+		return 0, 0, err
+	}
+	locked, err := s.store.LockedPlayerIDs(ctx, nightStr)
+	if err != nil {
+		return 0, 0, err
+	}
+	prepDay := prepDayFor(nightStr)
+	statsByUser := map[string]store.CombatStats{}
+	for _, userID := range locked {
+		cs, err := s.store.GetCombatStats(ctx, userID, prepDay)
+		if err != nil {
+			log.Printf("night: pair stats %s: %v", userID, err)
+			continue
+		}
+		cs.CombatRating = fight.StatBudget
+		statsByUser[userID] = cs
+	}
+	ps, um, err := s.matchmake(ctx, nightStr, statsByUser)
+	if err != nil {
+		return 0, 0, err
+	}
+	rows := make([]store.NightPair, 0, len(ps))
+	for _, p := range ps {
+		rows = append(rows, store.NightPair{UserA: p.A.UserID, UserB: p.B.UserID})
+	}
+	if _, err := s.store.InsertNightPairs(ctx, nightStr, rows); err != nil {
+		return 0, 0, err
+	}
+	for _, p := range ps {
+		for _, uid := range []string{p.A.UserID, p.B.UserID} {
+			if err := social.Notify(ctx, s.store.Pool(), uid, social.KindOpponentReady, map[string]any{"night": nightStr}); err != nil {
+				log.Printf("night: notify opponent %s: %v", uid, err)
+			}
+		}
+	}
+	return len(ps), len(um), nil
+}
+
+// FreezeBuilds stores every locked fighter's build at the build lock, so a
+// late night run (catch-up after a restart) still uses the 23:55 builds.
+func (s *Service) FreezeBuilds(ctx context.Context, night time.Time) (int, error) {
+	nightStr := nightString(night)
+	locked, err := s.store.LockedPlayerIDs(ctx, nightStr)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, userID := range locked {
+		level := 1
+		if ps, err := s.store.GetPlayerStats(ctx, userID); err == nil {
+			level = ps.Level
+		}
+		b, _, err := s.store.GetFightBuild(ctx, userID)
+		if err != nil {
+			return n, err
+		}
+		b.UserID = userID
+		if err := s.store.FreezeNightBuild(ctx, nightStr, userID, b.Normalize(fight.PerkSlots(level))); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, s.store.MarkBuildsFrozen(ctx, nightStr)
+}
+
 // buildForFight loads the player's saved build and fits it to the rules
 // for their level (perk slots). An invalid build falls back to the default.
-func (s *Service) buildForFight(ctx context.Context, userID string, level int) (fight.Build, error) {
+func (s *Service) buildForFight(ctx context.Context, night, userID string, level int) (fight.Build, error) {
+	if b, ok, err := s.store.NightBuild(ctx, night, userID); err != nil || ok {
+		return b, err
+	}
 	b, _, err := s.store.GetFightBuild(ctx, userID)
 	if err != nil {
 		return fight.Build{}, err

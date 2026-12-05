@@ -33,8 +33,9 @@ const (
 	KindStreak        = "streak"
 	KindTradeSold     = "trade_sold" // written by hideout.Buy
 	KindMentor        = "mentor"
-	KindRaided        = "raided"       // written by hideout.Raid
-	KindScoutCaught   = "scout_caught" // written by hideout.Scout
+	KindOpponentReady = "opponent_ready" // written by night.PairNight
+	KindRaided        = "raided"         // written by hideout.Raid
+	KindScoutCaught   = "scout_caught"   // written by hideout.Scout
 )
 
 // Errors mapped to 4xx by handlers.

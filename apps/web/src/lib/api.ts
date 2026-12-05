@@ -37,6 +37,8 @@ import type {
   ScoutResult,
   FightBuild,
   FightBuildState,
+  OpponentResponse,
+  FightAnalysis,
 } from "./types";
 import { errorText } from "./fa";
 
@@ -105,6 +107,14 @@ export function putFightBuild(build: FightBuild, key: string = idempotencyKey())
     headers: { "Idempotency-Key": key },
     body: JSON.stringify(build),
   });
+}
+
+export function getOpponent(): Promise<OpponentResponse> {
+  return request<OpponentResponse>("/battle/opponent");
+}
+
+export function getFightAnalysis(fightId: string): Promise<FightAnalysis> {
+  return request<FightAnalysis>(`/battle/fights/${fightId}/analysis`);
 }
 
 export function getPenguin(): Promise<PenguinResponse> {

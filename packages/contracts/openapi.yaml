@@ -741,6 +741,25 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/FightVerify' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/battle/opponent:
+    get:
+      tags: [battle]
+      summary: Tonight's fixed opponent (from PAIRING_TIME until the fight) and the district's matchups
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'status WAITING (pairsAt) or READY (opponent, locksAt, night, team)', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/battle/fights/{fightId}/analysis:
+    get:
+      tags: [battle]
+      summary: '"What if" analysis: win rate of the plan played and of every one-card change (200 re-runs each)'
+      security: [{ session: [] }]
+      parameters:
+        - { name: fightId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'runs, baseline, whatIfs[] {phase, card, winRate, delta}, best', content: { application/json: { schema: { type: object } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/v1/battle/build:
     get:
       tags: [battle]
@@ -1903,7 +1922,7 @@ components:
       type: object
       required: [phase, countdownSeconds, eligible, loadoutLocked, stakeCoins, opponentIntel, latestFight]
       properties:
-        phase: { type: string, enum: [PREP, LOCKED, FIGHTING, SETTLED] }
+        phase: { type: string, enum: [PREP, PLANNING, LOCKED, FIGHTING, SETTLED] }
         countdownSeconds: { type: integer }
         eligible: { type: boolean }
         loadoutLocked: { type: boolean }

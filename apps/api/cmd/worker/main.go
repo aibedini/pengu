@@ -56,6 +56,12 @@ func main() {
 			log.Fatalf("run-night: lock phase: %v", err)
 		}
 		log.Printf("run-night: %s locked=%d skipped=%d", *runNight, locked, skipped)
+		if _, _, err := svc.PairNight(ctx, nightDate); err != nil {
+			log.Fatalf("run-night: pairing: %v", err)
+		}
+		if _, err := svc.FreezeBuilds(ctx, nightDate); err != nil {
+			log.Fatalf("run-night: freeze builds: %v", err)
+		}
 		if err := svc.RunNight(ctx, nightDate); err != nil {
 			log.Fatalf("run-night: resolve: %v", err)
 		}
@@ -64,9 +70,13 @@ func main() {
 	}
 	lockH, lockM := parseHHMMOr(cfg.LoadoutLockTime, 23, 55)
 	fightH, fightM := parseHHMMOr(cfg.FightTime, 0, 0)
+	pairH, pairM := parseHHMMOr(cfg.PairingTime, lockH, lockM)
+	if pairH*60+pairM > lockH*60+lockM {
+		pairH, pairM = lockH, lockM // pairing can't come after the build lock
+	}
 
-	log.Printf("pengu worker started (env=%s, tick=%s, lock=%02d:%02d, fight=%02d:%02d, tz=%s)",
-		cfg.AppEnv, tickInterval, lockH, lockM, fightH, fightM, cfg.GameTimezone)
+	log.Printf("pengu worker started (env=%s, tick=%s, pairing=%02d:%02d, lock=%02d:%02d, fight=%02d:%02d, tz=%s)",
+		cfg.AppEnv, tickInterval, pairH, pairM, lockH, lockM, fightH, fightM, cfg.GameTimezone)
 
 	go runHideoutEvents(ctx, hideout.New(st.Pool()))
 
@@ -79,28 +89,50 @@ func main() {
 			log.Printf("worker shutting down")
 			return
 		case t := <-ticker.C:
-			tick(ctx, svc, st, t, loc, lockH, lockM, fightH, fightM)
+			tick(ctx, svc, st, t, loc, schedule{pairH, pairM, lockH, lockM, fightH, fightM})
 		}
 	}
 }
 
-func tick(ctx context.Context, svc *night.Service, st *store.Store, now time.Time, loc *time.Location, lockH, lockM, fightH, fightM int) {
+// schedule is the night timetable in game time.
+type schedule struct{ pairH, pairM, lockH, lockM, fightH, fightM int }
+
+func tick(ctx context.Context, svc *night.Service, st *store.Store, now time.Time, loc *time.Location, sc schedule) {
 	local := now.In(loc)
 	midnight := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
-	lockAt := midnight.Add(time.Duration(lockH)*time.Hour + time.Duration(lockM)*time.Minute)
-	fightAt := midnight.Add(time.Duration(fightH)*time.Hour + time.Duration(fightM)*time.Minute)
+	pairAt := midnight.Add(time.Duration(sc.pairH)*time.Hour + time.Duration(sc.pairM)*time.Minute)
+	lockAt := midnight.Add(time.Duration(sc.lockH)*time.Hour + time.Duration(sc.lockM)*time.Minute)
+	fightAt := midnight.Add(time.Duration(sc.fightH)*time.Hour + time.Duration(sc.fightM)*time.Minute)
 
-	// Lock window [lockTime, 24:00): lock tomorrow's night (fight at
-	// 00:00 tonight->tomorrow). The fight for night N happens at N 00:00,
-	// and the lock happens the evening before.
-	if !local.Before(lockAt) {
+	// Planning window [pairingTime, 24:00): escrow stakes for tomorrow's
+	// night (fight at 00:00) and fix every fighter's opponent. The fight
+	// for night N happens at N 00:00; pairing is the evening before.
+	if !local.Before(pairAt) {
 		night := midnight.AddDate(0, 0, 1)
-		if run, err := st.GetNightRun(ctx, night.Format("2006-01-02")); err != nil || run.LockedAt == nil {
+		nightStr := night.Format("2006-01-02")
+		if run, err := st.GetNightRun(ctx, nightStr); err != nil || run.LockedAt == nil {
 			locked, skipped, err := svc.LockPhase(ctx, night)
 			if err != nil {
 				log.Printf("worker: lock phase: %v", err)
 			} else {
-				log.Printf("worker: lock phase for %s: %d locked, %d skipped", night.Format("2006-01-02"), locked, skipped)
+				log.Printf("worker: lock phase for %s: %d locked, %d skipped", nightStr, locked, skipped)
+			}
+		}
+		if pairs, unmatched, err := svc.PairNight(ctx, night); err != nil {
+			log.Printf("worker: pairing: %v", err)
+		} else if pairs+unmatched > 0 {
+			log.Printf("worker: paired %s: %d fights, %d unmatched", nightStr, pairs, unmatched)
+		}
+	}
+
+	// Build lock [lockTime, 24:00): freeze every fighter's build.
+	if !local.Before(lockAt) {
+		night := midnight.AddDate(0, 0, 1)
+		if run, err := st.GetNightRun(ctx, night.Format("2006-01-02")); err == nil && run.BuildsFrozenAt == nil {
+			if n, err := svc.FreezeBuilds(ctx, night); err != nil {
+				log.Printf("worker: freeze builds: %v", err)
+			} else {
+				log.Printf("worker: froze %d builds for %s", n, night.Format("2006-01-02"))
 			}
 		}
 	}
@@ -109,7 +141,7 @@ func tick(ctx context.Context, svc *night.Service, st *store.Store, now time.Tim
 	// exactly-once, so the window stays open until the next lock to catch
 	// up after a worker restart, deploy or failed attempt instead of
 	// silently skipping the night (and leaving stakes in escrow).
-	fightEnd := lockAt
+	fightEnd := pairAt
 	if !fightEnd.After(fightAt) {
 		fightEnd = fightAt.Add(time.Minute)
 	}

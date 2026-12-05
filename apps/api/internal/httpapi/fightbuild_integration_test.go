@@ -42,11 +42,18 @@ func TestFightBuildFlow(t *testing.T) {
 		t.Fatalf("saved build: %v", b)
 	}
 
-	// Locked for tonight -> 409.
+	// Opponent: nobody paired yet.
+	status, body = c.do("GET", "/api/v1/battle/opponent", "", cookie, "")
+	if status != 200 || body["status"] != "WAITING" {
+		t.Fatalf("opponent before pairing: %d %v", status, body)
+	}
+
+	// Build frozen for a night that has not run yet -> 409.
 	if _, err := st.ExecForTest(t.Context(),
-		`INSERT INTO loadout_locks (user_id, locked_for)
-		 SELECT id, CURRENT_DATE FROM users WHERE username = 'builder'`); err != nil {
-		t.Fatalf("insert lock: %v", err)
+		`INSERT INTO night_runs (night, locked_at) VALUES (CURRENT_DATE + 1, now());
+		 INSERT INTO night_builds (night, user_id, build)
+		 SELECT CURRENT_DATE + 1, id, '{}'::jsonb FROM users WHERE username = 'builder'`); err != nil {
+		t.Fatalf("freeze build: %v", err)
 	}
 	if status, resp := c.do("PUT", "/api/v1/battle/build", good, cookie, "idem-build-2"); status != 409 || resp["code"] != "LOADOUT_LOCKED" {
 		t.Fatalf("locked: %d %v", status, resp)

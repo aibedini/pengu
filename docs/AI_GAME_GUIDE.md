@@ -117,13 +117,15 @@ combat red is for fights and raids.
 8. **Raids.** Scout and raid rival districts for goods.
 9. **Penguin and night market.** Equip items for tonight's fight.
 10. **Inbox.** Use DMs, the district chat and alerts.
-11. **23:55 (game time) lock.** Loadouts freeze. Each eligible fighter escrows 100 coins for their
-    own fight and 20 coins for their district.
-12. **00:00 fight.** Matchmaking (rival districts preferred), deterministic simulation and
-    settlement. The next morning the results are in Battle, City and alerts.
+11. **22:00 (game time) planning night.** Each eligible fighter escrows 100 coins for their own
+    fight and 20 coins for their district, and opponents are fixed (rival districts preferred).
+    Everyone sees their opponent (`/battle/opponent`) and can change their plan until 23:55.
+12. **23:55 build lock.** Builds are frozen (`night_builds`) for the fight.
+13. **00:00 fight.** Deterministic simulation of the fixed pairs and settlement. The next morning
+    the results are in Battle, City and alerts, with a "what if" analysis per fight.
 
-Game time zone: `GAME_TIMEZONE` (default UTC). Lock: `LOADOUT_LOCK_TIME` 23:55. Fight: `FIGHT_TIME`
-00:00.
+Game time zone: `GAME_TIMEZONE` (default UTC). Pairing: `PAIRING_TIME` 22:00. Build lock:
+`LOADOUT_LOCK_TIME` 23:55. Fight: `FIGHT_TIME` 00:00.
 
 ---
 
@@ -185,6 +187,14 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   (10/10/10/10, plan GUARD, FEINT, RUSH, finisher OPPONENT_HP_BELOW_30). `GET /battle/build`
   returns the build and the rules; `PUT /battle/build` (Idempotency-Key) saves it, is validated on
   the server and is refused after tonight's lock (409). Screen: `/battle/plan`.
+- **Opponent:** `GET /battle/opponent` returns WAITING (with `pairsAt`) or READY with the
+  opponent's stat split, max HP, perks, finisher trigger, the card plans of their last 5 fights
+  (never tonight's plan) and the player's district matchups (`team`). Notification kind
+  `opponent_ready` is sent at pairing.
+- **Analysis:** `GET /battle/fights/{id}/analysis` re-runs the fight 200 times with the plan played
+  and with every one-card change (6 alternatives) and returns win rates, best first; `best` is set
+  when a change gains more than 2 points. Cached after the first request. Older-engine fights
+  answer 409.
 - **Verify:** `GET /battle/fights/{id}/verify` returns seed, inputs, secret hash, and (after the
   night) the secret and `seedMatches`.
 - **Turf score** is shrunk toward 50%: (wins + draws/2 + 10) / (fighters + 20). A fight against your
@@ -198,7 +208,8 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
 - **Loadout:** `PUT /penguin/loadout` (Idempotency-Key header) is rejected after the lock (409).
 - **Daily tasks** (`/tasks`): open_intel, review_replay, configure_loadout, training (3×) and
   visit_market. They reward XP, voucher coins and prep points (prep points no longer affect fights in v2).
-- **Battle phases** (`/battle/today`): PREP → LOCKED → FIGHTING → SETTLED. **Readiness** (`/home`):
+- **Battle phases** (`/battle/today`): PREP → PLANNING (22:00–23:55, opponent known) → LOCKED →
+  FIGHTING → SETTLED. **Readiness** (`/home`):
   READY, NEEDS_COINS, NEEDS_LOADOUT or LOCKED.
 
 ---

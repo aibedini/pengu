@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
+import { OpponentPanel } from "@/components/game/opponent-panel";
 import { cardName, finisherName, num, perkName, statName } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 
@@ -152,6 +153,8 @@ export default function FightPlanPage() {
           </Link>
         </Button>
       </header>
+
+      <OpponentPanel />
 
       {locked && (
         <Card className="flex items-center gap-3 p-4">

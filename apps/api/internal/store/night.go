@@ -19,15 +19,17 @@ type NightRun struct {
 	StartedAt   *time.Time
 	CompletedAt *time.Time
 	Stats       map[string]any
+	// BuildsFrozenAt is set once the build lock froze tonight's builds.
+	BuildsFrozenAt *time.Time
 }
 
 // GetNightRun fetches the run row for a night (pgx.ErrNoRows when absent).
 func (s *Store) GetNightRun(ctx context.Context, night string) (NightRun, error) {
 	var r NightRun
 	err := s.pool.QueryRow(ctx,
-		`SELECT night::text, locked_at, started_at, completed_at, stats FROM night_runs WHERE night = $1`,
+		`SELECT night::text, locked_at, started_at, completed_at, stats, builds_frozen_at FROM night_runs WHERE night = $1`,
 		night,
-	).Scan(&r.Night, &r.LockedAt, &r.StartedAt, &r.CompletedAt, &r.Stats)
+	).Scan(&r.Night, &r.LockedAt, &r.StartedAt, &r.CompletedAt, &r.Stats, &r.BuildsFrozenAt)
 	if err != nil {
 		return NightRun{}, err
 	}

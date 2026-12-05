@@ -15,6 +15,7 @@ import (
 // Battle phases (contract BattleTodayResponse).
 const (
 	PhasePrep     = "PREP"
+	PhasePlanning = "PLANNING" // opponents announced, builds still editable
 	PhaseLocked   = "LOCKED"
 	PhaseFighting = "FIGHTING"
 	PhaseSettled  = "SETTLED"
@@ -56,11 +57,26 @@ func (s *Server) battlePhase(ctx context.Context, now time.Time) (phase string, 
 		lockH, lockM = 23, 55
 	}
 	lockAt := midnight.Add(time.Duration(lockH)*time.Hour + time.Duration(lockM)*time.Minute)
+	pairH, pairM, err := parseHHMM(s.pairingTime())
+	if err != nil {
+		pairH, pairM = lockH, lockM
+	}
+	pairAt := midnight.Add(time.Duration(pairH)*time.Hour + time.Duration(pairM)*time.Minute)
 
-	if local.Before(lockAt) {
-		// 00:00–lock: today's fight already happened (or there was none).
-		night = midnight.Format("2006-01-02")
+	if pairAt.Before(lockAt) && !local.Before(pairAt) && local.Before(lockAt) {
+		// Planning night: tomorrow's opponents are known, builds editable.
+		night = midnight.AddDate(0, 0, 1).Format("2006-01-02")
 		countdown = int64(lockAt.Sub(local).Seconds())
+		return PhasePlanning, night, countdown
+	}
+	if local.Before(lockAt) {
+		// 00:00–pairing: today's fight already happened (or there was none).
+		night = midnight.Format("2006-01-02")
+		next := lockAt
+		if pairAt.Before(lockAt) {
+			next = pairAt
+		}
+		countdown = int64(next.Sub(local).Seconds())
 		run, err := s.store.GetNightRun(ctx, night)
 		switch {
 		case err == nil && run.CompletedAt != nil:

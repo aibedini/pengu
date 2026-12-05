@@ -60,7 +60,7 @@ export interface FightSummary {
   foughtAt: string;
 }
 
-export type BattlePhase = "PREP" | "LOCKED" | "FIGHTING" | "SETTLED";
+export type BattlePhase = "PREP" | "PLANNING" | "LOCKED" | "FIGHTING" | "SETTLED";
 export type Readiness = "READY" | "NEEDS_COINS" | "NEEDS_LOADOUT" | "LOCKED";
 
 export interface DailyTaskState {
@@ -626,7 +626,8 @@ export type NotificationKind =
   | "trade_sold"
   | "mentor"
   | "raided"
-  | "scout_caught";
+  | "scout_caught"
+  | "opponent_ready";
 
 export interface GameNotification {
   id: number;
@@ -745,4 +746,48 @@ export interface FightBuildState {
     perks: string[];
     version: string;
   };
+}
+
+export interface OpponentCardInfo {
+  username: string;
+  level: number;
+  rating: number;
+  district: string;
+  power: number;
+  guard: number;
+  speed: number;
+  tactics: number;
+  maxHp: number;
+  perks: string[];
+  finisher: string;
+  recentPlans: [FightCard, FightCard, FightCard][];
+}
+
+export interface TeamPair {
+  username: string;
+  opponentName: string;
+  opponentDistrict: string;
+}
+
+export interface OpponentResponse {
+  status: "WAITING" | "READY";
+  pairsAt?: string;
+  locksAt?: string;
+  night?: string;
+  opponent?: OpponentCardInfo;
+  team: TeamPair[];
+}
+
+export interface FightWhatIf {
+  phase: number;
+  card: FightCard;
+  winRate: number;
+  delta: number;
+}
+
+export interface FightAnalysis {
+  runs: number;
+  baseline: number;
+  whatIfs: FightWhatIf[];
+  best: FightWhatIf | null;
 }

@@ -44,7 +44,10 @@ type Config struct {
 	TrustedProxyCIDRs []string
 	GameTimezone      string
 	LoadoutLockTime   string
-	FightTime         string
+	// PairingTime is when stakes are escrowed and tonight's opponents are
+	// announced (planning night). Builds stay editable until LoadoutLockTime.
+	PairingTime string
+	FightTime   string
 
 	// FakeMoneyMode accepts any well-formed tx hash as a verified deposit.
 	// When false, chain verification is required (not yet implemented).
@@ -121,6 +124,7 @@ func Load() (Config, error) {
 		TrustedProxyCIDRs: splitCSV(getEnv("TRUSTED_PROXY_CIDRS", "")),
 		GameTimezone:      getEnv("GAME_TIMEZONE", "UTC"),
 		LoadoutLockTime:   getEnv("LOADOUT_LOCK_TIME", "23:55"),
+		PairingTime:       getEnv("PAIRING_TIME", "22:00"),
 		FightTime:         getEnv("FIGHT_TIME", "00:00"),
 		FakeMoneyMode:     getEnvBool("FAKE_MONEY_MODE", true),
 
@@ -194,7 +198,7 @@ func Load() (Config, error) {
 	if _, err := time.LoadLocation(cfg.GameTimezone); err != nil {
 		return Config{}, fmt.Errorf("config: invalid GAME_TIMEZONE %q: %w", cfg.GameTimezone, err)
 	}
-	for name, v := range map[string]string{"LOADOUT_LOCK_TIME": cfg.LoadoutLockTime, "FIGHT_TIME": cfg.FightTime} {
+	for name, v := range map[string]string{"LOADOUT_LOCK_TIME": cfg.LoadoutLockTime, "FIGHT_TIME": cfg.FightTime, "PAIRING_TIME": cfg.PairingTime} {
 		if !validHHMM(v) {
 			return Config{}, fmt.Errorf("config: %s must be HH:MM (24h), got %q", name, v)
 		}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -44,7 +45,7 @@ func (s *Server) fightBuildState(r *http.Request, userID string) (fightBuildResp
 	if err != nil {
 		return fightBuildResponse{}, err
 	}
-	locked, err := s.isLoadoutLocked(r, userID)
+	locked, err := s.isBuildLocked(r, userID)
 	if err != nil {
 		return fightBuildResponse{}, err
 	}
@@ -57,6 +58,17 @@ func (s *Server) fightBuildState(r *http.Request, userID string) (fightBuildResp
 			Cards: fight.Cards, Triggers: fight.Triggers, Perks: fight.Perks, Version: fight.ConfigVersion,
 		},
 	}, nil
+}
+
+// isBuildLocked: builds stay editable through the planning night and
+// lock at LOADOUT_LOCK_TIME until the fight; a build frozen for a night
+// that has not run yet stays locked too (late or catch-up runs).
+func (s *Server) isBuildLocked(r *http.Request, userID string) (bool, error) {
+	locked, err := loadoutLockedAt(time.Now(), s.gameTimezone(), s.cfg.LoadoutLockTime, s.cfg.FightTime, false)
+	if err != nil || locked {
+		return locked, err
+	}
+	return s.store.HasPendingFrozenBuild(r.Context(), userID)
 }
 
 // handleGetFightBuild returns the player's fight build and the rules.
@@ -78,7 +90,7 @@ func (s *Server) handlePutFightBuild(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireIdempotencyKey(w, r); !ok {
 		return
 	}
-	locked, err := s.isLoadoutLocked(r, user.ID)
+	locked, err := s.isBuildLocked(r, user.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
 		return
