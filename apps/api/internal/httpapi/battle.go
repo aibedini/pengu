@@ -177,6 +177,16 @@ type fightDetailResponse struct {
 	Explanation    []string        `json:"explanation"`
 	Recommendation *string         `json:"recommendation"`
 	ConfigVersion  string          `json:"configVersion"`
+	Night          string          `json:"night"`
+	Opponent       *fightFoeDTO    `json:"opponent"`
+}
+
+// fightFoeDTO is the other fighter's public card on a result page; null
+// when the other side was not a player.
+type fightFoeDTO struct {
+	Username string `json:"username"`
+	Level    int    `json:"level"`
+	District string `json:"district"`
 }
 
 // handleFightDetail implements GET /api/v1/battle/fights/{fightId}.
@@ -251,6 +261,12 @@ func (s *Server) handleFightDetail(w http.ResponseWriter, r *http.Request) {
 	if explanation == nil {
 		explanation = []string{}
 	}
+	var foe *fightFoeDTO
+	if otherID, oerr := s.store.OtherFighter(ctx, fightID, user.ID); oerr == nil && otherID != "" {
+		if p, perr := s.store.GetPublicProfile(ctx, otherID); perr == nil {
+			foe = &fightFoeDTO{Username: p.Username, Level: p.Level, District: p.DistrictName}
+		}
+	}
 	writeJSON(w, http.StatusOK, fightDetailResponse{
 		Summary: fightSummaryDTO{
 			ID:          fight.ID,
@@ -264,6 +280,8 @@ func (s *Server) handleFightDetail(w http.ResponseWriter, r *http.Request) {
 		Explanation:    explanation,
 		Recommendation: recommendation,
 		ConfigVersion:  fight.ConfigVersion,
+		Night:          fight.Night,
+		Opponent:       foe,
 	})
 }
 

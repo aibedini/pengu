@@ -642,6 +642,19 @@ func (s *Store) GetFightForParticipant(ctx context.Context, fightID, userID stri
 	return f, fp, nil
 }
 
+// OtherFighter returns the other participant of a fight, or "" when the
+// other side is not a player (a dummy or a ghost).
+func (s *Store) OtherFighter(ctx context.Context, fightID, userID string) (string, error) {
+	var id string
+	err := s.pool.QueryRow(ctx,
+		`SELECT user_id::text FROM fight_players WHERE fight_id = $1 AND user_id <> $2 LIMIT 1`,
+		fightID, userID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
+}
+
 // ListFightEvents returns a fight's replay events ordered by seq.
 func (s *Store) ListFightEvents(ctx context.Context, fightID string) ([]FightEventRow, error) {
 	rows, err := s.pool.Query(ctx,

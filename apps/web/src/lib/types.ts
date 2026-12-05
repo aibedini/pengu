@@ -158,6 +158,10 @@ export interface FightDetail {
   explanation: string[];
   recommendation: string | null;
   configVersion: string;
+  /** fight night (YYYY-MM-DD) */
+  night?: string;
+  /** other fighter's public card; null when it was not a player */
+  opponent?: { username: string; level: number; district: string } | null;
 }
 
 export interface User {

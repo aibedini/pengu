@@ -2133,6 +2133,15 @@ components:
         explanation: { type: array, items: { type: string }, description: "Why the fight was won or lost, including counter interactions" }
         recommendation: { type: string, nullable: true }
         configVersion: { type: string }
+        night: { type: string, format: date, description: The fight night }
+        opponent:
+          type: object
+          nullable: true
+          description: The other fighter's public card; null when the other side was not a player
+          properties:
+            username: { type: string }
+            level: { type: integer }
+            district: { type: string }
     DailyTaskState:
       type: object
       required: [key, title, description, reward, completed, progress, target]

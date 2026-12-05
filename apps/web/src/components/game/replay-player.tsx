@@ -74,10 +74,13 @@ export function ReplayPlayer({
   events,
   result,
   className,
+  art,
 }: {
   events: FightEvent[];
   result: "WIN" | "LOSS" | "DRAW";
   className?: string;
+  /** optional artwork per side (the /play UI); defaults to the layered penguin */
+  art?: { player: React.ReactNode; opponent: React.ReactNode };
 }) {
   const [step, setStep] = React.useState(0);
   const [playing, setPlaying] = React.useState(false);
@@ -131,7 +134,7 @@ export function ReplayPlayer({
     return (
       <div className="flex w-28 shrink-0 flex-col items-center gap-2">
         <div className={cn("transition-transform duration-200", isLunging && (tier === "full" ? "translate-x-2 scale-110" : "translate-x-1"), isHit && "animate-shake")}>
-          <PenguinRenderer layers={REPLAY_LAYERS} />
+          {art ? <div className={side === "opponent" ? "-scale-x-100" : undefined}>{art[side]}</div> : <PenguinRenderer layers={REPLAY_LAYERS} />}
         </div>
         <div className="w-full">{hpVal !== null && <HpBar hp={hpVal} max={maxHp} tone={side === "player" ? "ice" : "combat"} />}</div>
         <p className="font-mono text-xs tabular-nums text-text-muted">{hpVal !== null ? num(hpVal) : "؟"} از {num(maxHp)}{energy !== null && <span className="ms-1 text-amber-400/80">⚡{num(energy)}</span>}</p>

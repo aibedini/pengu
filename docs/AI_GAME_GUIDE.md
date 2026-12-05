@@ -240,6 +240,8 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
 - **Practice nights:** a fighter's first `PRACTICE_NIGHTS` (default 3) nights have no stake and no
   turf stake; they only meet other practice fighters and earn fish (30/20/10) and XP. Notification
   payload has `practice: true` and `fish`.
+- **Result:** `GET /battle/fights/{id}` gives the summary, replay events, explanation, tip, `night`
+  and `opponent` (`{username, level, district}`, or null when the other side was not a player).
 - **Verify:** `GET /battle/fights/{id}/verify` returns seed, inputs, secret hash, both players' ids
   (`playerA` = PLAYER side, `playerB` = OPPONENT side, part of the seed formula), `mySide`, and
   (after the night) the secret and `seedMatches`. The page `/battle/verify/{id}` (linked under every
@@ -656,6 +658,8 @@ truth.
   `/play/battle/plan` (18: the four stats with steppers, cosmetic gear slots linking to the penguin,
   one card per phase instead of the reference's stances, finisher, perks, practice against
   dummies marked «فقط تمرین»; save button «آماده‌ی دعوا» saves even an unchanged default plan),
+  `/play/battle/result/{id}` (19: both fighters, verdict, coins with the test tag, XP and rating,
+  the replay with play/pause/scrub/speed only, why, tip, what-if analysis, revenge, verify link),
   `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.

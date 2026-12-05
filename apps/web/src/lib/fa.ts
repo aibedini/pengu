@@ -1288,3 +1288,37 @@ export const planText = {
   savedToast: "نقشه‌ات ذخیره شد. امشب با همین می‌ری تو دعوا.",
   failed: "یه مشکلی پیش اومد. دوباره امتحان کن.",
 };
+
+/** /play/battle/result/[id]: the replay and what the night gave. */
+export const resultText = {
+  title: "فیلم دعوا",
+  sub: (date: string) => `دعوای شب • ${date}`,
+  back: "برگرد به دعوا",
+  you: "تو",
+  vs: "در برابر",
+  ghost: "حریف تمرینی",
+  district: (name: string) => `محله‌ی ${name}`,
+  level: (n: number) => `سطح ${num(n)}`,
+  verdict: { WIN: "بردی!", LOSS: "باختی", DRAW: "مساوی شد" } as Record<string, string>,
+  verdictSub: {
+    WIN: "نقشه‌ات جواب داد. همین‌طور ادامه بده.",
+    LOSS: "این بار نشد. پایین‌تر ببین چی رو عوض کنی.",
+    DRAW: "هیچ‌کدوم کم نیاوردین.",
+  } as Record<string, string>,
+  gains: "چی گرفتی",
+  coins: "سکه",
+  testTag: "تستی",
+  xp: "تجربه",
+  rating: "امتیاز رتبه",
+  replay: "فیلم دعوا",
+  noReplay: "فیلمی از این دعوا نمونده، ولی نتیجه سر جاشه.",
+  why: "چرا این‌جوری شد؟",
+  tip: "یه نکته برای دفعه‌ی بعد",
+  editPlan: "نقشه‌ی امشب رو بچین",
+  verify: "این نتیجه رو خودت چک کن",
+  rules: (v: string) => `نسخه‌ی قوانین ${v}`,
+  notFound: "این دعوا پیدا نشد",
+  notFoundSub: "فیلمی از این دعوا نداریم. شاید لینکش اشتباهه.",
+  notYours: "این دعوا مال تو نیست",
+  notSettled: "این دعوا هنوز تموم نشده. یه کم بعد از نصفه‌شب سر بزن.",
+};
