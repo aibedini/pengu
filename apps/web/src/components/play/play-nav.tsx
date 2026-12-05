@@ -19,7 +19,7 @@ const items: NavItem[] = [
   { key: "safehouse", href: "/play", icon: Warehouse, match: ["/play/building", "/play/queue"] },
   { key: "city", href: "/play/city", icon: MapIcon, match: ["/play/district", "/play/godfather"] },
   { key: "market", href: "/play/market", icon: Store, match: ["/play/trade", "/play/night-market"] },
-  { key: "battle", href: "/play/battle", icon: Swords, match: ["/play/street", "/play/war"] },
+  { key: "battle", href: "/play/battle", icon: Swords, match: ["/play/street", "/play/war", "/play/penguin", "/play/season"] },
   { key: "more", href: "/play/more", icon: Menu, match: [] },
 ];
 

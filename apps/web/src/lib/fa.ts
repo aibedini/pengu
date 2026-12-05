@@ -1358,3 +1358,30 @@ export const warText = {
   decline: "نه",
   city: "نقشه‌ی شهر",
 };
+
+/** /play/penguin: looks and gear (handoff 16). Gear is cosmetic only. */
+export const penguinText = {
+  title: "پنگوئن من",
+  sub: "ظاهرش رو انتخاب کن. وسیله‌ها فقط ظاهرن و تو دعوا اثری ندارن.",
+  back: "برگرد به دعوا",
+  locked: "وسایل برای دعوای امشب قفل شده. بعد از دعوا دوباره عوضشون کن.",
+  empty: "خالی",
+  slotAria: (slot: string, item: string) => `${slot}: ${item}. عوض کردن`,
+  stats: "امتیازهای دعوا",
+  statsNote: "این‌ها رو تو نقشه‌ی دعوا می‌چینی. برای همه برابره.",
+  editPlan: "نقشه‌ی دعوا",
+  level: (n: number) => `سطح ${num(n)}`,
+  xp: (have: number, need: number) => `${num(have)} از ${num(need)} تجربه`,
+  pickTitle: (slot: string) => `انتخاب ${slot}`,
+  pickSub: "فقط ظاهر پنگوئنت عوض می‌شه.",
+  wearing: "الان تنشه",
+  wear: "بپوش",
+  takeOff: "درش بیار",
+  none: (slot: string) => `هنوز ${slot} نداری.`,
+  shop: "برو بازار شب",
+  wore: "پوشیدش",
+  tookOff: "درش آورد",
+  lockedToast: "وسایل برای دعوای امشب قفل شده",
+  failed: "عوض نشد. دوباره امتحان کن.",
+  owned: (n: number) => `${num(n)} تا داری`,
+};

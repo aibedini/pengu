@@ -663,6 +663,9 @@ truth.
   `/play/war` (20: winner, tie, live and "nobody yet" states, district table by the server's
   `weightMilli` (the reference's win-rate formula is not used), your share from `GET /turf`
   `me.latest` with the test tag, weekly holder, revenge requests; polls every 5 s),
+  `/play/penguin` (16: rank art, four cosmetic slots framed by rarity, a picker sheet per slot;
+  no stat compare because gear never changes a fight; the stat tiles show the fight plan's equal
+  stats from `GET /battle/build`, not the legacy `stats` of `GET /penguin`),
   `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.
