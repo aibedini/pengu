@@ -418,6 +418,8 @@ export interface Crew {
   morale: number;
   hireFish: number;
   jobs: Record<CrewJob, number>;
+  /** Per worker per hour at 100% morale (fishers, runners, accountants). */
+  baseYield: Partial<Record<CrewJob, number>>;
 }
 
 export interface RaidTarget {

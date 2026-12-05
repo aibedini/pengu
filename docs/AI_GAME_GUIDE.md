@@ -374,6 +374,8 @@ Research is stored **per hideout**. A second hideout starts with none.
 - **Morale %** = 80 + 4 × speakeasy + 2 × HQ + 2 × district works level − floor(crew total / 4),
   clamped to 20–150. Show it with a short hint about what raises and lowers it.
 - Every crew change settles goods first, so production numbers in the response are already new.
+- `crew.baseYield` in `GET /hideout` carries the per-worker numbers of the table above; show those,
+  never hard-code them.
 
 ### 6.6 District works (Ikariam's island donation, re-themed)
 - Every family in a district pays fish into one pool (`POST /district/works/donate`, 10 to
@@ -645,7 +647,9 @@ truth.
 - **Words:** shell text is in `playText` and `playMore` in `lib/fa.ts`; page text in `safehouseText`,
   `cityText`, `workshopText`, `godfatherText` and so on, one object per area.
 - **Built so far:** `/play` (safehouse yard, handoff 02), `/play/building/[slot]` (03), `/play/queue`
-  (04), `/play/city` (05), `/play/district` (workshop, 06), `/play/godfather` (13), `/play/more`.
+  (04), `/play/city` (05), `/play/district` (workshop, 06), `/play/godfather` (13), `/play/market` (08-10, tabs buy/sell/mine/storage
+  in `?tab=`), `/play/research` (07), `/play/crew` (11), `/play/raids` (15, `?tab=intel` for 14),
+  `/play/more`. The coin shop sits at `/play/night-market` until page 17 is built.
   Countdowns to the night use `<FightClock />` (server countdown from `GET /home`), never the
   device's midnight.
 - Targets: 360, 390, 768 and 1440 px wide, 44 px touch targets, logical CSS (`ps-`, `me-`,

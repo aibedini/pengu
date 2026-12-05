@@ -1720,7 +1720,7 @@ components:
         shieldUntil: { type: string, format: date-time, nullable: true, description: Raids blocked until then }
         crew:
           type: object
-          required: [total, idle, cap, morale, hireFish, jobs]
+          required: [total, idle, cap, morale, hireFish, jobs, baseYield]
           properties:
             total: { type: integer }
             idle: { type: integer }
@@ -1728,6 +1728,10 @@ components:
             morale: { type: integer, description: 'Percent (20..150); scales crew output' }
             hireFish: { type: integer }
             jobs: { $ref: '#/components/schemas/CrewJobs' }
+            baseYield:
+              type: object
+              description: 'Per worker per hour at 100% morale: fishers (fish), runners (district good), accountants (know-how). Scaled by morale.'
+              additionalProperties: { type: integer }
     Tech:
       type: object
       required: [key, name, branch, cost, description, effect, requires, missing, researched]

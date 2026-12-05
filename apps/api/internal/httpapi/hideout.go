@@ -63,6 +63,10 @@ type crewDTO struct {
 	Morale   int            `json:"morale"`
 	HireFish int64          `json:"hireFish"`
 	Jobs     map[string]int `json:"jobs"`
+	// BaseYield is what one worker makes per hour at 100% morale, by job
+	// (fishers: fish, runners: the district good, accountants: know-how).
+	// Real output is scaled by morale.
+	BaseYield map[string]int `json:"baseYield"`
 }
 
 type knowhowDTO struct {
@@ -173,7 +177,12 @@ func toHideoutDTO(v hideout.View) hideoutDTO {
 		})
 	}
 	out.Crew = crewDTO{Total: v.Crew.Total, Idle: v.Crew.Idle(), Cap: v.CrewCap, Morale: v.Morale,
-		HireFish: hideout.CrewHireFish, Jobs: map[string]int{}}
+		HireFish: hideout.CrewHireFish, Jobs: map[string]int{},
+		BaseYield: map[string]int{
+			hideout.JobFishers:     hideout.FishPerFisher,
+			hideout.JobRunners:     hideout.GoodPerRunner,
+			hideout.JobAccountants: hideout.KnowhowPerAccount,
+		}}
 	for _, j := range hideout.Jobs {
 		out.Crew.Jobs[j] = v.Crew.Job(j)
 	}
