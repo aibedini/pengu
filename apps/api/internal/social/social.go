@@ -31,6 +31,7 @@ const (
 	KindTurfResult    = "turf_result"
 	KindAchievement   = "achievement"
 	KindStreak        = "streak"
+	KindTradeSold     = "trade_sold" // written by hideout.Buy
 )
 
 // Errors mapped to 4xx by handlers.

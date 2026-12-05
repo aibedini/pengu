@@ -3,7 +3,20 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Copy, Flame, Map as MapIcon, Store, Swords, Trophy, Users, Warehouse } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  Copy,
+  Flame,
+  Lightbulb,
+  Map as MapIcon,
+  Store,
+  Swords,
+  Trophy,
+  Users,
+  Warehouse,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { ApiError, devRunFight, getHome, getMe, getProgress } from "@/lib/api";
@@ -233,6 +246,8 @@ export default function HomePage() {
         {[
           { href: "/hideout", label: "Hideout", hint: "Build and collect", icon: Warehouse },
           { href: "/city", label: "The city", hint: "Tonight's turf war", icon: MapIcon },
+          { href: "/research", label: "Research", hint: "Unlock buildings", icon: Lightbulb },
+          { href: "/trade", label: "Goods market", hint: "Buy and sell goods", icon: ArrowLeftRight },
           { href: "/leaderboard", label: "Rankings", hint: "Top fighters", icon: Trophy },
           { href: "/profile", label: "Profile", hint: "Rank and medals", icon: Users },
         ].map(({ href, label, hint, icon: Icon }) => (

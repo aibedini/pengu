@@ -479,7 +479,8 @@ export type NotificationKind =
   | "fight_result"
   | "turf_result"
   | "achievement"
-  | "streak";
+  | "streak"
+  | "trade_sold";
 
 export interface GameNotification {
   id: number;
@@ -544,4 +545,26 @@ export interface DistrictWorks {
   nextBonusPct: number;
   myFish: number;
   topDonors: { username: string; fish: number }[];
+}
+
+// --- Goods market ---
+
+export interface TradeOffer {
+  id: string;
+  seller: string;
+  good: RacketKey;
+  quantityTotal: number;
+  quantityLeft: number;
+  /** fish per unit */
+  priceFish: number;
+  status: "OPEN" | "FILLED" | "CANCELLED";
+  createdAt: string;
+  mine: boolean;
+}
+
+export interface TradeBook {
+  good: RacketKey;
+  feePct: number;
+  offers: TradeOffer[];
+  mine: TradeOffer[];
 }
