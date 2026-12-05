@@ -32,14 +32,14 @@ export function WalletBalance({
       <div className="flex items-center justify-between">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Cash Coins
+            سکه
           </p>
           <CashCoin amount={balances.cashCoins} size="lg" className="mt-1" />
         </div>
         <Separator orientation="vertical" className="h-10" />
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Vouchers
+            ژتون
           </p>
           <VoucherCoin amount={balances.voucherCoins} size="lg" className="mt-1" />
         </div>

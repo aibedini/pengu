@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { compact, goodMeta } from "@/components/game/goods";
 import { cn } from "@/lib/utils";
+import { districtName, num } from "@/lib/fa";
 
 const amounts = [100, 500, 2000];
 
@@ -35,21 +36,21 @@ export function DistrictWorksCard({ className }: { className?: string }) {
       const res = await donateToWorks(fish);
       setWorks(res.works);
       if (res.leveledUp) {
-        toast.success(`District works reached level ${res.works.level}`, {
-          description: `Every family here now makes +${res.works.bonusPct}% ${goodMeta[res.works.racket].label.toLowerCase()}.`,
+        toast.success(`ساخت‌وساز محله رسید به سطح ${num(res.works.level)}`, {
+          description: `حالا همه‌ی خانواده‌های اینجا ${num(res.works.bonusPct)}٪ ${goodMeta[res.works.racket].label} بیشتر درمیارن.`,
         });
       } else {
-        toast.success(`You gave ${compact(fish)} fish to the district works`);
+        toast.success(`${compact(fish)} ماهی به ساخت‌وساز محله دادی. دمت گرم!`);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not give fish");
+      toast.error(err instanceof ApiError ? err.message : "ماهی نرسید. دوباره امتحان کن.");
     } finally {
       setBusy(null);
     }
   }
 
   if (!works) return null;
-  const good = goodMeta[works.racket].label.toLowerCase();
+  const good = goodMeta[works.racket].label;
   const pct = works.nextCost ? Math.min(100, (works.progress / works.nextCost) * 100) : 100;
 
   return (
@@ -60,11 +61,11 @@ export function DistrictWorksCard({ className }: { className?: string }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-sm font-semibold tracking-tight">
-            {works.districtName} works · level {works.level}
+            ساخت‌وساز {districtName(works.districtName)} • سطح {num(works.level)}
           </p>
           <p className="text-xs text-text-muted">
-            Every family here makes +{works.bonusPct}% {good}.
-            {works.nextCost !== null && ` Level ${works.level + 1}: +${works.nextBonusPct}%.`}
+            همه‌ی خانواده‌های اینجا {num(works.bonusPct)}٪ {good} بیشتر درمیارن.
+            {works.nextCost !== null && ` سطح بعد: ${num(works.nextBonusPct)}٪.`}
           </p>
         </div>
       </div>
@@ -74,9 +75,9 @@ export function DistrictWorksCard({ className }: { className?: string }) {
             <Progress value={pct} />
             <span className="flex justify-between text-[11px] tabular-nums text-text-muted">
               <span>
-                {compact(works.progress)} / {compact(works.nextCost)} fish
+                {compact(works.progress)} از {compact(works.nextCost)} ماهی
               </span>
-              <span>You gave {compact(works.myFish)}</span>
+              <span>سهم تو: {compact(works.myFish)}</span>
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -88,18 +89,18 @@ export function DistrictWorksCard({ className }: { className?: string }) {
           </div>
         </>
       ) : (
-        <p className="text-xs text-text-muted">The works are finished. Nothing left to build.</p>
+        <p className="text-xs text-text-muted">ساخت‌وساز محله تموم شده. دیگه چیزی برای ساختن نمونده.</p>
       )}
       {works.topDonors.length > 0 && (
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Top patrons</span>
+          <span className="text-[11px] font-medium tracking-[0.16em] text-text-muted">بیشترین کمک‌ها</span>
           <ol className="flex flex-col gap-0.5 text-xs">
             {works.topDonors.slice(0, 5).map((d, i) => (
               <li key={d.username} className="flex justify-between tabular-nums">
                 <span>
-                  <span className="text-text-muted">{i + 1}.</span> {d.username}
+                  <span className="text-text-muted">{num(i + 1)}.</span> {d.username}
                 </span>
-                <span className="text-text-muted">{compact(d.fish)} fish</span>
+                <span className="text-text-muted">{compact(d.fish)} ماهی</span>
               </li>
             ))}
           </ol>

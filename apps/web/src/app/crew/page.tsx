@@ -16,13 +16,14 @@ import { Progress } from "@/components/ui/progress";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { goodMeta } from "@/components/game/goods";
+import { digitsOnly, districtName, jobName, num } from "@/lib/fa";
 
 const jobs: { key: CrewJob; label: string; hint: string; icon: typeof Fish }[] = [
-  { key: "fishers", label: "Fishers", hint: "+3 fish per hour each", icon: Fish },
-  { key: "runners", label: "Runners", hint: "+2 district good per hour each", icon: Truck },
-  { key: "accountants", label: "Accountants", hint: "+1 know-how per hour each", icon: Calculator },
-  { key: "muscle", label: "Muscle", hint: "Raid rivals and defend the hideout", icon: Shield },
-  { key: "lookouts", label: "Lookouts", hint: "Scout rival hideouts, catch their spies", icon: Eye },
+  { key: "fishers", label: jobName.fishers, hint: "هر کدوم ساعتی ۳ ماهی میارن", icon: Fish },
+  { key: "runners", label: jobName.runners, hint: "هر کدوم ساعتی ۲ تا جنس محله درمیارن", icon: Truck },
+  { key: "accountants", label: jobName.accountants, hint: "هر کدوم ساعتی ۱ فوت‌وفن درمیارن", icon: Calculator },
+  { key: "muscle", label: jobName.muscle, hint: "دستبرد می‌زنن و از مخفیگاه دفاع می‌کنن", icon: Shield },
+  { key: "lookouts", label: jobName.lookouts, hint: "از رقیب‌ها خبر میارن و جاسوس‌هاشون رو می‌گیرن", icon: Eye },
 ];
 
 export default function CrewPage() {
@@ -49,7 +50,7 @@ export default function CrewPage() {
         router.replace("/dev-login");
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not reach the hideout."));
+      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK"));
     } finally {
       setLoading(false);
     }
@@ -66,7 +67,7 @@ export default function CrewPage() {
       apply(await action());
       toast.success(success);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+      toast.error(err instanceof ApiError ? err.message : "یه مشکلی پیش اومد. دوباره امتحان کن.");
     } finally {
       setBusy(false);
     }
@@ -101,14 +102,14 @@ export default function CrewPage() {
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tighter">CREW</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tighter">نیروها</h1>
           <p className="text-xs text-text-muted">
-            {hideout.name} · {hideout.district.name}
+            {hideout.name} • {districtName(hideout.district.name)}
           </p>
         </div>
         <Button asChild variant="ghost" size="sm">
           <Link href="/hideout">
-            <Warehouse /> Hideout
+            <Warehouse /> مخفیگاه
           </Link>
         </Button>
       </header>
@@ -120,60 +121,59 @@ export default function CrewPage() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-semibold tabular-nums">
-              {crew.total}/{crew.cap} penguins
+              {num(crew.total)} از {num(crew.cap)} پنگوئن
             </p>
-            <p className="text-xs text-text-muted">{crew.idle} without a job · housing grows with headquarters</p>
+            <p className="text-xs text-text-muted">{num(crew.idle)} تا بیکارن • ساختمان اصلی بزرگ‌تر بشه، جای بیشتری داری</p>
           </div>
         </div>
         <Progress value={crew.cap > 0 ? (crew.total / crew.cap) * 100 : 0} />
         <div className="flex items-center gap-2 text-xs">
           <Smile className="size-4 text-text-muted" />
-          <span className="tabular-nums">Morale {crew.morale}%</span>
+          <span className="tabular-nums">روحیه {num(crew.morale)}٪</span>
           <span className="text-text-muted">
-            · speakeasy, headquarters and district works raise it; a crowded hideout lowers it
+            • کافه مخفی، ساختمان اصلی و ساخت‌وساز محله روحیه رو می‌برن بالا؛ شلوغی میارتش پایین
           </span>
         </div>
       </Card>
 
-      <section aria-label="Hire" className="flex flex-col gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Hire</span>
+      <section aria-label="استخدام" className="flex flex-col gap-2">
+        <span className="text-[11px] font-medium tracking-[0.16em] text-text-muted">استخدام</span>
         <Card className="flex flex-col gap-3 p-4">
           <div className="flex items-center gap-2">
             <Input
-              type="number"
               inputMode="numeric"
               min={1}
               max={Math.max(1, room)}
               value={hire}
-              onChange={(e) => setHire(e.target.value)}
-              aria-label="Penguins to hire"
+              onChange={(e) => setHire(digitsOnly(e.target.value))}
+              aria-label="چند تا پنگوئن"
             />
             <Button
               disabled={busy || hireN < 1 || hireN > room || hireN * crew.hireFish > fish}
-              onClick={() => run(() => hireCrew(hireN), `${hireN} penguins hired`)}
+              onClick={() => run(() => hireCrew(hireN), `${num(hireN)} تا پنگوئن اومدن سر کار`)}
             >
-              <Plus /> Hire
+              <Plus /> استخدام کن
             </Button>
           </div>
           <p className="text-xs text-text-muted tabular-nums">
-            {crew.hireFish} fish each · {hireN * crew.hireFish} fish for {hireN} · room for {Math.max(0, room)} more
+            هر کدوم {num(crew.hireFish)} ماهی • {num(hireN)} تا می‌شه {num(hireN * crew.hireFish)} ماهی • جا برای {num(Math.max(0, room))} تای دیگه داری
           </p>
           {crew.idle > 0 && (
             <Button
               variant="ghost"
               size="sm"
               disabled={busy}
-              onClick={() => run(() => dismissCrew(crew.idle), "Idle crew sent home")}
+              onClick={() => run(() => dismissCrew(crew.idle), "بیکارها رفتن خونه‌شون")}
             >
-              Send {crew.idle} idle home
+              {num(crew.idle)} تا بیکار رو بفرست خونه
             </Button>
           )}
         </Card>
       </section>
 
-      <section aria-label="Jobs" className="flex flex-col gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-          Jobs · {idle} free
+      <section aria-label="کارها" className="flex flex-col gap-2">
+        <span className="text-[11px] font-medium tracking-[0.16em] text-text-muted">
+          کارها • {num(idle)} تا بیکار
         </span>
         {jobs.map((j) => {
           const Icon = j.icon;
@@ -186,23 +186,23 @@ export default function CrewPage() {
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm font-semibold tracking-tight">{j.label}</p>
                 <p className="truncate text-[11px] text-text-muted">
-                  {j.key === "runners" ? `+2 ${racket.label.toLowerCase()} per hour each` : j.hint}
+                  {j.key === "runners" ? `هر کدوم ساعتی ۲ تا ${racket.label} درمیارن` : j.hint}
                 </p>
               </div>
               <Button
                 size="icon-sm"
                 variant="secondary"
-                aria-label={`Fewer ${j.label}`}
+                aria-label={`${j.label} کمتر`}
                 disabled={busy || n <= 0}
                 onClick={() => setDraft({ ...draft, [j.key]: n - 1 })}
               >
                 <Minus />
               </Button>
-              <span className="w-8 text-center font-display text-sm tabular-nums">{n}</span>
+              <span className="w-8 text-center font-display text-sm tabular-nums">{num(n)}</span>
               <Button
                 size="icon-sm"
                 variant="secondary"
-                aria-label={`More ${j.label}`}
+                aria-label={`${j.label} بیشتر`}
                 disabled={busy || idle <= 0}
                 onClick={() => setDraft({ ...draft, [j.key]: n + 1 })}
               >
@@ -212,13 +212,13 @@ export default function CrewPage() {
           );
         })}
         <div className="flex items-center justify-between gap-3">
-          {changed ? <Badge variant="ice">Not saved</Badge> : <span />}
+          {changed ? <Badge variant="ice">هنوز ذخیره نشده</Badge> : <span />}
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" disabled={!changed || busy} onClick={() => setDraft({ ...crew.jobs })}>
-              Reset
+              برگرد
             </Button>
-            <Button size="sm" disabled={!changed || busy || idle < 0} onClick={() => run(() => assignCrew(draft), "Jobs saved")}>
-              Save jobs
+            <Button size="sm" disabled={!changed || busy || idle < 0} onClick={() => run(() => assignCrew(draft), "کارها ذخیره شد")}>
+              ذخیره کن
             </Button>
           </div>
         </div>

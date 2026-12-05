@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { dateFa, districtName, favorText } from "@/lib/fa";
 
 /** Favours for the fighters of the district that holds the city. */
 export function GodfatherCard({ className }: { className?: string }) {
@@ -30,9 +31,9 @@ export function GodfatherCard({ className }: { className?: string }) {
     setBusy(true);
     try {
       setG(await claimFavor(key));
-      toast.success("The godfather remembers his friends");
+      toast.success("پدرخوانده رفیقاش رو یادش نمی‌ره");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not claim");
+      toast.error(err instanceof ApiError ? err.message : "نشد بگیری. دوباره امتحان کن.");
     } finally {
       setBusy(false);
     }
@@ -47,27 +48,27 @@ export function GodfatherCard({ className }: { className?: string }) {
           <Crown className="size-5 text-cash-coin" strokeWidth={1.5} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Godfather · {g.night}</p>
-          <p className="font-display text-sm font-semibold tracking-tight">{g.districtName} holds the city</p>
+          <p className="text-[11px] font-medium tracking-[0.16em] text-text-muted">پدرخوانده • {g.night ? dateFa(g.night) : ""}</p>
+          <p className="font-display text-sm font-semibold tracking-tight">شهر دست {districtName(g.districtName ?? "")}ه</p>
           <p className="text-xs text-text-muted">
             {g.eligible
-              ? "You fought for it. Ask one favour before the next war."
-              : "Only families who fought and won for that district get a favour."}
+              ? "تو هم براش جنگیدی. قبل از جنگ بعدی یه لطف ازش بخواه."
+              : "فقط خانواده‌هایی که برای اون محله جنگیدن و بردن، یه لطف می‌گیرن."}
           </p>
         </div>
       </div>
       {g.eligible &&
         (g.claimed ? (
-          <Badge variant="gold">Favour taken: {g.favors.find((f) => f.key === g.claimed)?.name}</Badge>
+          <Badge variant="gold">لطفی که گرفتی: {(() => { const f = g.favors.find((x) => x.key === g.claimed); return f ? favorText(f).name : ""; })()}</Badge>
         ) : (
           <div className="flex flex-col gap-2">
             {g.favors.map((f) => (
               <div key={f.key} className="flex items-center gap-3">
                 <p className="min-w-0 flex-1 text-xs text-text-muted">
-                  <span className="font-semibold text-text-primary">{f.name}.</span> {f.description}
+                  <span className="font-semibold text-text-primary">{favorText(f).name}.</span> {favorText(f).about}
                 </p>
                 <Button size="sm" variant="secondary" disabled={busy} onClick={() => claim(f.key)}>
-                  Ask
+                  همینو می‌خوام
                 </Button>
               </div>
             ))}

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { num } from "@/lib/fa";
 
 const tones = {
   ice: "bg-ice",
@@ -41,7 +42,7 @@ export function StatBar({
           {label}
         </span>
         <span className="font-display text-sm font-semibold tabular-nums text-text-primary">
-          {value}
+          {num(value)}
         </span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">

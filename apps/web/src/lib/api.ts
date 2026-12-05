@@ -36,6 +36,7 @@ import type {
   RaidResult,
   ScoutResult,
 } from "./types";
+import { errorText } from "./fa";
 
 /**
  * Typed fetch client for the PENGU API (packages/contracts/openapi.yaml).
@@ -51,8 +52,13 @@ export class ApiError extends Error {
   code: string;
   status: number;
 
-  constructor(status: number, code: string, message: string) {
-    super(message);
+  /** `message` is always Persian, picked by error code (see lib/fa.ts). */
+  /** The English server text, for logs only. Never show it to players. */
+  serverMessage?: string;
+
+  constructor(status: number, code: string, serverMessage?: string) {
+    super(errorText(code));
+    this.serverMessage = serverMessage;
     this.name = "ApiError";
     this.status = status;
     this.code = code;

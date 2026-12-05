@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { faDigitsOf } from "@/lib/fa";
 
 function msUntilMidnight() {
   const now = new Date();
@@ -17,12 +18,12 @@ function format(ms: number) {
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return faDigitsOf(`${pad(h)}:${pad(m)}:${pad(s)}`);
 }
 
 /** Countdown to midnight (00:00 game time — tonight's fight). */
 export function Countdown({
-  label = "Fight locks in",
+  label = "تا قفل شدن دعوا",
   className,
 }: {
   label?: string;

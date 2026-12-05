@@ -15,6 +15,7 @@ import { Progress } from "@/components/ui/progress";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { cn } from "@/lib/utils";
+import { medalText, num, rankName } from "@/lib/fa";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function ProfilePage() {
         router.replace("/dev-login");
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not reach the city."));
+      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK"));
     } finally {
       setLoading(false);
     }
@@ -48,10 +49,10 @@ export default function ProfilePage() {
     setClaiming(true);
     try {
       const res = await claimStreak();
-      toast.success(`Day ${res.streak.current}: +${res.rewardFish} fish, +${res.rewardXp} XP`);
+      toast.success(`روز ${num(res.streak.current)}: ${num(res.rewardFish)} ماهی و ${num(res.rewardXp)} امتیاز گرفتی`);
       await refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not claim");
+      toast.error(err instanceof ApiError ? err.message : "نشد جایزه رو بگیری. دوباره امتحان کن.");
     } finally {
       setClaiming(false);
     }
@@ -83,10 +84,10 @@ export default function ProfilePage() {
   return (
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tighter">PROFILE</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">پروفایل</h1>
         <Button asChild variant="ghost" size="sm">
           <Link href="/leaderboard">
-            <Trophy /> Rankings
+            <Trophy /> بهترین‌ها
           </Link>
         </Button>
       </header>
@@ -95,23 +96,23 @@ export default function ProfilePage() {
       <Card className="flex flex-col gap-3 border-ice/30 p-4">
         <div className="flex items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-ice/30 bg-ice/10 font-display text-sm font-bold tabular-nums text-ice">
-            {p.level}
+            {num(p.level)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-text-muted">Rank</p>
-            <p className="font-display text-lg font-bold tracking-tight">{p.rank.title}</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-text-muted">درجه</p>
+            <p className="font-display text-lg font-bold tracking-tight">{rankName[p.rank.key] ?? p.rank.title}</p>
           </div>
           {p.nextRank && (
-            <span className="text-right text-[11px] text-text-muted">
-              {p.nextRank.title}
+            <span className="text-end text-[11px] text-text-muted">
+              {rankName[p.nextRank.key] ?? p.nextRank.title}
               <br />
-              at level {p.nextRank.minLevel}
+              تو سطح {num(p.nextRank.minLevel)}
             </span>
           )}
         </div>
         <Progress value={pct} />
         <p className="text-xs tabular-nums text-text-muted">
-          {p.xp - p.levelXp} / {span} XP to level {p.level + 1}
+          {num(p.xp - p.levelXp)} از {num(span)} امتیاز تا سطح {num(p.level + 1)}
         </p>
       </Card>
 
@@ -119,11 +120,11 @@ export default function ProfilePage() {
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-baseline justify-between">
           <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            <Flame className="size-3.5 text-cash-coin" /> Daily streak
+            <Flame className="size-3.5 text-cash-coin" /> سر زدن روزانه
           </span>
-          <span className="text-xs tabular-nums text-text-muted">best {p.streak.best}</span>
+          <span className="text-xs tabular-nums text-text-muted">بهترین رکورد: {num(p.streak.best)} روز</span>
         </div>
-        <ol className="grid grid-cols-7 gap-1.5" aria-label="This week">
+        <ol className="grid grid-cols-7 gap-1.5" aria-label="این هفته">
           {week.map((d) => (
             <li
               key={d}
@@ -133,27 +134,27 @@ export default function ProfilePage() {
                 d === 7 && "border-dashed"
               )}
             >
-              {d <= weekPos ? <Check className="size-3.5" /> : d}
+              {d <= weekPos ? <Check className="size-3.5" /> : num(d)}
             </li>
           ))}
         </ol>
         {p.streak.claimedToday ? (
           <p className="text-center text-xs text-text-muted">
-            Claimed for today. Come back tomorrow for +{p.streak.nextFish} fish.
+            امروز جایزه‌ت رو گرفتی. فردا بیا، {num(p.streak.nextFish)} ماهی منتظرته.
           </p>
         ) : (
           <Button onClick={claim} disabled={claiming} size="lg">
-            <Flame /> Claim day {p.streak.nextDay}: +{p.streak.nextFish} fish, +{p.streak.nextXp} XP
+            <Flame /> جایزه‌ی روز {num(p.streak.nextDay)}: {num(p.streak.nextFish)} ماهی و {num(p.streak.nextXp)} امتیاز
           </Button>
         )}
       </Card>
 
       {/* Achievements */}
-      <section aria-label="Achievements" className="flex flex-col gap-3">
+      <section aria-label="مدال‌ها" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Achievements</span>
+          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">مدال‌ها</span>
           <span className="text-xs tabular-nums text-text-muted">
-            {unlocked}/{p.achievements.length}
+            {num(unlocked)} از {num(p.achievements.length)}
           </span>
         </div>
         <Card className="divide-y divide-border overflow-hidden">
@@ -168,10 +169,10 @@ export default function ProfilePage() {
                 {a.unlockedAt ? <Medal className="size-4" strokeWidth={1.5} /> : <Lock className="size-4" strokeWidth={1.5} />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-sm font-semibold tracking-tight">{a.title}</p>
-                <p className="text-xs text-text-muted">{a.description}</p>
+                <p className="font-display text-sm font-semibold tracking-tight">{medalText(a.key, a.title, a.description).title}</p>
+                <p className="text-xs text-text-muted">{medalText(a.key, a.title, a.description).about}</p>
               </div>
-              <Badge variant={a.unlockedAt ? "gold" : "default"}>+{a.rewardFish} fish</Badge>
+              <Badge variant={a.unlockedAt ? "gold" : "default"}>{num(a.rewardFish)} ماهی</Badge>
             </div>
           ))}
         </Card>

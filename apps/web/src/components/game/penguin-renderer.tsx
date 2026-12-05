@@ -3,6 +3,7 @@ import { HardHat, Shirt, Zap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { EquipmentSlot, PenguinLayer } from "@/lib/types";
+import { itemName, slotName } from "@/lib/fa";
 
 const BASE_ASSET = "/assets/penguin/base.svg";
 
@@ -40,7 +41,7 @@ export function PenguinRenderer({
     >
       <Image
         src={BASE_ASSET}
-        alt="Penguin"
+        alt="پنگوئن"
         fill
         priority
         className="object-contain p-[12%]"
@@ -51,7 +52,7 @@ export function PenguinRenderer({
             <Image
               key={layer.slot}
               src={layer.assetUrl}
-              alt={layer.itemName ?? `${layer.slot} equipment`}
+              alt={layer.itemName ? itemName(layer.itemName) : (slotName[layer.slot as EquipmentSlot] ?? layer.slot)}
               fill
               className="object-contain p-[12%]"
             />
@@ -65,11 +66,11 @@ export function PenguinRenderer({
               "absolute flex items-center gap-1 rounded-md border border-dashed border-border-strong bg-surface/80 px-1.5 py-1",
               slotAnchors[layer.slot]
             )}
-            title={`Empty ${layer.slot.toLowerCase()} slot`}
+            title={`${slotName[layer.slot as EquipmentSlot] ?? ""} خالیه`}
           >
             <Icon className="size-3 text-text-muted" strokeWidth={1.5} />
             <span className="text-[9px] font-medium uppercase tracking-[0.14em] text-text-muted">
-              {layer.slot}
+              {slotName[layer.slot as EquipmentSlot] ?? layer.slot}
             </span>
           </div>
         );

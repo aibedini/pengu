@@ -39,12 +39,13 @@ import { PenguinRenderer } from "@/components/game/penguin-renderer";
 import { RarityBadge } from "@/components/game/rarity-badge";
 import { StatBar } from "@/components/game/stat-bar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { itemName, num, slotName, statName } from "@/lib/fa";
 
 const SLOTS = [
-  { slot: "HEAD", label: "Head", icon: HardHat, key: "headItemId" },
-  { slot: "BODY", label: "Body", icon: Shirt, key: "bodyItemId" },
-  { slot: "GADGET", label: "Gadget", icon: Wrench, key: "gadgetItemId" },
-  { slot: "TACTIC", label: "Tactic", icon: Brain, key: "tacticItemId" },
+  { slot: "HEAD", label: slotName.HEAD, icon: HardHat, key: "headItemId" },
+  { slot: "BODY", label: slotName.BODY, icon: Shirt, key: "bodyItemId" },
+  { slot: "GADGET", label: slotName.GADGET, icon: Wrench, key: "gadgetItemId" },
+  { slot: "TACTIC", label: slotName.TACTIC, icon: Brain, key: "tacticItemId" },
 ] as const;
 
 type SlotKey = (typeof SLOTS)[number]["key"];
@@ -81,7 +82,7 @@ export default function PenguinPage() {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError(0, "NETWORK", "Could not reach the arena.")
+          : new ApiError(0, "NETWORK")
       );
     } finally {
       setLoading(false);
@@ -103,15 +104,15 @@ export default function PenguinPage() {
       const next = await putLoadout({ [slotKey]: itemId } as LoadoutBody);
       setData(next);
       setOpenSlot(null);
-      toast.success(itemId ? "Equipped" : "Unequipped");
+      toast.success(itemId ? "پوشیدش" : "درش آورد");
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        toast.error("Loadout locked for tonight's fight");
+        toast.error("وسایل برای دعوای امشب قفل شده");
         setOpenSlot(null);
         setBannerDismissed(false);
         refetch(); // sync server state (loadoutLocked may have flipped)
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Loadout change failed");
+        toast.error(err instanceof ApiError ? err.message : "عوض نشد. دوباره امتحان کن.");
       }
     } finally {
       setBusy(false);
@@ -158,12 +159,12 @@ export default function PenguinPage() {
     <main className="flex flex-1 flex-col gap-6 px-4 py-6">
       {/* Header */}
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tighter">PENGUIN</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">پنگوئن</h1>
         <div className="flex items-center gap-2">
-          <Badge variant="outline">LVL {stats.level}</Badge>
+          <Badge variant="outline">سطح {num(stats.level)}</Badge>
           <Badge variant="ice">
             <Swords />
-            CR {stats.combatRating}
+            قدرت {num(stats.combatRating)}
           </Badge>
         </div>
       </header>
@@ -172,9 +173,9 @@ export default function PenguinPage() {
       {loadoutLocked && !bannerDismissed && (
         <div className="flex items-center gap-2 rounded-xl border border-cash-coin/30 bg-cash-coin/10 px-3 py-2.5 text-sm text-cash-coin">
           <Lock className="size-4 shrink-0" />
-          <span className="flex-1">Loadout locked for tonight&apos;s fight</span>
+          <span className="flex-1">وسایل برای دعوای امشب قفل شده</span>
           <button
-            aria-label="Dismiss"
+            aria-label="بستن"
             onClick={() => setBannerDismissed(true)}
             className="rounded-md p-1 transition-colors duration-200 ease-out-expo hover:bg-cash-coin/10"
           >
@@ -194,18 +195,18 @@ export default function PenguinPage() {
           </span>
           <div className="flex-1">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-              Combat Rating
+              قدرت دعوا
             </p>
             <p className="font-display text-2xl font-bold tabular-nums tracking-tight">
-              {stats.combatRating}
+              {num(stats.combatRating)}
             </p>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-              XP to LVL {stats.level + 1}
+              امتیاز تا سطح {num(stats.level + 1)}
             </p>
             <p className="font-display text-sm font-semibold tabular-nums text-cash-coin">
-              {Math.min(stats.xp, xpForNext)}/{xpForNext}
+              {num(Math.min(stats.xp, xpForNext))} از {num(xpForNext)}
             </p>
             <Progress
               value={(Math.min(stats.xp, xpForNext) / xpForNext) * 100}
@@ -216,17 +217,17 @@ export default function PenguinPage() {
         </Card>
 
         <Card className="flex flex-col gap-3 p-4">
-          <StatBar label="Power" value={stats.power} tone="combat" />
-          <StatBar label="Guard" value={stats.guard} tone="ice" />
-          <StatBar label="Speed" value={stats.speed} tone="success" />
-          <StatBar label="Tactics" value={stats.tactics} tone="epic" />
+          <StatBar label={statName.power} value={stats.power} tone="combat" />
+          <StatBar label={statName.guard} value={stats.guard} tone="ice" />
+          <StatBar label={statName.speed} value={stats.speed} tone="success" />
+          <StatBar label={statName.tactics} value={stats.tactics} tone="epic" />
         </Card>
       </section>
 
       {/* Equipment slots */}
       <section className="flex flex-col gap-3">
         <h2 className="text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-          Loadout
+          وسایل
         </h2>
         <div className="grid grid-cols-2 gap-2">
           {SLOTS.map(({ slot, label, icon: Icon }) => {
@@ -237,7 +238,7 @@ export default function PenguinPage() {
                 disabled={loadoutLocked}
                 onClick={() => setOpenSlot(slot)}
                 className={cn(
-                  "flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3 text-left transition-all duration-200 ease-out-expo",
+                  "flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3 text-start transition-all duration-200 ease-out-expo",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ice/50",
                   loadoutLocked
                     ? "cursor-not-allowed opacity-50"
@@ -251,13 +252,13 @@ export default function PenguinPage() {
                 {equipped ? (
                   <span className="flex flex-col gap-1.5">
                     <span className="truncate font-display text-sm font-semibold tracking-tight">
-                      {equipped.name}
+                      {itemName(equipped.name)}
                     </span>
                     <RarityBadge rarity={equipped.rarity} />
                   </span>
                 ) : (
                   <span className="font-display text-sm font-semibold text-text-muted">
-                    Empty
+                    خالی
                   </span>
                 )}
               </button>
@@ -272,9 +273,9 @@ export default function PenguinPage() {
           {openSlotConfig && (
             <>
               <SheetHeader>
-                <SheetTitle>{openSlotConfig.label} slot</SheetTitle>
+                <SheetTitle>{openSlotConfig.label}</SheetTitle>
                 <SheetDescription>
-                  Stat changes are vs. your currently equipped item.
+                  عددها نشون می‌ده نسبت به وسیله‌ی الانت چی عوض می‌شه.
                 </SheetDescription>
               </SheetHeader>
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-5 pt-0">
@@ -289,8 +290,8 @@ export default function PenguinPage() {
                 )}
                 {openSlotItems.length === 0 ? (
                   <EmptyState
-                    title={`No ${openSlotConfig.label.toLowerCase()} gear`}
-                    description="The night market restocks at midnight."
+                    title={`هنوز ${openSlotConfig.label} نداری`}
+                    description="نصفه‌شب فروشگاه جنس تازه میاره."
                   />
                 ) : (
                   openSlotItems.map((item) => {
@@ -301,7 +302,7 @@ export default function PenguinPage() {
                         key={item.id}
                         disabled={busy || isCurrent}
                         onClick={() => changeLoadout(openSlotConfig.key, item.id)}
-                        className="text-left transition-all duration-200 ease-out-expo active:scale-[0.98] disabled:opacity-60"
+                        className="text-start transition-all duration-200 ease-out-expo active:scale-[0.98] disabled:opacity-60"
                       >
                         <EquipmentCard
                           item={item}

@@ -11,6 +11,7 @@ import type { FightActor, FightEvent, FightEventType, PenguinLayer } from "@/lib
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PenguinRenderer } from "./penguin-renderer";
+import { fightLabel, num } from "@/lib/fa";
 
 // --- constants ---
 const SPEEDS = [1, 2, 5, 10, 30, 50] as const;
@@ -132,7 +133,7 @@ export function ReplayPlayer({
           <PenguinRenderer layers={REPLAY_LAYERS} />
         </div>
         <div className="w-full">{hpVal !== null && <HpBar hp={hpVal} max={maxHp} tone={side === "player" ? "ice" : "combat"} />}</div>
-        <p className="font-mono text-xs tabular-nums text-text-muted">{hpVal ?? "?"}/{maxHp}{energy !== null && <span className="ml-1 text-amber-400/80">⚡{energy}</span>}</p>
+        <p className="font-mono text-xs tabular-nums text-text-muted">{hpVal !== null ? num(hpVal) : "؟"} از {num(maxHp)}{energy !== null && <span className="ms-1 text-amber-400/80">⚡{num(energy)}</span>}</p>
       </div>
     );
   }
@@ -141,16 +142,16 @@ export function ReplayPlayer({
     <Card className={cn("flex flex-col gap-4 p-4", className)}>
       <div className="relative flex items-start justify-center gap-4">
         {renderFighter("player")}
-        <span className="mt-12 font-display text-xs font-semibold uppercase tracking-[0.2em] text-text-muted">vs</span>
+        <span className="mt-12 font-display text-xs font-semibold tracking-[0.2em] text-text-muted">در برابر</span>
         {renderFighter("opponent")}
         {current?.type === "END" && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center animate-in zoom-in-50 fade-in duration-500">
-            <span className={cn("rounded-2xl border px-6 py-2 font-display text-3xl font-bold uppercase tracking-[0.15em]", result === "WIN" ? "border-success/50 bg-success/15 text-success" : result === "LOSS" ? "border-combat/50 bg-combat/15 text-combat" : "border-border-strong bg-surface-elevated text-text-muted")}>{result}</span>
+            <span className={cn("rounded-2xl border px-6 py-2 font-display text-3xl font-bold tracking-[0.15em]", result === "WIN" ? "border-success/50 bg-success/15 text-success" : result === "LOSS" ? "border-combat/50 bg-combat/15 text-combat" : "border-border-strong bg-surface-elevated text-text-muted")}>{fightLabel(undefined, result)}</span>
           </span>
         )}
       </div>
       <p className="min-h-5 text-center text-sm text-text-muted">
-        {current ? <>{current.data.label ?? current.type}{current.data.round && <span className="ml-2 text-xs text-text-muted/60">R{current.data.round}</span>}</> : finished ? "Replay finished" : "Ready"}
+        {current ? <>{fightLabel(current.data.label, current.type)}{current.data.round && <span className="ms-2 text-xs text-text-muted/60">دور {num(current.data.round)}</span>}</> : finished ? "فیلم تموم شد" : "آماده"}
       </p>
       {/* Progress */}
       <div className="flex items-center gap-2">
@@ -164,16 +165,16 @@ export function ReplayPlayer({
 
       {/* Controls row 1 */}
       <div className="flex items-center justify-center gap-1">
-        <Button variant="ghost" size="icon-sm" onClick={() => seekTo(0)} aria-label="Start"><SkipBack className="size-3.5" /></Button>
-        <Button variant="ghost" size="icon-sm" onClick={prevRound} aria-label="Previous round"><ChevronLeft className="size-3.5" /></Button>
-        <Button variant="secondary" size="sm" onClick={() => finished ? restart() : setPlaying((p) => !p)}>{finished ? <><RotateCcw className="size-4" /> Replay</> : playing ? <><Pause className="size-4" /> Pause</> : <><Play className="size-4" /> Play</>}</Button>
-        <Button variant="ghost" size="icon-sm" onClick={nextRound} aria-label="Next round"><ChevronRight className="size-3.5" /></Button>
-        <Button variant="ghost" size="icon-sm" onClick={() => seekTo(events.length)} aria-label="End"><SkipForward className="size-3.5" /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => seekTo(0)} aria-label="از اول"><SkipBack className="size-3.5" /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={prevRound} aria-label="دور قبلی"><ChevronLeft className="size-3.5" /></Button>
+        <Button variant="secondary" size="sm" onClick={() => finished ? restart() : setPlaying((p) => !p)}>{finished ? <><RotateCcw className="size-4" /> دوباره ببین</> : playing ? <><Pause className="size-4" /> نگه دار</> : <><Play className="size-4" /> پخش</>}</Button>
+        <Button variant="ghost" size="icon-sm" onClick={nextRound} aria-label="دور بعدی"><ChevronRight className="size-3.5" /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => seekTo(events.length)} aria-label="آخرش"><SkipForward className="size-3.5" /></Button>
       </div>
       {/* Controls row 2 */}
       <div className="flex items-center justify-center gap-1">
         {SPEEDS.map((s) => <Button key={s} variant={speed === s ? "secondary" : "ghost"} size="icon-sm" className="font-mono text-[10px] font-bold" onClick={() => setSpeed(s)}>{s}x</Button>)}
-        <span className="mx-1 text-text-muted/30">·</span>
+        <span className="mx-1 text-text-muted/30">•</span>
         <Button variant="ghost" size="icon-sm" onClick={() => jumpToKey("prev")}><Crosshair className="size-3.5 -scale-x-100" /></Button>
         <Button variant="ghost" size="icon-sm" onClick={() => jumpToKey("next")}><Crosshair className="size-3.5" /></Button>
         <Button variant={showTimeline ? "secondary" : "ghost"} size="icon-sm" onClick={() => setShowTimeline((v) => !v)}><Sparkles className="size-3.5" /></Button>
@@ -181,9 +182,9 @@ export function ReplayPlayer({
       {/* Summary (at end) */}
       {finished && (
         <div className="grid grid-cols-3 gap-2 border-t border-border pt-3">
-          <div className="text-center"><p className="font-mono text-lg font-bold tabular-nums text-ice">{summary.totalDamageByPlayer}</p><p className="text-[10px] text-text-muted">Dmg dealt</p><p className="text-[10px] text-text-muted/70">{summary.critsByPlayer}c · {summary.countersByPlayer}ct</p></div>
-          <div className="text-center"><p className="font-mono text-lg font-bold tabular-nums">{summary.totalRounds}</p><p className="text-[10px] text-text-muted">Rounds</p></div>
-          <div className="text-center"><p className="font-mono text-lg font-bold tabular-nums text-combat">{summary.totalDamageByOpponent}</p><p className="text-[10px] text-text-muted">Dmg taken</p><p className="text-[10px] text-text-muted/70">{summary.critsByOpponent}c · {summary.countersByOpponent}ct</p></div>
+          <div className="text-center"><p className="font-mono text-lg font-bold tabular-nums text-ice">{num(summary.totalDamageByPlayer)}</p><p className="text-[10px] text-text-muted">آسیبی که زدی</p><p className="text-[10px] text-text-muted/70">{num(summary.critsByPlayer)} محکم • {num(summary.countersByPlayer)} ضدحمله</p></div>
+          <div className="text-center"><p className="font-mono text-lg font-bold tabular-nums">{num(summary.totalRounds)}</p><p className="text-[10px] text-text-muted">دورها</p></div>
+          <div className="text-center"><p className="font-mono text-lg font-bold tabular-nums text-combat">{num(summary.totalDamageByOpponent)}</p><p className="text-[10px] text-text-muted">آسیبی که خوردی</p><p className="text-[10px] text-text-muted/70">{num(summary.critsByOpponent)} محکم • {num(summary.countersByOpponent)} ضدحمله</p></div>
         </div>
       )}
       {/* Timeline (collapsible) */}
@@ -193,11 +194,11 @@ export function ReplayPlayer({
             const Icon = eventIcons[event.type] || Sparkles;
             const key = isKeyEvent(event);
             return (
-              <button key={event.seq} onClick={() => seekTo(i + 1)} className={cn("flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-[11px] hover:bg-surface-elevated", i < step ? (i === step - 1 ? "bg-ice/10 text-ice" : "text-text-muted/60") : "text-text-muted/30")}>
+              <button key={event.seq} onClick={() => seekTo(i + 1)} className={cn("flex items-center gap-1.5 rounded px-1 py-0.5 text-start text-[11px] hover:bg-surface-elevated", i < step ? (i === step - 1 ? "bg-ice/10 text-ice" : "text-text-muted/60") : "text-text-muted/30")}>
                 <Icon className={cn("size-3 shrink-0", key && "text-amber-400")} />
-                <span className="w-8 shrink-0 font-mono text-[10px] tabular-nums text-text-muted/50">#{event.seq}</span>
-                <span className="truncate">{event.data.label ?? event.type}{event.data.round && <span className="ml-1 text-text-muted/40">R{event.data.round}</span>}</span>
-                {key && <span className="ml-auto shrink-0 text-[9px] text-amber-400/70">KEY</span>}
+                <span className="w-8 shrink-0 font-mono text-[10px] tabular-nums text-text-muted/50">{num(event.seq)}</span>
+                <span className="truncate">{fightLabel(event.data.label, event.type)}{event.data.round && <span className="ms-1 text-text-muted/40">دور {num(event.data.round)}</span>}</span>
+                {key && <span className="ms-auto shrink-0 text-[9px] text-amber-400/70">مهم</span>}
               </button>
             );
           })}
@@ -211,14 +212,14 @@ export function ReplayPlayer({
             return (
               <div key={event.seq} className={cn("flex items-center gap-2 text-xs", event.seq === current?.seq ? "text-ice" : "text-text-muted")}>
                 <Icon className={cn("size-3 shrink-0", isKeyEvent(event) && "text-amber-400")} />
-                <span className="w-6 font-mono text-[10px] tabular-nums text-text-muted/50">#{event.seq}</span>
-                <span className="truncate">{event.data.label ?? event.type}{event.actor !== "SYSTEM" && <span className="text-text-muted/60"> · {event.actor === "PLAYER" ? "you" : "opp"}</span>}{event.data.round && <span> R{event.data.round}</span>}</span>
+                <span className="w-6 font-mono text-[10px] tabular-nums text-text-muted/50">{num(event.seq)}</span>
+                <span className="truncate">{fightLabel(event.data.label, event.type)}{event.actor !== "SYSTEM" && <span className="text-text-muted/60"> • {event.actor === "PLAYER" ? "تو" : "حریف"}</span>}{event.data.round && <span> دور {num(event.data.round)}</span>}</span>
               </div>
             );
           })}
         </div>
       )}
-      {step === 0 && !showTimeline && <p className="text-center text-xs text-text-muted">Press play to run the replay.</p>}
+      {step === 0 && !showTimeline && <p className="text-center text-xs text-text-muted">دکمه‌ی پخش رو بزن تا دعوا رو ببینی.</p>}
     </Card>
   );
 }

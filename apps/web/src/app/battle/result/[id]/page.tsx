@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { FightResult } from "@/components/game/fight-result";
 import { LoadingState } from "@/components/game/loading-state";
 import { ReplayPlayer } from "@/components/game/replay-player";
+import { fightNote } from "@/lib/fa";
 
 export default function FightResultPage({
   params,
@@ -35,7 +36,7 @@ export default function FightResultPage({
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError(0, "NETWORK", "Could not reach the arena.")
+          : new ApiError(0, "NETWORK")
       );
     } finally {
       setLoading(false);
@@ -64,12 +65,12 @@ export default function FightResultPage({
       <main className="flex flex-1 flex-col justify-center gap-4 px-4 py-6">
         <EmptyState
           icon={SearchX}
-          title="Fight not found"
-          description="This replay isn't on the house ledger."
+          title="این دعوا پیدا نشد"
+          description="فیلمی از این دعوا نداریم."
         />
         <Button asChild variant="secondary">
           <Link href="/battle">
-            <ArrowLeft /> Back to battle
+            <ArrowLeft /> برگرد به دعوا
           </Link>
         </Button>
       </main>
@@ -95,10 +96,10 @@ export default function FightResultPage({
   return (
     <main className="flex flex-1 flex-col gap-6 px-4 py-6">
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tighter">RESULT</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">نتیجه</h1>
         <Button asChild variant="ghost" size="sm">
           <Link href="/battle">
-            <ArrowLeft /> Battle
+            <ArrowLeft /> دعوا
           </Link>
         </Button>
       </header>
@@ -108,7 +109,7 @@ export default function FightResultPage({
       {fight.events.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-            Replay
+            فیلم دعوا
           </h2>
           <ReplayPlayer events={fight.events} result={fight.summary.result} />
         </section>
@@ -117,13 +118,13 @@ export default function FightResultPage({
       {fight.explanation.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-            <CircleHelp className="size-3.5" /> Why it went this way
+            <CircleHelp className="size-3.5" /> چرا این‌جوری شد؟
           </h2>
           <Card className="flex flex-col gap-2 p-4">
             {fight.explanation.map((line, i) => (
               <p key={i} className="flex gap-2 text-sm leading-relaxed text-text-muted">
                 <span className="mt-2 size-1 shrink-0 rounded-full bg-ice" />
-                {line}
+                {fightNote(line)}
               </p>
             ))}
           </Card>
@@ -137,21 +138,21 @@ export default function FightResultPage({
           </span>
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-              Coach&apos;s note
+              یه نکته برای دفعه‌ی بعد
             </p>
-            <p className="mt-1 text-sm leading-relaxed">{fight.recommendation}</p>
+            <p className="mt-1 text-sm leading-relaxed">{fightNote(fight.recommendation)}</p>
           </div>
         </Card>
       )}
 
       <Button asChild size="lg">
         <Link href="/home">
-          Back to the arena <ArrowRight />
+          برگرد خونه <ArrowRight />
         </Link>
       </Button>
 
       <p className="pb-2 text-center font-mono text-[10px] text-text-muted/60">
-        config {fight.configVersion}
+        نسخه‌ی قوانین {fight.configVersion}
       </p>
     </main>
   );

@@ -44,7 +44,7 @@ export function LeaderboardRow({
         )}
       >
         {username}
-        {isSelf && <span className="ml-1.5 text-xs text-text-muted">(you)</span>}
+        {isSelf && <span className="ms-1.5 text-xs text-text-muted">(خودت)</span>}
       </span>
 
       {winStreak >= 2 && (

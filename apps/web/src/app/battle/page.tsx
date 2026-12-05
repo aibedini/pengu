@@ -17,6 +17,10 @@ import { EmptyState } from "@/components/game/empty-state";
 import { ErrorState } from "@/components/game/error-state";
 import { FightResult } from "@/components/game/fight-result";
 import { LoadingState } from "@/components/game/loading-state";
+import { faDigitsOf, itemName, num } from "@/lib/fa";
+
+const phaseName = { PREP: "آماده شو", LOCKED: "قفل شد", FIGHTING: "در حال دعوا", SETTLED: "تموم شد" } as const;
+const formText: Record<string, string> = { W: "✓", L: "✗", D: "=" };
 
 const formPill: Record<"W" | "L" | "D", string> = {
   W: "border-success/40 bg-success/10 text-success",
@@ -39,7 +43,7 @@ export default function BattlePage() {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError(0, "NETWORK", "Could not reach the arena.")
+          : new ApiError(0, "NETWORK")
       );
     } finally {
       setLoading(false);
@@ -69,11 +73,11 @@ export default function BattlePage() {
       <main className="flex flex-1 flex-col justify-center gap-6 px-4 py-6">
         <EmptyState
           icon={CalendarX2}
-          title="No fight scheduled yet"
-          description="The arena opens when the clock hits midnight."
+          title="هنوز دعوایی برنامه‌ریزی نشده"
+          description="ساعت که بشه دوازده شب، دعوا شروع می‌شه."
         />
         <Card className="p-4">
-          <Countdown label="Next fight window" />
+          <Countdown label="تا دعوای بعدی" />
         </Card>
       </main>
     );
@@ -100,7 +104,7 @@ export default function BattlePage() {
   return (
     <main className="flex flex-1 flex-col gap-6 px-4 py-6">
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tighter">BATTLE</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">دعوا</h1>
         <Badge
           variant={
             data.phase === "SETTLED"
@@ -112,7 +116,7 @@ export default function BattlePage() {
                   : "ice"
           }
         >
-          {data.phase}
+          {phaseName[data.phase]}
         </Badge>
       </header>
 
@@ -120,7 +124,7 @@ export default function BattlePage() {
       {data.phase === "PREP" && (
         <>
           <Card className="p-4">
-            <Countdown label="Fight begins at 00:00" />
+            <Countdown label="دعوا ساعت ۰۰:۰۰ شروع می‌شه" />
           </Card>
 
           <Card className="flex items-center gap-3 p-4">
@@ -130,11 +134,11 @@ export default function BattlePage() {
                   <Check className="size-4" strokeWidth={2} />
                 </span>
                 <p className="flex-1 text-sm text-text-muted">
-                  You&apos;re in —{" "}
+                  امشب هستی.{" "}
                   <span className="font-semibold tabular-nums text-cash-coin">
-                    {data.stakeCoins} Cash Coins
+                    {num(data.stakeCoins)} سکه
                   </span>{" "}
-                  will be locked at 23:55.
+                  ساعت ۲۳:۵۵ کنار گذاشته می‌شه.
                 </p>
               </>
             ) : (
@@ -143,11 +147,11 @@ export default function BattlePage() {
                   <TriangleAlert className="size-4" strokeWidth={1.5} />
                 </span>
                 <p className="flex-1 text-sm text-text-muted">
-                  Need{" "}
+                  برای دعوای امشب، تا ساعت ۲۳:۵۵ باید{" "}
                   <span className="font-semibold tabular-nums text-cash-coin">
-                    {data.stakeCoins} Cash Coins
+                    {num(data.stakeCoins)} سکه
                   </span>{" "}
-                  by lock time to fight tonight.
+                  داشته باشی.
                 </p>
               </>
             )}
@@ -156,37 +160,37 @@ export default function BattlePage() {
           <Card className="flex items-center justify-between p-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-                Tonight&apos;s stake
+                سکه‌ی امشب
               </p>
               <CashCoin amount={data.stakeCoins} size="lg" className="mt-1" />
             </div>
             <Badge variant={data.loadoutLocked ? "gold" : "outline"}>
               {data.loadoutLocked ? <Lock /> : null}
-              {data.loadoutLocked ? "Loadout locked" : "Loadout open"}
+              {data.loadoutLocked ? "وسایل قفل شد" : "هنوز می‌تونی وسایل رو عوض کنی"}
             </Badge>
           </Card>
 
           {intel && (
             <Card className="flex flex-col gap-3 p-4">
               <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-                <Radar className="size-3.5" /> Opponent intel
+                <Radar className="size-3.5" /> خبر از حریف
               </p>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-text-muted">Rating band</span>
-                <span className="font-display text-sm font-semibold">{intel.combatRatingBand}</span>
+                <span className="text-xs text-text-muted">حدود قدرتش</span>
+                <span className="font-display text-sm font-semibold">{faDigitsOf(intel.combatRatingBand)}</span>
               </div>
               {intel.commonTactics.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {intel.commonTactics.map((tactic) => (
                     <Badge key={tactic} variant="ice">
-                      {tactic}
+                      {itemName(tactic)}
                     </Badge>
                   ))}
                 </div>
               )}
               {intel.recentForm.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="mr-1 text-xs text-text-muted">Form</span>
+                  <span className="me-1 text-xs text-text-muted">دعواهای اخیرش</span>
                   {intel.recentForm.map((r, i) => (
                     <span
                       key={i}
@@ -195,7 +199,7 @@ export default function BattlePage() {
                         formPill[r]
                       )}
                     >
-                      {r}
+                      {formText[r]}
                     </span>
                   ))}
                 </div>
@@ -205,7 +209,7 @@ export default function BattlePage() {
 
           <Button asChild size="lg">
             <Link href="/penguin">
-              Prepare penguin <ArrowRight />
+              پنگوئنت رو آماده کن <ArrowRight />
             </Link>
           </Button>
         </>
@@ -219,13 +223,13 @@ export default function BattlePage() {
               <Lock className="size-4" strokeWidth={1.5} />
             </span>
             <p className="flex-1 text-sm text-text-muted">
-              Loadout locked.{" "}
-              <CashCoin amount={data.stakeCoins} size="sm" /> on the line — no more
-              changes tonight.
+              وسایل قفل شد.{" "}
+              <CashCoin amount={data.stakeCoins} size="sm" /> سکه وسطه و امشب دیگه چیزی
+              عوض نمی‌شه.
             </p>
           </Card>
           <Card className="p-4">
-            <Countdown label="Fight begins in" />
+            <Countdown label="تا شروع دعوا" />
           </Card>
         </>
       )}
@@ -237,11 +241,10 @@ export default function BattlePage() {
             <Swords className="size-6" strokeWidth={1.5} />
           </span>
           <p className="font-display text-lg font-semibold tracking-tight">
-            Fights are being simulated
+            دعواها دارن انجام می‌شن
           </p>
           <p className="max-w-[30ch] text-sm text-text-muted">
-            The house is running tonight&apos;s bracket. Results land shortly after
-            midnight.
+            دعواهای امشب داره انجام می‌شه. یه کم بعد از نصفه‌شب نتیجه‌ها میاد.
           </p>
         </Card>
       )}
@@ -254,18 +257,18 @@ export default function BattlePage() {
               <FightResult fight={data.latestFight} />
               <Button asChild size="lg">
                 <Link href={`/battle/result/${data.latestFight.id}`}>
-                  Watch the replay <ArrowRight />
+                  فیلم دعوا رو ببین <ArrowRight />
                 </Link>
               </Button>
             </>
           ) : (
             <EmptyState
-              title="No fight on record"
-              description="Tonight's bracket didn't include your penguin."
+              title="دعوایی برات ثبت نشده"
+              description="پنگوئنت امشب تو دعواها نبود."
             />
           )}
           <Card className="p-4">
-            <Countdown label="Next fight in" />
+            <Countdown label="تا دعوای بعدی" />
           </Card>
         </>
       )}
@@ -276,12 +279,12 @@ export default function BattlePage() {
       {data.phase !== "SETTLED" && data.latestFight && (
         <section className="flex flex-col gap-3">
           <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-            Latest result
+            آخرین نتیجه
           </p>
           <FightResult fight={data.latestFight} />
           <Button asChild size="lg">
             <Link href={`/battle/result/${data.latestFight.id}`}>
-              Watch the replay <ArrowRight />
+              فیلم دعوا رو ببین <ArrowRight />
             </Link>
           </Button>
         </section>

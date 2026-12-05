@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 import type { FightSummary } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { signed as signedFa } from "@/lib/fa";
+
+const resultText = { WIN: "بردی", LOSS: "باختی", DRAW: "مساوی" } as const;
 
 const resultBadge = {
   WIN: "success",
@@ -12,8 +15,7 @@ const resultBadge = {
 } as const;
 
 function signed(value: number, suffix = "") {
-  if (value > 0) return `+${value}${suffix}`;
-  return `${value}${suffix}`;
+  return `${signedFa(value)}${suffix}`;
 }
 
 /** Compact fight history row. */
@@ -36,22 +38,22 @@ export function FightCard({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <Badge variant={resultBadge[fight.result]}>{fight.result}</Badge>
+          <Badge variant={resultBadge[fight.result]}>{resultText[fight.result]}</Badge>
           {opponent && (
-            <span className="truncate text-sm text-text-muted">vs {opponent}</span>
+            <span className="truncate text-sm text-text-muted">با {opponent}</span>
           )}
         </div>
         <p className="mt-1 text-xs tabular-nums text-text-muted">
-          {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+          {date.toLocaleDateString("fa-IR", { month: "long", day: "numeric" })}
         </p>
       </div>
 
-      <div className="shrink-0 text-right text-sm tabular-nums">
+      <div className="shrink-0 text-end text-sm tabular-nums">
         <p className={cn("font-display font-semibold", fight.coinsDelta >= 0 ? "text-success" : "text-combat")}>
-          {signed(fight.coinsDelta)} coins
+          {signed(fight.coinsDelta)} سکه
         </p>
         <p className="text-xs text-text-muted">
-          {signed(fight.ratingDelta, " CR")} · {signed(fight.xpDelta, " XP")}
+          {signed(fight.ratingDelta, " رتبه")} • {signed(fight.xpDelta, " امتیاز")}
         </p>
       </div>
     </Card>

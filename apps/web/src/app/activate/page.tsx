@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/game/empty-state";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { VoucherCoin } from "@/components/game/voucher-coin";
+import { num } from "@/lib/fa";
 
 const TX_HASH_RE = /^0x[a-fA-F0-9]{64}$/;
 
@@ -52,7 +53,7 @@ export default function ActivatePage() {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError(0, "NETWORK", "Could not reach the arena.")
+          : new ApiError(0, "NETWORK")
       );
     } finally {
       setLoading(false);
@@ -72,19 +73,19 @@ export default function ActivatePage() {
   async function onActivate(e: React.FormEvent) {
     e.preventDefault();
     if (!TX_HASH_RE.test(txHash)) {
-      toast.error("Invalid tx hash — expected 0x followed by 64 hex characters");
+      toast.error("این کد تراکنش درست نیست", { description: "باید با 0x شروع بشه و ۶۴ تا حرف و عدد بعدش داشته باشه." });
       return;
     }
     setBusy(true);
     try {
       const res = await activate(txHash);
       setResult(res);
-      toast.success("Account activated");
+      toast.success("حسابت فعال شد!");
     } catch (err) {
       if (err instanceof ApiError) {
-        toast.error(`${err.code}: ${err.message}`);
+        toast.error(err.message);
       } else {
-        toast.error("Activation failed — try again");
+        toast.error("فعال نشد. یه بار دیگه امتحان کن.");
       }
     } finally {
       setBusy(false);
@@ -121,15 +122,15 @@ export default function ActivatePage() {
       <main className="flex flex-1 flex-col justify-center px-4 py-6">
         <EmptyState
           icon={Clock}
-          title="Wait for your invite"
+          title="منتظر دعوت‌نامه‌ت باش"
           description={
             waitlistPosition !== null
-              ? `You're #${waitlistPosition} in the queue. Invites go out as capacity opens.`
-              : "Invites go out as capacity opens. Check back soon."
+              ? `نفر ${num(waitlistPosition)} تو صفی. هر وقت جا باز بشه، دعوت‌نامه می‌فرستیم.`
+              : "هر وقت جا باز بشه، دعوت‌نامه می‌فرستیم. بعداً یه سر بزن."
           }
         />
         <Button asChild variant="secondary" className="mt-4">
-          <Link href="/">Back to the surface</Link>
+          <Link href="/">برگرد صفحه‌ی اول</Link>
         </Button>
       </main>
     );
@@ -139,8 +140,8 @@ export default function ActivatePage() {
     return (
       <main className="flex flex-1 flex-col justify-center px-4 py-6">
         <EmptyState
-          title="Account suspended"
-          description="This account can't activate. Contact the house."
+          title="حسابت معلق شده"
+          description="این حساب فعلاً نمی‌تونه فعال بشه. با پشتیبانی حرف بزن."
         />
       </main>
     );
@@ -155,10 +156,10 @@ export default function ActivatePage() {
             <Check className="size-6" strokeWidth={2} />
           </span>
           <h1 className="font-display text-2xl font-bold tracking-tighter">
-            You&apos;re in.
+            اومدی تو!
           </h1>
           <p className="text-sm text-text-muted">
-            Your starter package has been credited.
+            بسته‌ی شروعت ریخته شد تو حسابت.
           </p>
           <div className="flex items-center gap-6">
             <CashCoin amount={result.credited.cashCoins} size="lg" />
@@ -167,7 +168,7 @@ export default function ActivatePage() {
         </Card>
         <Button asChild size="lg">
           <Link href="/home">
-            Enter the arena <ArrowRight />
+            بریم تو بازی <ArrowRight />
           </Link>
         </Button>
       </main>
@@ -179,14 +180,14 @@ export default function ActivatePage() {
       <header className="flex flex-col gap-2">
         <Badge variant="gold" className="w-fit">
           <FlaskConical />
-          TEST MODE — no real funds
+          حالت تست: پول واقعی جابه‌جا نمی‌شه
         </Badge>
-        <h1 className="font-display text-2xl font-bold tracking-tighter">ACTIVATION</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">فعال کردن حساب</h1>
         <p className="text-sm leading-relaxed text-text-muted">
-          Deposit <span className="font-semibold text-text-primary">10 USDT</span> on
-          BNB Smart Chain and your invite turns into{" "}
-          <CashCoin amount={1000} size="sm" /> +{" "}
-          <VoucherCoin amount={500} size="sm" />.
+          <span className="font-semibold text-text-primary">۱۰ تتر</span> روی شبکه‌ی BNB Smart Chain واریز کن تا
+          دعوت‌نامه‌ت بشه{" "}
+          <CashCoin amount={1000} size="sm" /> سکه و{" "}
+          <VoucherCoin amount={500} size="sm" /> ژتون.
         </p>
       </header>
 
@@ -197,11 +198,11 @@ export default function ActivatePage() {
         </span>
         <div className="flex-1">
           <p className="font-display text-sm font-semibold tracking-tight">
-            1. Link your BSC wallet
+            ۱. کیف پولت رو وصل کن
           </p>
-          <p className="text-xs text-text-muted">Coming soon in the test phase.</p>
+          <p className="text-xs text-text-muted">به‌زودی تو نسخه‌ی تست.</p>
         </div>
-        <Badge variant="outline">Soon</Badge>
+        <Badge variant="outline">به‌زودی</Badge>
       </Card>
 
       {/* Step 2 — submit deposit tx hash */}
@@ -212,21 +213,22 @@ export default function ActivatePage() {
           </span>
           <div>
             <p className="font-display text-sm font-semibold tracking-tight">
-              2. Submit your deposit
+              ۲. واریزت رو ثبت کن
             </p>
             <p className="text-xs text-text-muted">
-              Paste the transaction hash — the house verifies it on-chain.
+              کد تراکنش رو اینجا بذار. ما خودمون چکش می‌کنیم.
             </p>
           </div>
         </div>
         <form onSubmit={onActivate} className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
             <label htmlFor="tx-hash" className="text-sm font-medium">
-              Deposit transaction hash
+              کد تراکنش واریز
             </label>
             <Input
               id="tx-hash"
               placeholder="0x…"
+              dir="ltr"
               value={txHash}
               onChange={(e) => setTxHash(e.target.value.trim())}
               className="font-mono"
@@ -234,11 +236,11 @@ export default function ActivatePage() {
               required
             />
             <p className="text-xs text-text-muted">
-              0x followed by 64 hexadecimal characters.
+              با 0x شروع می‌شه و ۶۴ تا حرف و عدد بعدش داره.
             </p>
           </div>
           <Button type="submit" size="lg" disabled={busy || !TX_HASH_RE.test(txHash)}>
-            {busy ? "Verifying…" : "Activate"}
+            {busy ? "داریم چک می‌کنیم…" : "فعالش کن"}
           </Button>
         </form>
       </Card>

@@ -17,6 +17,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { buildingIcon, buildingLabel, compact, formatDuration, goodMeta } from "@/components/game/goods";
 import { cn } from "@/lib/utils";
+import { buildingAbout, buildingEffect, districtName, num, techName as faTechName } from "@/lib/fa";
 
 /** Lots in a hideout; lot 0 is always the headquarters. Matches hideout.MaxSlot. */
 const SLOTS = 12;
@@ -41,7 +42,7 @@ function costEntries(cost: Record<string, number>): [GoodKey, number][] {
 }
 
 function requirementText(r: BuildingRequirement) {
-  return `${buildingLabel[r.building]} ${r.level}`;
+  return `${buildingLabel[r.building]} سطح ${num(r.level)}`;
 }
 
 export default function HideoutPage() {
@@ -66,7 +67,7 @@ export default function HideoutPage() {
         router.replace("/dev-login");
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not reach the hideout."));
+      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK"));
     } finally {
       setLoading(false);
     }
@@ -93,9 +94,9 @@ export default function HideoutPage() {
       setHideout(h);
       setFetchedAt(clientNow());
       setOpenLot(null);
-      toast.success(`${buildingLabel[h.queue?.building ?? building ?? "headquarters"]} is under construction`);
+      toast.success(`بنّاها رفتن سراغ ${buildingLabel[h.queue?.building ?? building ?? "headquarters"]}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not start construction");
+      toast.error(err instanceof ApiError ? err.message : "ساختن شروع نشد. دوباره امتحان کن.");
     } finally {
       setBusySlot(null);
     }
@@ -143,7 +144,7 @@ export default function HideoutPage() {
   const opened = openLot === null ? null : (bySlot.get(openLot) ?? null);
 
   function costLine(option: HideoutOption) {
-    if (!option.next) return <span className="text-xs text-text-muted">Max level</span>;
+    if (!option.next) return <span className="text-xs text-text-muted">به آخرین سطح رسیده</span>;
     return (
       <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-text-muted">
         {costEntries(option.next.cost).map(([k, v]) => {
@@ -161,14 +162,14 @@ export default function HideoutPage() {
     );
   }
 
-  const techName = (key: string) => hideout.techs.find((t) => t.key === key)?.name ?? key;
+  const techName = (key: string) => faTechName(key, hideout.techs.find((t) => t.key === key)?.name ?? key);
 
   /** Why the next level cannot start yet, or null when only stock or the queue matter. */
   function blocker(o: HideoutOption): string | null {
-    if (!o.next) return "Max level";
-    if (o.needsTech && o.tech) return `Needs research: ${techName(o.tech)}`;
-    if (o.missing.length > 0) return `Needs ${o.missing.map(requirementText).join(" · ")}`;
-    if (o.needsHeadquarters) return `Needs Headquarters ${o.next.level}`;
+    if (!o.next) return "به آخرین سطح رسیده";
+    if (o.needsTech && o.tech) return `اول ترفند «${techName(o.tech)}» رو یاد بگیر`;
+    if (o.missing.length > 0) return `اول اینا رو لازم داری: ${o.missing.map(requirementText).join("، ")}`;
+    if (o.needsHeadquarters) return `اول ساختمان اصلی رو برسون به سطح ${num(o.next.level)}`;
     return null;
   }
 
@@ -176,24 +177,24 @@ export default function HideoutPage() {
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tighter">HIDEOUT</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tighter">مخفیگاه</h1>
           <p className="text-xs text-text-muted">
             <Link href="/hideouts" className="underline-offset-2 hover:underline">
               {hideout.name}
-              {hideout.isHome ? " (home)" : ""}
+              {hideout.isHome ? " (خونه)" : ""}
             </Link>{" "}
-            · {hideout.district.name} · runs {goodMeta[racket].label.toLowerCase()}
+            • {districtName(hideout.district.name)} • کارش {goodMeta[racket].label}ه
           </p>
         </div>
         <div className="flex gap-1">
           <Button asChild variant="ghost" size="sm">
             <Link href="/research">
-              <Lightbulb /> Research
+              <Lightbulb /> ترفندها
             </Link>
           </Button>
           <Button asChild variant="ghost" size="sm">
             <Link href="/crew">
-              <HardHat /> Crew
+              <HardHat /> نیروها
             </Link>
           </Button>
         </div>
@@ -211,7 +212,7 @@ export default function HideoutPage() {
                 {compact(stock(g.key))}
               </span>
               <span className="text-[10px] tabular-nums text-text-muted">
-                {g.perHour > 0 ? `+${g.perHour}/h` : goodMeta[g.key].label}
+                {g.perHour > 0 ? `ساعتی ${num(g.perHour)}` : goodMeta[g.key].label}
               </span>
             </div>
           );
@@ -219,11 +220,11 @@ export default function HideoutPage() {
       </Card>
       <p className="-mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-text-muted">
         <span className="flex items-center gap-1.5">
-          <Warehouse className="size-3" /> Storage holds {compact(hideout.capacity)} of each good
+          <Warehouse className="size-3" /> انبار از هر جنس {compact(hideout.capacity)} تا جا داره
         </span>
         <Link href="/research" className="flex items-center gap-1.5 tabular-nums hover:text-text-primary">
-          <Lightbulb className="size-3" /> {compact(knowhow)} know-how
-          {hideout.knowhow.perHour > 0 && ` · +${hideout.knowhow.perHour}/h`}
+          <Lightbulb className="size-3" /> {compact(knowhow)} فوت‌وفن
+          {hideout.knowhow.perHour > 0 && ` • ساعتی ${num(hideout.knowhow.perHour)}`}
         </Link>
       </p>
 
@@ -231,14 +232,14 @@ export default function HideoutPage() {
       {queue && (
         <Card className="flex flex-col gap-3 border-ice/30 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Under construction</span>
+            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">در حال ساخت</span>
             <span className="flex items-center gap-1 font-mono text-sm tabular-nums text-ice">
               <Clock className="size-3.5" />
               {formatDuration((Date.parse(queue.finishesAt) - now) / 1000)}
             </span>
           </div>
           <p className="font-display text-sm font-semibold tracking-tight">
-            {buildingLabel[queue.building]} → level {queue.targetLevel}
+            {buildingLabel[queue.building]} ← سطح {num(queue.targetLevel)}
           </p>
           <Progress
             value={Math.min(
@@ -250,9 +251,9 @@ export default function HideoutPage() {
       )}
 
       {/* Lots */}
-      <section aria-label="Lots" className="flex flex-col gap-2">
+      <section aria-label="زمین‌ها" className="flex flex-col gap-2">
         <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-          Lots · {bySlot.size}/{SLOTS} built
+          زمین‌ها • {num(bySlot.size)} از {num(SLOTS)} ساخته شده
         </span>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {Array.from({ length: SLOTS }, (_, slot) => {
@@ -268,8 +269,8 @@ export default function HideoutPage() {
                   className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-border p-3 text-text-muted transition-colors hover:border-ice/50 hover:text-text-primary"
                 >
                   <Plus className="size-5" strokeWidth={1.5} />
-                  <span className="text-xs">{underway ? "Breaking ground" : "Empty lot"}</span>
-                  {ready && !underway && <span className="size-1.5 rounded-full bg-ice" aria-label="Something can be built" />}
+                  <span className="text-xs">{underway ? "دارن پی می‌کنن" : "زمین خالی"}</span>
+                  {ready && !underway && <span className="size-1.5 rounded-full bg-ice" aria-label="یه چیزی می‌شه ساخت" />}
                 </button>
               );
             }
@@ -280,7 +281,7 @@ export default function HideoutPage() {
                 type="button"
                 onClick={() => setOpenLot(slot)}
                 className={cn(
-                  "relative flex min-h-24 flex-col items-start gap-2 rounded-2xl border border-border bg-surface p-3 text-left transition-colors hover:border-ice/50",
+                  "relative flex min-h-24 flex-col items-start gap-2 rounded-2xl border border-border bg-surface p-3 text-start transition-colors hover:border-ice/50",
                   underway && "border-ice/50"
                 )}
               >
@@ -290,11 +291,11 @@ export default function HideoutPage() {
                   </span>
                   <Badge variant={underway ? "ice" : "default"} className="tabular-nums">
                     {underway ? <Hammer className="size-3" /> : null}
-                    Lv {o.level}
+                    سطح {num(o.level)}
                   </Badge>
                 </span>
-                <span className="font-display text-sm font-semibold tracking-tight">{o.name}</span>
-                {canBuild(o) && <span className="absolute right-3 bottom-3 size-1.5 rounded-full bg-ice" aria-label="Can upgrade" />}
+                <span className="font-display text-sm font-semibold tracking-tight">{buildingLabel[o.building]}</span>
+                {canBuild(o) && <span className="absolute end-3 bottom-3 size-1.5 rounded-full bg-ice" aria-label="می‌شه بالا برد" />}
               </button>
             );
           })}
@@ -307,19 +308,19 @@ export default function HideoutPage() {
             <>
               <SheetHeader>
                 <SheetTitle>
-                  {opened.name} · level {opened.level}
+                  {buildingLabel[opened.building]} • سطح {num(opened.level)}
                 </SheetTitle>
-                <SheetDescription>{opened.description}</SheetDescription>
+                <SheetDescription>{buildingAbout[opened.building] ?? opened.description}</SheetDescription>
               </SheetHeader>
               <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5 pt-0">
                 <Card className="flex flex-col gap-1 p-4">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Each level</span>
-                  <p className="text-sm">{opened.effect}</p>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">چی بهت می‌ده</span>
+                  <p className="text-sm">{buildingEffect[opened.building] ?? opened.effect}</p>
                 </Card>
                 {opened.next && (
                   <div className="flex flex-col gap-1">
                     <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-                      Level {opened.next.level}
+                      خرج سطح {num(opened.next.level)}
                     </span>
                     {costLine(opened)}
                   </div>
@@ -330,11 +331,11 @@ export default function HideoutPage() {
                   </Badge>
                 ) : queue?.slot === openLot ? (
                   <Badge variant="ice" className="self-start">
-                    Under construction
+                    در حال ساخت
                   </Badge>
                 ) : (
                   <Button disabled={!canBuild(opened)} onClick={() => build(openLot)}>
-                    <Hammer /> {queue ? "Another job is running" : affordable(opened) ? "Upgrade" : "Not enough goods"}
+                    <Hammer /> {queue ? "بنّاها سر یه کار دیگه‌ن" : affordable(opened) ? "ببرش بالا" : "جنس کافی نداری"}
                   </Button>
                 )}
               </div>
@@ -343,11 +344,11 @@ export default function HideoutPage() {
           {openLot !== null && !opened && (
             <>
               <SheetHeader>
-                <SheetTitle>Empty lot</SheetTitle>
-                <SheetDescription>Pick what the family builds here. Each building can stand once.</SheetDescription>
+                <SheetTitle>زمین خالی</SheetTitle>
+                <SheetDescription>انتخاب کن اینجا چی ساخته بشه. از هر ساختمون فقط یکی می‌تونی داشته باشی.</SheetDescription>
               </SheetHeader>
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-5 pt-0">
-                {unbuilt.length === 0 && <p className="text-sm text-text-muted">Every building is already standing.</p>}
+                {unbuilt.length === 0 && <p className="text-sm text-text-muted">همه‌ی ساختمون‌ها رو ساختی!</p>}
                 {[...unbuilt]
                   .sort((a, b) => Number(isLocked(a)) - Number(isLocked(b)))
                   .map((o) => {
@@ -360,8 +361,8 @@ export default function HideoutPage() {
                             {locked ? <Lock className="size-4" /> : <Icon className="size-5" strokeWidth={1.5} />}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="font-display text-sm font-semibold tracking-tight">{o.name}</p>
-                            <p className="text-xs text-text-muted">{o.effect}</p>
+                            <p className="font-display text-sm font-semibold tracking-tight">{buildingLabel[o.building]}</p>
+                            <p className="text-xs text-text-muted">{buildingEffect[o.building] ?? o.effect}</p>
                           </div>
                         </div>
                         {(o.requires.length > 0 || o.tech) && (
@@ -372,7 +373,7 @@ export default function HideoutPage() {
                                 className={cn("inline-flex items-center gap-1", o.needsTech ? "text-danger" : "text-success")}
                               >
                                 {o.needsTech ? <Lock className="size-3" /> : <Check className="size-3" />}
-                                Research: {techName(o.tech)}
+                                ترفند: {techName(o.tech)}
                               </Link>
                             )}
                             {o.requires.map((r) => {
@@ -394,7 +395,7 @@ export default function HideoutPage() {
                             disabled={!canBuild(o)}
                             onClick={() => build(openLot, o.building)}
                           >
-                            Build
+                            بساز
                           </Button>
                         </div>
                       </Card>

@@ -34,15 +34,16 @@ import { MentorCard } from "@/components/game/mentor-card";
 import { PenguinRenderer } from "@/components/game/penguin-renderer";
 import { WalletBalance } from "@/components/game/wallet-balance";
 import { Skeleton } from "@/components/ui/skeleton";
+import { dateFa, faDigitsOf, num, rankName } from "@/lib/fa";
 
 const readinessMeta: Record<
   Readiness,
   { variant: "success" | "gold" | "ice" | "combat"; label: string }
 > = {
-  READY: { variant: "success", label: "Ready" },
-  NEEDS_COINS: { variant: "gold", label: "Needs coins" },
-  NEEDS_LOADOUT: { variant: "ice", label: "Needs loadout" },
-  LOCKED: { variant: "combat", label: "Locked" },
+  READY: { variant: "success", label: "آماده‌ای" },
+  NEEDS_COINS: { variant: "gold", label: "سکه لازم داری" },
+  NEEDS_LOADOUT: { variant: "ice", label: "وسایلت رو بچین" },
+  LOCKED: { variant: "combat", label: "قفل شد" },
 };
 
 function formatHms(totalSeconds: number) {
@@ -51,7 +52,7 @@ function formatHms(totalSeconds: number) {
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return faDigitsOf(`${pad(h)}:${pad(m)}:${pad(s)}`);
 }
 
 /** Ticking countdown from a server-provided seconds offset. */
@@ -98,7 +99,7 @@ export default function HomePage() {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError(0, "NETWORK", "Could not reach the arena.")
+          : new ApiError(0, "NETWORK")
       );
     } finally {
       setLoading(false);
@@ -119,10 +120,10 @@ export default function HomePage() {
     try {
       await navigator.clipboard.writeText(me.referral.code);
       setCopied(true);
-      toast.success("Referral code copied");
+      toast.success("کد دعوتت کپی شد");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Could not copy");
+      toast.error("کپی نشد. دستی برش دار.");
     }
   }
 
@@ -131,12 +132,12 @@ export default function HomePage() {
     try {
       const result = await devRunFight();
       toast.success(
-        `Night ${result.night}: ${result.paired} fights complete. Opening Battle...`
+        `شب ${dateFa(result.night)}: ${num(result.paired)} تا دعوا تموم شد. بریم ببینیم…`
       );
       router.push("/battle");
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Dev fight failed"
+        err instanceof ApiError ? err.message : "دعوای آزمایشی راه نیفتاد"
       );
     } finally {
       setDevRunning(false);
@@ -158,7 +159,7 @@ export default function HomePage() {
     return (
       <main className="flex flex-1 flex-col justify-center px-4 py-6">
         <ErrorState
-          title="The arena is still freezing over"
+          title="بازی هنوز آماده نشده"
           message={error.message}
           onRetry={refetch}
         />
@@ -185,19 +186,19 @@ export default function HomePage() {
         <Link href="/profile">
           <Card className="flex items-center gap-3 p-4 transition-colors duration-200 ease-out-expo hover:border-border-strong">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-ice/30 bg-ice/10 font-display text-sm font-bold tabular-nums text-ice">
-              {progress.level}
+              {num(progress.level)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-display text-sm font-semibold tracking-tight">{progress.rank.title}</p>
+              <p className="font-display text-sm font-semibold tracking-tight">{rankName[progress.rank.key] ?? progress.rank.title}</p>
               <p className="text-xs text-text-muted">
                 {progress.streak.claimedToday
-                  ? `Streak ${progress.streak.current} days`
-                  : `Claim day ${progress.streak.nextDay}: +${progress.streak.nextFish} fish`}
+                  ? `${num(progress.streak.current)} روزه پشت سر هم میای`
+                  : `جایزه‌ی روز ${num(progress.streak.nextDay)}: ${num(progress.streak.nextFish)} ماهی`}
               </p>
             </div>
             {!progress.streak.claimedToday ? (
               <Badge variant="gold">
-                <Flame className="size-3" /> Claim
+                <Flame className="size-3" /> بگیرش
               </Badge>
             ) : (
               <ArrowRight className="size-4 text-text-muted" />
@@ -212,7 +213,7 @@ export default function HomePage() {
 
       {/* Midnight fight */}
       <Card className="flex items-center justify-between p-4">
-        <Countdown label="Midnight fight" />
+        <Countdown label="تا دعوای نصفه‌شب" />
         <Badge variant={readiness.variant}>{readiness.label}</Badge>
       </Card>
 
@@ -220,10 +221,10 @@ export default function HomePage() {
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Daily prep
+            آمادگی امروز
           </span>
           <span className="font-display text-sm font-semibold tabular-nums">
-            {home.dailyPrep.completed}/{home.dailyPrep.total}
+            {num(home.dailyPrep.completed)} از {num(home.dailyPrep.total)}
           </span>
         </div>
         <Progress
@@ -234,13 +235,13 @@ export default function HomePage() {
           }
         />
         <p className="text-xs tabular-nums text-text-muted">
-          Prep points {home.dailyPrep.prepPoints}/{home.dailyPrep.prepPointsCap}
+          امتیاز آمادگی: {num(home.dailyPrep.prepPoints)} از {num(home.dailyPrep.prepPointsCap)}
         </p>
       </Card>
 
       <Button asChild size="lg">
         <Link href="/penguin">
-          Prepare penguin <ArrowRight />
+          پنگوئنت رو آماده کن <ArrowRight />
         </Link>
       </Button>
 
@@ -249,15 +250,15 @@ export default function HomePage() {
       {/* The city */}
       <div className="grid grid-cols-2 gap-3">
         {[
-          { href: "/hideout", label: "Hideout", hint: "Build and collect", icon: Warehouse },
-          { href: "/city", label: "The city", hint: "Tonight's turf war", icon: MapIcon },
-          { href: "/research", label: "Research", hint: "Unlock buildings", icon: Lightbulb },
-          { href: "/trade", label: "Goods market", hint: "Buy and sell goods", icon: ArrowLeftRight },
-          { href: "/crew", label: "Crew", hint: "Hire and give jobs", icon: HardHat },
-          { href: "/raids", label: "Raids", hint: "Scout and rob rivals", icon: Swords },
-          { href: "/hideouts", label: "Hideouts", hint: "Second hideout", icon: Building2 },
-          { href: "/leaderboard", label: "Rankings", hint: "Top fighters", icon: Trophy },
-          { href: "/profile", label: "Profile", hint: "Rank and medals", icon: Users },
+          { href: "/hideout", label: "مخفیگاه", hint: "بساز و جمع کن", icon: Warehouse },
+          { href: "/city", label: "شهر", hint: "جنگ محله‌ها امشب", icon: MapIcon },
+          { href: "/research", label: "ترفندها", hint: "ساختمون تازه باز کن", icon: Lightbulb },
+          { href: "/trade", label: "بازار جنس", hint: "بخر و بفروش", icon: ArrowLeftRight },
+          { href: "/crew", label: "نیروها", hint: "استخدام کن، کار بده", icon: HardHat },
+          { href: "/raids", label: "دستبرد", hint: "جاسوسی کن، جنس بدزد", icon: Swords },
+          { href: "/hideouts", label: "مخفیگاه‌ها", hint: "یه شعبه‌ی دیگه بزن", icon: Building2 },
+          { href: "/leaderboard", label: "بهترین‌ها", hint: "قوی‌ترین پنگوئن‌ها", icon: Trophy },
+          { href: "/profile", label: "پروفایل", hint: "درجه و مدال‌ها", icon: Users },
         ].map(({ href, label, hint, icon: Icon }) => (
           <Link key={href} href={href}>
             <Card className="flex h-full items-center gap-3 p-3 transition-colors duration-200 ease-out-expo hover:border-border-strong">
@@ -279,12 +280,12 @@ export default function HomePage() {
           </span>
           <div className="flex-1">
             <p className="font-display text-sm font-semibold tracking-tight">
-              Night market
+              فروشگاه شبانه
             </p>
             <p className="text-xs text-text-muted">
               {marketLeft !== null
-                ? `Restocks in ${formatHms(marketLeft)}`
-                : "Restocks at midnight"}
+                ? `جنس تازه تا ${formatHms(marketLeft)} دیگه میاد`
+                : "نصفه‌شب جنس تازه میاد"}
             </p>
           </div>
           <ArrowRight className="size-4 text-text-muted" />
@@ -302,18 +303,18 @@ export default function HomePage() {
               {me.referral.code}
             </p>
             <p className="text-xs tabular-nums text-text-muted">
-              {me.referral.referredCount} recruited · {me.referral.activatedCount}{" "}
-              activated · {me.referral.voucherEarned} vouchers earned
+              {num(me.referral.referredCount)} نفر دعوت کردی • {num(me.referral.activatedCount)} نفر{" "}
+              اومدن تو بازی • {num(me.referral.voucherEarned)} ژتون گرفتی
             </p>
           </div>
           <Button
             variant="secondary"
             size="sm"
             onClick={copyReferral}
-            aria-label="Copy referral code"
+            aria-label="کپی کد دعوت"
           >
             {copied ? <Check /> : <Copy />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? "کپی شد" : "کپی"}
           </Button>
         </Card>
       )}
@@ -327,7 +328,7 @@ export default function HomePage() {
           className="mt-2 border-dashed border-amber-500/30 text-amber-400"
         >
           <Swords className="size-4" />
-          {devRunning ? "Running fight..." : "DEV: Run Fake Fight"}
+          {devRunning ? "دعوا داره اجرا می‌شه…" : "آزمایشی: یه دعوای الکی راه بنداز"}
         </Button>
       )}
     </main>

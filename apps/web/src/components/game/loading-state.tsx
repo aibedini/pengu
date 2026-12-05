@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /** Layout-shaped loading placeholder (no generic spinners). */
 export function LoadingState({
-  label = "Loading",
+  label = "یه لحظه صبر کن…",
   rows = 3,
   className,
 }: {

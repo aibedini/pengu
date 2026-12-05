@@ -63,7 +63,7 @@ function SheetContent({
         {children}
         <SheetPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-text-muted transition-colors duration-200 ease-out-expo hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ice/50">
           <X className="size-4" />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">بستن</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>
     </SheetPortal>

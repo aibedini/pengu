@@ -16,6 +16,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { compact, goodMeta } from "@/components/game/goods";
 import { cn } from "@/lib/utils";
+import { digitsOnly, districtName, num, techName } from "@/lib/fa";
 
 const goods: GoodKey[] = ["fish", "ice", "pearls", "contraband", "arms"];
 
@@ -45,7 +46,7 @@ export default function HideoutsPage() {
         router.replace("/dev-login");
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not reach the hideout."));
+      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK"));
     } finally {
       setLoading(false);
     }
@@ -63,7 +64,7 @@ export default function HideoutsPage() {
       toast.success(success);
       await refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+      toast.error(err instanceof ApiError ? err.message : "یه مشکلی پیش اومد. دوباره امتحان کن.");
     } finally {
       setBusy(false);
     }
@@ -91,25 +92,25 @@ export default function HideoutsPage() {
   const n = Math.max(0, Math.floor(Number(amount) || 0));
   const have = active.goods.find((g) => g.key === good)?.amount ?? 0;
   const fee = Math.ceil((n * exp.transferFeePct) / 100);
-  const racketLabel = goodMeta[active.district.racket].label.toLowerCase();
+  const racketLabel = goodMeta[active.district.racket].label;
 
   return (
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tighter">HIDEOUTS</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tighter">مخفیگاه‌هات</h1>
           <p className="text-xs text-text-muted">
-            {exp.hideouts.length}/{exp.max} · your home district is your turf team
+            {num(exp.hideouts.length)} از {num(exp.max)} • تیم تو تو جنگ محله‌ها، محله‌ی خونه‌ته
           </p>
         </div>
         <Button asChild variant="ghost" size="sm">
           <Link href="/hideout">
-            <Warehouse /> Hideout
+            <Warehouse /> مخفیگاه
           </Link>
         </Button>
       </header>
 
-      <section aria-label="Your hideouts" className="flex flex-col gap-2">
+      <section aria-label="مخفیگاه‌هات" className="flex flex-col gap-2">
         {exp.hideouts.map((h) => (
           <Card key={h.id} className={cn("flex items-center gap-3 p-4", h.active && "border-ice/40")}>
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated text-text-muted">
@@ -118,17 +119,17 @@ export default function HideoutsPage() {
             <div className="min-w-0 flex-1">
               <p className="font-display text-sm font-semibold tracking-tight">{h.name}</p>
               <p className="truncate text-[11px] text-text-muted">
-                {h.districtName} · {goodMeta[h.racket].label} · HQ {h.headquarters}
-                {h.isHome ? " · home" : ""}
+                {districtName(h.districtName)} • {goodMeta[h.racket].label} • ساختمان اصلی سطح {num(h.headquarters)}
+                {h.isHome ? " • خونه" : ""}
               </p>
             </div>
             {h.active ? (
               <Badge variant="ice">
-                <Check className="size-3" /> Active
+                <Check className="size-3" /> الان اینجایی
               </Badge>
             ) : (
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => selectHideout(h.id), `Now running ${h.name}`)}>
-                Switch
+              <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => selectHideout(h.id), `رفتی ${h.name}`)}>
+                برو اونجا
               </Button>
             )}
           </Card>
@@ -136,9 +137,9 @@ export default function HideoutsPage() {
       </section>
 
       {others.length > 0 && (
-        <section aria-label="Ship goods" className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">
-            Ship goods from {active.name}
+        <section aria-label="فرستادن جنس" className="flex flex-col gap-2">
+          <span className="text-[11px] font-medium tracking-[0.16em] text-text-muted">
+            فرستادن جنس از {active.name}
           </span>
           <Card className="flex flex-col gap-3 p-4">
             <div className="flex flex-wrap gap-2">
@@ -148,17 +149,17 @@ export default function HideoutsPage() {
                 </Button>
               ))}
             </div>
-            <Input type="number" inputMode="numeric" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" />
+            <Input inputMode="numeric" min={1} value={amount} onChange={(e) => setAmount(digitsOnly(e.target.value))} aria-label="چند تا" />
             <p className="text-xs text-text-muted tabular-nums">
-              You have {compact(have)}. {exp.transferFeePct}% is lost on the way: {n - fee} arrive.
+              {compact(have)} تا داری. {num(exp.transferFeePct)}٪ تو راه از دست می‌ره، پس {num(n - fee)} تا می‌رسه.
             </p>
             {others.map((h) => (
               <Button
                 key={h.id}
                 disabled={busy || n < 1 || n > have}
-                onClick={() => run(() => transferGoods(h.id, { [good]: n }), `Shipped to ${h.name}`)}
+                onClick={() => run(() => transferGoods(h.id, { [good]: n }), `فرستادی به ${h.name}`)}
               >
-                <Truck /> Ship to {h.name}
+                <Truck /> بفرست به {h.name}
               </Button>
             ))}
           </Card>
@@ -166,22 +167,22 @@ export default function HideoutsPage() {
       )}
 
       {exp.hideouts.length < exp.max && (
-        <section aria-label="Second hideout" className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Open a second hideout</span>
+        <section aria-label="مخفیگاه دوم" className="flex flex-col gap-2">
+          <span className="text-[11px] font-medium tracking-[0.16em] text-text-muted">یه مخفیگاه دوم بزن</span>
           <Card className="flex flex-col gap-3 p-4">
             <p className="text-sm text-text-muted">
-              Run a branch in another district to make its good. Needs headquarters {exp.minHeadquarters} at home and the
-              Franchise research. Costs {compact(exp.cost.fish ?? 0)} fish and {compact(exp.cost.racket ?? 0)} {racketLabel}{" "}
-              from the active hideout.
+              تو یه محله‌ی دیگه شعبه بزن تا جنس اونجا رو هم داشته باشی. لازمه ساختمان اصلی خونه‌ت سطح{" "}
+              {num(exp.minHeadquarters)} باشه و ترفند «{techName("franchise")}» رو یاد گرفته باشی. خرجش{" "}
+              {compact(exp.cost.fish ?? 0)} ماهی و {compact(exp.cost.racket ?? 0)} {racketLabel}ه که از همین مخفیگاه برداشته می‌شه.
             </p>
             {!exp.canFound ? (
               <div className="flex items-center justify-between gap-3">
                 <Badge variant="default">
-                  <Lock className="size-3" /> Not yet
+                  <Lock className="size-3" /> هنوز نه
                 </Badge>
                 <Button asChild size="sm" variant="secondary">
                   <Link href="/research">
-                    Research <ArrowRight />
+                    ترفندها <ArrowRight />
                   </Link>
                 </Button>
               </div>
@@ -190,16 +191,16 @@ export default function HideoutsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   {free.map((d) => (
                     <Button key={d.id} size="sm" variant={district === d.id ? "primary" : "secondary"} onClick={() => setDistrict(d.id)}>
-                      {d.name} · {goodMeta[d.racket].label}
+                      {districtName(d.name)} • {goodMeta[d.racket].label}
                     </Button>
                   ))}
                 </div>
-                <Input placeholder="Name (optional)" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
+                <Input placeholder="اسمش (اگه خواستی)" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
                 <Button
                   disabled={busy || district === null}
-                  onClick={() => district !== null && run(() => foundHideout(district, name), "New hideout opened")}
+                  onClick={() => district !== null && run(() => foundHideout(district, name), "مخفیگاه تازه‌ت آماده‌ست!")}
                 >
-                  <Plus /> Open hideout
+                  <Plus /> بزن بریم
                 </Button>
               </>
             )}

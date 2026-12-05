@@ -14,11 +14,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { cn } from "@/lib/utils";
+import { num } from "@/lib/fa";
 
 const periods: { key: LeaderboardPeriod; label: string; icon: typeof Crown }[] = [
-  { key: "global", label: "Global Rating", icon: Crown },
-  { key: "weekly", label: "Weekly", icon: TrendingUp },
-  { key: "streak", label: "Win Streak", icon: Flame },
+  { key: "global", label: "کل", icon: Crown },
+  { key: "weekly", label: "این هفته", icon: TrendingUp },
+  { key: "streak", label: "برد پشت سر هم", icon: Flame },
 ];
 
 function medalFor(rank: number): string {
@@ -31,21 +32,21 @@ function medalFor(rank: number): string {
 function EntryRow({ entry }: { entry: LeaderboardEntry }) {
   return (
     <div className={cn("flex items-center gap-3 px-4 py-3", entry.isCurrentUser && "bg-ice/5")}>
-      <span className={cn("w-8 shrink-0 text-center font-display text-sm font-bold tabular-nums", medalFor(entry.rank))}>{entry.rank}</span>
+      <span className={cn("w-8 shrink-0 text-center font-display text-sm font-bold tabular-nums", medalFor(entry.rank))}>{num(entry.rank)}</span>
       <div className="min-w-0 flex-1">
         <p className="truncate font-display text-sm font-semibold tracking-tight">
           {entry.username}
-          {entry.isCurrentUser && <Badge variant="ice" className="ml-2">you</Badge>}
+          {entry.isCurrentUser && <Badge variant="ice" className="ms-2">خودت</Badge>}
         </p>
         <p className="text-[11px] tabular-nums text-text-muted">
-          Lv {entry.level} · CR {entry.combatRating} · {entry.wins}W {entry.losses}L {entry.draws}D · {entry.winRate}% WR
-          {entry.streak > 0 && <span className="text-amber-400/80"> · 🔥{entry.streak}</span>}
+          سطح {num(entry.level)} • قدرت {num(entry.combatRating)} • {num(entry.wins)} برد، {num(entry.losses)} باخت، {num(entry.draws)} مساوی • {num(entry.winRate)}٪ برد
+          {entry.streak > 0 && <span className="text-amber-400/80"> • 🔥{num(entry.streak)}</span>}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <span className="font-mono text-sm font-bold tabular-nums">{entry.rating}</span>
+        <span className="font-mono text-sm font-bold tabular-nums">{num(entry.rating)}</span>
         {entry.lastFightId && (
-          <Button asChild variant="ghost" size="icon-sm" aria-label="View replay">
+          <Button asChild variant="ghost" size="icon-sm" aria-label="فیلم دعوا رو ببین">
             <Link href={`/battle/result/${entry.lastFightId}`}><PlayCircle className="size-4" /></Link>
           </Button>
         )}
@@ -80,7 +81,7 @@ export default function LeaderboardPage() {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError(0, "NETWORK", "Could not reach the arena.")
+          : new ApiError(0, "NETWORK")
       );
     } finally {
       setLoading(false);
@@ -111,9 +112,9 @@ export default function LeaderboardPage() {
   return (
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tighter">LEADERBOARD</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tighter">بهترین‌ها</h1>
         <Button asChild variant="ghost" size="sm">
-          <Link href="/home">Home</Link>
+          <Link href="/home">خونه</Link>
         </Button>
       </header>
 
@@ -124,12 +125,12 @@ export default function LeaderboardPage() {
             <Crown className="size-4" strokeWidth={1.5} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-text-muted">Your rank</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-text-muted">رتبه‌ی تو</p>
             <p className="font-display text-lg font-bold tabular-nums">
-              #{me.rank} <span className="text-sm font-normal text-text-muted">· {me.rating} rating</span>
+              نفر {num(me.rank)} <span className="text-sm font-normal text-text-muted">• {num(me.rating)} امتیاز</span>
             </p>
           </div>
-          <span className="text-xs tabular-nums text-text-muted">{me.wins}W {me.losses}L {me.draws}D</span>
+          <span className="text-xs tabular-nums text-text-muted">{num(me.wins)} برد، {num(me.losses)} باخت، {num(me.draws)} مساوی</span>
         </Card>
       )}
 
@@ -147,7 +148,7 @@ export default function LeaderboardPage() {
         {entries.length === 0 && (
           <div className="flex flex-col items-center gap-2 p-8 text-center">
             <SearchX className="size-6 text-text-muted" />
-            <p className="text-sm text-text-muted">No players on this board yet. Run a dev fight to seed it!</p>
+            <p className="text-sm text-text-muted">هنوز کسی تو این جدول نیست. اولین دعوا که بشه، اینجا پر می‌شه.</p>
           </div>
         )}
         {entries.map((entry) => (
@@ -156,7 +157,7 @@ export default function LeaderboardPage() {
       </Card>
 
       {me && me.rank > 50 && (
-        <p className="pb-2 text-center text-[10px] text-text-muted/60">You rank #{me.rank} overall</p>
+        <p className="pb-2 text-center text-[10px] text-text-muted/60">تو کل بازی نفر {num(me.rank)} هستی</p>
       )}
     </main>
   );

@@ -35,7 +35,7 @@ export default function ThreadPage({ params }: { params: Promise<{ username: str
         router.replace("/dev-login");
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK", "Could not load messages."));
+      setError(err instanceof ApiError ? err : new ApiError(0, "NETWORK"));
     }
   }, [username, router]);
 
@@ -56,7 +56,7 @@ export default function ThreadPage({ params }: { params: Promise<{ username: str
       setMessages((prev) => [...(prev ?? []), m]);
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Message not sent");
+      toast.error(err instanceof ApiError ? err.message : "پیامت نرفت. دوباره بفرست.");
       return false;
     }
   }
@@ -65,9 +65,9 @@ export default function ThreadPage({ params }: { params: Promise<{ username: str
     try {
       await setBlocked(username, !blocked);
       setBlockedState(!blocked);
-      toast.success(blocked ? `${username} unblocked` : `${username} blocked`);
+      toast.success(blocked ? `${username} از بلاک دراومد` : `${username} بلاک شد`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not update block");
+      toast.error(err instanceof ApiError ? err.message : "نشد. دوباره امتحان کن.");
     }
   }
 
@@ -82,21 +82,21 @@ export default function ThreadPage({ params }: { params: Promise<{ username: str
   return (
     <main className="flex flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon-sm" aria-label="Back to messages">
+        <Button asChild variant="ghost" size="icon-sm" aria-label="برگرد به پیام‌ها">
           <Link href="/messages">
             <ArrowLeft />
           </Link>
         </Button>
         <h1 className="min-w-0 flex-1 truncate font-display text-2xl font-bold tracking-tighter">{username}</h1>
         <Button variant="ghost" size="sm" onClick={toggleBlock}>
-          <Ban /> {blocked ? "Unblock" : "Block"}
+          <Ban /> {blocked ? "از بلاک درش بیار" : "بلاک کن"}
         </Button>
       </header>
 
       {messages === null ? (
         <LoadingState rows={3} />
       ) : messages.length === 0 ? (
-        <EmptyState icon={MessageCircle} title="No messages yet" description={`Say something to ${username}.`} />
+        <EmptyState icon={MessageCircle} title="هنوز پیامی نیست" description={`یه چیزی به ${username} بگو.`} />
       ) : (
         <Card className="p-3">
           <ChatLog messages={messages} />
@@ -104,7 +104,7 @@ export default function ThreadPage({ params }: { params: Promise<{ username: str
       )}
 
       <div className="sticky bottom-24 bg-background/80 py-2 backdrop-blur">
-        <ChatComposer onSend={send} placeholder={`Message ${username}`} />
+        <ChatComposer onSend={send} placeholder={`پیام به ${username}…`} />
       </div>
     </main>
   );

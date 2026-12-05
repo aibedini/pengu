@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { Rarity } from "@/lib/types";
+import { rarityName } from "@/lib/fa";
 
 const rarityStyles: Record<Rarity, string> = {
   COMMON: "border-common/40 bg-common/10 text-common",
@@ -18,12 +19,12 @@ export function RarityBadge({
   return (
     <span
       className={cn(
-        "inline-flex w-fit items-center rounded-full border px-2 py-0.5 font-display text-[10px] font-semibold uppercase tracking-[0.18em]",
+        "inline-flex w-fit items-center rounded-full border px-2 py-0.5 font-display text-[10px] font-semibold tracking-[0.18em]",
         rarityStyles[rarity],
         className
       )}
     >
-      {rarity}
+      {rarityName[rarity]}
     </span>
   );
 }

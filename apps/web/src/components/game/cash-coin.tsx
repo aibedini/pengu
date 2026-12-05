@@ -9,7 +9,7 @@ const sizes = {
 } as const;
 
 export function formatCoins(amount: number) {
-  return new Intl.NumberFormat("en-US").format(amount);
+  return new Intl.NumberFormat("fa-IR").format(amount);
 }
 
 /** Gold cash-coin glyph + amount. Cash coins are withdrawable value. */

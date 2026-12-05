@@ -31,10 +31,10 @@ export function DevLoginForm() {
           throw err;
         }
       }
-      toast.success("Signed in");
+      toast.success("خوش اومدی!");
       router.push("/home");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not reach the arena.");
+      setError(err instanceof ApiError ? err.message : "به سرور نرسیدیم. اینترنتت رو چک کن.");
     } finally {
       setPending(false);
     }
@@ -44,7 +44,7 @@ export function DevLoginForm() {
     <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <label htmlFor="dev-username" className="text-sm font-medium text-text-primary">
-          Username
+          اسم کاربری
         </label>
         <Input
           id="dev-username"
@@ -58,7 +58,7 @@ export function DevLoginForm() {
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="dev-password" className="text-sm font-medium text-text-primary">
-          Password
+          رمز
         </label>
         <Input
           id="dev-password"
@@ -72,7 +72,7 @@ export function DevLoginForm() {
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="dev-referral" className="text-sm font-medium text-text-primary">
-          Referral code <span className="text-text-muted">(optional)</span>
+          کد دعوت <span className="text-text-muted">(اگه داری)</span>
         </label>
         <Input
           id="dev-referral"
@@ -88,7 +88,7 @@ export function DevLoginForm() {
         </p>
       )}
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Entering…" : "Enter the arena"}
+        {pending ? "داریم می‌ریم تو…" : "بریم تو بازی"}
       </Button>
     </form>
   );

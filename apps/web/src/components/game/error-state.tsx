@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 
 /** Contextual error state with retry. */
 export function ErrorState({
-  title = "Something froze over",
+  title = "یه چیزی گیر کرد",
   message,
-  retryLabel = "Try again",
+  retryLabel = "دوباره امتحان کن",
   onRetry,
   className,
 }: {
