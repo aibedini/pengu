@@ -1,0 +1,110 @@
+"use client";
+
+import * as React from "react";
+import { Factory, Fish } from "lucide-react";
+import { toast } from "sonner";
+
+import { ApiError, donateToWorks, getDistrictWorks } from "@/lib/api";
+import type { DistrictWorks } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { compact, goodMeta } from "@/components/game/goods";
+import { cn } from "@/lib/utils";
+
+const amounts = [100, 500, 2000];
+
+/** The district's shared project: every family pays fish in, every family earns more of the district good. */
+export function DistrictWorksCard({ className }: { className?: string }) {
+  const [works, setWorks] = React.useState<DistrictWorks | null>(null);
+  const [busy, setBusy] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    let live = true;
+    getDistrictWorks()
+      .then((w) => live && setWorks(w))
+      .catch(() => live && setWorks(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function donate(fish: number) {
+    setBusy(fish);
+    try {
+      const res = await donateToWorks(fish);
+      setWorks(res.works);
+      if (res.leveledUp) {
+        toast.success(`District works reached level ${res.works.level}`, {
+          description: `Every family here now makes +${res.works.bonusPct}% ${goodMeta[res.works.racket].label.toLowerCase()}.`,
+        });
+      } else {
+        toast.success(`You gave ${compact(fish)} fish to the district works`);
+      }
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not give fish");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (!works) return null;
+  const good = goodMeta[works.racket].label.toLowerCase();
+  const pct = works.nextCost ? Math.min(100, (works.progress / works.nextCost) * 100) : 100;
+
+  return (
+    <Card className={cn("flex flex-col gap-3 p-4", className)}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated">
+          <Factory className="size-5 text-ice" strokeWidth={1.5} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-sm font-semibold tracking-tight">
+            {works.districtName} works · level {works.level}
+          </p>
+          <p className="text-xs text-text-muted">
+            Every family here makes +{works.bonusPct}% {good}.
+            {works.nextCost !== null && ` Level ${works.level + 1}: +${works.nextBonusPct}%.`}
+          </p>
+        </div>
+      </div>
+      {works.nextCost !== null ? (
+        <>
+          <div className="flex flex-col gap-1">
+            <Progress value={pct} />
+            <span className="flex justify-between text-[11px] tabular-nums text-text-muted">
+              <span>
+                {compact(works.progress)} / {compact(works.nextCost)} fish
+              </span>
+              <span>You gave {compact(works.myFish)}</span>
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {amounts.map((a) => (
+              <Button key={a} size="sm" variant="secondary" disabled={busy !== null} onClick={() => donate(a)}>
+                <Fish /> {compact(a)}
+              </Button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-xs text-text-muted">The works are finished. Nothing left to build.</p>
+      )}
+      {works.topDonors.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-muted">Top patrons</span>
+          <ol className="flex flex-col gap-0.5 text-xs">
+            {works.topDonors.slice(0, 5).map((d, i) => (
+              <li key={d.username} className="flex justify-between tabular-nums">
+                <span>
+                  <span className="text-text-muted">{i + 1}.</span> {d.username}
+                </span>
+                <span className="text-text-muted">{compact(d.fish)} fish</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </Card>
+  );
+}

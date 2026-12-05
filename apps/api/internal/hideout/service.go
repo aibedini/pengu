@@ -132,6 +132,7 @@ type hideoutRow struct {
 	resourcesAt  time.Time
 	buildings    []Building
 	techs        []string
+	worksLevel   int
 }
 
 func (c *hideoutRow) levels() Levels {
@@ -142,17 +143,18 @@ func (c *hideoutRow) levels() Levels {
 	for _, t := range c.techs {
 		l[techLevel(t)] = 1
 	}
+	l[worksLevelKey] = c.worksLevel
 	return l
 }
 
 const hideoutColumns = `h.id, h.name, h.district_id, d.name, d.racket,
-	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.knowhow_milli, h.resources_at`
+	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.knowhow_milli, h.resources_at, d.works_level`
 
 func scanHideout(row pgx.Row) (*hideoutRow, error) {
 	c := &hideoutRow{stock: Stock{}}
 	var fish, ice, pearls, contraband, arms, knowhow int64
 	if err := row.Scan(&c.id, &c.name, &c.districtID, &c.districtName, &c.racket,
-		&fish, &ice, &pearls, &contraband, &arms, &knowhow, &c.resourcesAt); err != nil {
+		&fish, &ice, &pearls, &contraband, &arms, &knowhow, &c.resourcesAt, &c.worksLevel); err != nil {
 		return nil, err
 	}
 	c.stock[Fish], c.stock[Ice], c.stock[Pearls], c.stock[Contraband], c.stock[Arms] = fish, ice, pearls, contraband, arms

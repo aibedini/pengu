@@ -529,3 +529,19 @@ export interface ProgressResponse {
     unlockedAt: string | null;
   }[];
 }
+
+// --- District works ---
+
+export interface DistrictWorks {
+  districtId: number;
+  districtName: string;
+  racket: RacketKey;
+  level: number;
+  maxLevel: number;
+  progress: number;
+  nextCost: number | null;
+  bonusPct: number;
+  nextBonusPct: number;
+  myFish: number;
+  topDonors: { username: string; fish: number }[];
+}

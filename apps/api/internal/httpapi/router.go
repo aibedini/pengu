@@ -140,6 +140,8 @@ func (s *Server) Router() http.Handler {
 			r.With(s.requireAuth).Post("/research/{tech}", s.handleResearch)
 		})
 		r.With(s.requireAuth).Get("/turf", s.handleTurf)
+		r.With(s.requireAuth).Get("/district/works", s.handleDistrictWorks)
+		r.With(s.requireAuth).Post("/district/works/donate", s.handleDonate)
 		r.Route("/messages", func(r chi.Router) {
 			r.Use(s.requireAuth)
 			r.Get("/", s.handleConversations)

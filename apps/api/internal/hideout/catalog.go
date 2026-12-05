@@ -170,7 +170,8 @@ func ProductionPerHour(levels Levels, racket string) map[string]int64 {
 	}
 	b := bonuses(levels)
 	out[Fish] = boosted(30+40*int64(levels[FishMarket]), levels[Speakeasy], 3, 90) * int64(100+b.FishPct) / 100
-	out[racket] += boosted(25*int64(levels[Racket]), levels[UnionHall], 3, 90) * int64(100+b.RacketPct) / 100
+	out[racket] += boosted(25*int64(levels[Racket]), levels[UnionHall], 3, 90) *
+		int64(100+b.RacketPct+WorksPctPerLevel*levels[worksLevelKey]) / 100
 	out[Knowhow] = 10 * int64(levels[CountingRoom]) * int64(100+b.KnowhowPct) / 100
 	return out
 }
