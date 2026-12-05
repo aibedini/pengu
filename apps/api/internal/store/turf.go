@@ -13,7 +13,7 @@ import (
 // player has no hideout yet.
 func (s *Store) DistrictOf(ctx context.Context, q pgx.Tx, userID string) (int, error) {
 	var id int
-	err := q.QueryRow(ctx, `SELECT district_id FROM hideouts WHERE user_id = $1`, userID).Scan(&id)
+	err := q.QueryRow(ctx, `SELECT district_id FROM hideouts WHERE user_id = $1 AND is_home`, userID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	}
@@ -150,7 +150,7 @@ type DistrictStanding struct {
 func (s *Store) DistrictStandings(ctx context.Context, night string) ([]DistrictStanding, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT d.id, d.name, d.racket, d.x, d.y,
-		       (SELECT count(*) FROM hideouts h WHERE h.district_id = d.id),
+		       (SELECT count(*) FROM hideouts h WHERE h.district_id = d.id AND h.is_home),
 		       (SELECT count(*) FROM turf_results tr WHERE tr.district_id = d.id AND tr.won),
 		       (SELECT count(*) FROM turf_members tm WHERE tm.district_id = d.id AND tm.night = $1)
 		  FROM districts d ORDER BY d.id`, night)

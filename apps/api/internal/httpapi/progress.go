@@ -17,6 +17,10 @@ const (
 	eventResearched    = "researched"
 	eventDonated       = "donated"
 	eventTraded        = "traded"
+	eventCrewChanged   = "crew_changed"
+	eventScouted       = "scouted"
+	eventRaided        = "raided"
+	eventExpanded      = "expanded"
 )
 
 // onGameEvent re-checks achievements after a player action. Failures are

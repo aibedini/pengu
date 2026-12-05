@@ -110,6 +110,9 @@ var Catalog = []Achievement{
 	{"mastermind", "Mastermind", "Finish 8 researches.", 120, 1200},
 	{"patron", "Patron", "Give 1,000 fish to your district works.", 40, 300},
 	{"first_deal", "First Deal", "Buy or sell goods on the market.", 15, 100},
+	{"full_house", "Full House", "Have a crew of 20 penguins in one hideout.", 25, 200},
+	{"first_heist", "First Heist", "Win your first raid.", 30, 200},
+	{"eyes_everywhere", "Eyes Everywhere", "Bring back your first scouting report.", 15, 100},
 }
 
 // Errors.
@@ -242,6 +245,7 @@ func (s *Service) reward(ctx context.Context, tx pgx.Tx, userID string, xp int, 
 
 type counters struct {
 	messages, builds, hqLevel, level, wins, turfWins, bestStreak, research, donated, trades int
+	crew, heists, scouts                                                                    int
 	moved                                                                                   bool
 }
 
@@ -251,38 +255,45 @@ func (s *Service) counters(ctx context.Context, userID string) (counters, error)
 		SELECT
 		  (SELECT count(*) FROM (SELECT 1 FROM messages WHERE sender_id = $1 LIMIT 1) m),
 		  (SELECT count(*) FROM (SELECT 1 FROM build_queue bq JOIN hideouts h ON h.id = bq.hideout_id WHERE h.user_id = $1 LIMIT 1) b),
-		  COALESCE((SELECT hb.level FROM hideout_buildings hb JOIN hideouts h ON h.id = hb.hideout_id
+		  COALESCE((SELECT max(hb.level) FROM hideout_buildings hb JOIN hideouts h ON h.id = hb.hideout_id
 		             WHERE h.user_id = $1 AND hb.building = 'headquarters'), 0),
 		  COALESCE((SELECT level FROM player_stats WHERE user_id = $1), 1),
 		  (SELECT count(*) FROM fight_players WHERE user_id = $1 AND result = 'WIN'),
 		  (SELECT count(*) FROM turf_members WHERE user_id = $1 AND outcome = 'WON'),
 		  COALESCE((SELECT best FROM player_streaks WHERE user_id = $1), 0),
-		  COALESCE((SELECT district_changed_at IS NOT NULL FROM hideouts WHERE user_id = $1), false),
+		  COALESCE((SELECT district_changed_at IS NOT NULL FROM hideouts WHERE user_id = $1 AND is_home), false),
 		  (SELECT count(*) FROM hideout_research r JOIN hideouts h ON h.id = r.hideout_id WHERE h.user_id = $1),
 		  COALESCE((SELECT sum(fish_total) FROM district_donations WHERE user_id = $1), 0),
 		  (SELECT count(*) FROM (SELECT 1 FROM trade_fills f JOIN trade_offers o ON o.id = f.offer_id
-		    WHERE f.buyer_id = $1 OR o.seller_id = $1 LIMIT 1) t)`, userID).
-		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research, &c.donated, &c.trades)
+		    WHERE f.buyer_id = $1 OR o.seller_id = $1 LIMIT 1) t),
+		  COALESCE((SELECT max(crew_total) FROM hideouts WHERE user_id = $1), 0),
+		  (SELECT count(*) FROM (SELECT 1 FROM raids WHERE attacker_id = $1 AND won LIMIT 1) r),
+		  (SELECT count(*) FROM (SELECT 1 FROM scout_reports WHERE user_id = $1 AND success LIMIT 1) s)`, userID).
+		Scan(&c.messages, &c.builds, &c.hqLevel, &c.level, &c.wins, &c.turfWins, &c.bestStreak, &c.moved, &c.research,
+			&c.donated, &c.trades, &c.crew, &c.heists, &c.scouts)
 	return c, err
 }
 
 func earned(c counters) map[string]bool {
 	return map[string]bool{
-		"first_words":    c.messages > 0,
-		"first_brick":    c.builds > 0,
-		"headquarters_5": c.hqLevel >= 5,
-		"made_man":       c.level >= 3,
-		"capo":           c.level >= 6,
-		"first_blood":    c.wins >= 1,
-		"enforcer":       c.wins >= 10,
-		"turf_king":      c.turfWins >= 1,
-		"turf_dynasty":   c.turfWins >= 5,
-		"loyal_7":        c.bestStreak >= 7,
-		"new_turf":       c.moved,
-		"bright_idea":    c.research >= 1,
-		"mastermind":     c.research >= 8,
-		"patron":         c.donated >= 1000,
-		"first_deal":     c.trades > 0,
+		"first_words":     c.messages > 0,
+		"first_brick":     c.builds > 0,
+		"headquarters_5":  c.hqLevel >= 5,
+		"made_man":        c.level >= 3,
+		"capo":            c.level >= 6,
+		"first_blood":     c.wins >= 1,
+		"enforcer":        c.wins >= 10,
+		"turf_king":       c.turfWins >= 1,
+		"turf_dynasty":    c.turfWins >= 5,
+		"loyal_7":         c.bestStreak >= 7,
+		"new_turf":        c.moved,
+		"bright_idea":     c.research >= 1,
+		"mastermind":      c.research >= 8,
+		"patron":          c.donated >= 1000,
+		"first_deal":      c.trades > 0,
+		"full_house":      c.crew >= 20,
+		"first_heist":     c.heists > 0,
+		"eyes_everywhere": c.scouts > 0,
 	}
 }
 

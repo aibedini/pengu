@@ -10,7 +10,7 @@ import (
 
 // CatalogVersion identifies the balance numbers below. Bump it whenever a
 // formula or constant changes so stored data can be interpreted.
-const CatalogVersion = "hideout-v1.2.0"
+const CatalogVersion = "hideout-v1.3.0"
 
 // Goods. Fish is the street currency every hideout earns; each district
 // controls one racket good.
@@ -169,10 +169,11 @@ func ProductionPerHour(levels Levels, racket string) map[string]int64 {
 		out[r] = 0
 	}
 	b := bonuses(levels)
-	out[Fish] = boosted(30+40*int64(levels[FishMarket]), levels[Speakeasy], 3, 90) * int64(100+b.FishPct) / 100
-	out[racket] += boosted(25*int64(levels[Racket]), levels[UnionHall], 3, 90) *
+	crewFish, crewGood, crewKnowhow := crewOutput(levels)
+	out[Fish] = boosted(30+40*int64(levels[FishMarket])+crewFish, levels[Speakeasy], 3, 90) * int64(100+b.FishPct) / 100
+	out[racket] += boosted(25*int64(levels[Racket])+crewGood, levels[UnionHall], 3, 90) *
 		int64(100+b.RacketPct+WorksPctPerLevel*levels[worksLevelKey]) / 100
-	out[Knowhow] = 10 * int64(levels[CountingRoom]) * int64(100+b.KnowhowPct) / 100
+	out[Knowhow] = (10*int64(levels[CountingRoom]) + crewKnowhow) * int64(100+b.KnowhowPct) / 100
 	return out
 }
 

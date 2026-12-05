@@ -40,17 +40,29 @@ type hideoutGoodDTO struct {
 }
 
 type hideoutDTO struct {
-	ID         string               `json:"id"`
-	Name       string               `json:"name"`
-	District   hideoutDistrictDTO   `json:"district"`
-	ServerTime time.Time            `json:"serverTime"`
-	Capacity   int64                `json:"capacity"`
-	Goods      []hideoutGoodDTO     `json:"goods"`
-	Buildings  []hideoutBuildingDTO `json:"buildings"`
-	Queue      *hideoutQueueDTO     `json:"queue"`
-	Options    []hideoutOptionDTO   `json:"options"`
-	Knowhow    knowhowDTO           `json:"knowhow"`
-	Techs      []techDTO            `json:"techs"`
+	ID          string               `json:"id"`
+	Name        string               `json:"name"`
+	IsHome      bool                 `json:"isHome"`
+	District    hideoutDistrictDTO   `json:"district"`
+	ServerTime  time.Time            `json:"serverTime"`
+	Capacity    int64                `json:"capacity"`
+	Goods       []hideoutGoodDTO     `json:"goods"`
+	Buildings   []hideoutBuildingDTO `json:"buildings"`
+	Queue       *hideoutQueueDTO     `json:"queue"`
+	Options     []hideoutOptionDTO   `json:"options"`
+	Knowhow     knowhowDTO           `json:"knowhow"`
+	Techs       []techDTO            `json:"techs"`
+	Crew        crewDTO              `json:"crew"`
+	ShieldUntil *time.Time           `json:"shieldUntil"`
+}
+
+type crewDTO struct {
+	Total    int            `json:"total"`
+	Idle     int            `json:"idle"`
+	Cap      int            `json:"cap"`
+	Morale   int            `json:"morale"`
+	HireFish int64          `json:"hireFish"`
+	Jobs     map[string]int `json:"jobs"`
 }
 
 type knowhowDTO struct {
@@ -112,7 +124,7 @@ type hideoutDistrictDTO struct {
 
 func toHideoutDTO(v hideout.View) hideoutDTO {
 	out := hideoutDTO{
-		ID: v.ID, Name: v.Name,
+		ID: v.ID, Name: v.Name, IsHome: v.IsHome,
 		District:   hideoutDistrictDTO{ID: v.DistrictID, Name: v.DistrictName, Racket: v.Racket},
 		ServerTime: v.At.UTC(),
 		Capacity:   v.Cap,
@@ -153,6 +165,15 @@ func toHideoutDTO(v hideout.View) hideoutDTO {
 			Description: t.Tech.Description, Effect: t.Tech.Effect,
 			Requires: nonNil(t.Tech.Requires), Missing: nonNil(t.Missing), Researched: t.Researched,
 		})
+	}
+	out.Crew = crewDTO{Total: v.Crew.Total, Idle: v.Crew.Idle(), Cap: v.CrewCap, Morale: v.Morale,
+		HireFish: hideout.CrewHireFish, Jobs: map[string]int{}}
+	for _, j := range hideout.Jobs {
+		out.Crew.Jobs[j] = v.Crew.Job(j)
+	}
+	if v.ShieldUntil != nil && v.ShieldUntil.After(v.At) {
+		t := v.ShieldUntil.UTC()
+		out.ShieldUntil = &t
 	}
 	if q := v.Queue; q != nil {
 		out.Queue = &hideoutQueueDTO{

@@ -52,6 +52,7 @@ const (
 	TechNightBoats       = "night_boats"
 	TechRefrigeration    = "refrigeration"
 	TechBulkDeals        = "bulk_deals"
+	TechFranchise        = "franchise"
 )
 
 // Techs is the research tree in display order (by branch, then depth).
@@ -72,6 +73,8 @@ var Techs = []Tech{
 		Description: "Learn which inspector takes cash and which takes fish.", Effect: "Unlocks the fixer's office."},
 	{Key: TechOffTheBooks, Name: "Off the books", Branch: BranchBrains, Cost: 350, Requires: []string{TechBribery},
 		Description: "Jobs that never happened, done by crews that don't exist.", Effect: "Unlocks the night crew."},
+	{Key: TechFranchise, Name: "Franchise", Branch: BranchBrains, Cost: 500, Requires: []string{TechBribery},
+		Description: "The family name opens doors in other districts.", Effect: "Allows a second hideout in another district."},
 	{Key: TechThinkTank, Name: "Think tank", Branch: BranchBrains, Cost: 700, Requires: []string{TechOffTheBooks, TechCookedBooks},
 		Description: "The smartest penguins in the city, on retainer.", Effect: "+20% know-how.", KnowhowPct: 20},
 

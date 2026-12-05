@@ -1080,6 +1080,213 @@ paths:
   /admin/v1/admins/{id}/revoke-sessions:
     post: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Revoked } } }
 
+  /api/v1/hideout/crew:
+    put:
+      tags: [hideout]
+      summary: Give the active hideout's crew their jobs (all job counts at once; the sum may not exceed the crew).
+      description: >
+        Goods are settled at the old rates first. Jobs: fishers (+3 fish/h), runners (+2 district good/h),
+        accountants (+1 know-how/h), all scaled by morale; muscle raids and defends; lookouts scout.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobs]
+              properties:
+                jobs: { $ref: '#/components/schemas/CrewJobs' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
+        '400': { description: INVALID_REQUEST }
+        '409': { description: REQUIREMENT_NOT_MET (more jobs than crew) }
+        '429': { description: RATE_LIMITED }
+  /api/v1/hideout/crew/hire:
+    post:
+      tags: [hideout]
+      summary: Hire idle crew for 25 fish each, up to the hideout's housing (10 + 10 per headquarters level).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [count]
+              properties:
+                count: { type: integer, minimum: 1, maximum: 500 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
+        '400': { description: INVALID_REQUEST }
+        '409': { description: CREW_HOUSING_FULL or INSUFFICIENT_RESOURCES }
+        '429': { description: RATE_LIMITED }
+  /api/v1/hideout/crew/dismiss:
+    post:
+      tags: [hideout]
+      summary: Send idle crew home (no refund).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [count]
+              properties:
+                count: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
+        '400': { description: INVALID_REQUEST }
+        '409': { description: REQUIREMENT_NOT_MET (not that many idle) }
+        '429': { description: RATE_LIMITED }
+  /api/v1/raids:
+    get:
+      tags: [raids]
+      summary: Raid board for the active hideout — own strength, rival hideouts in range, recent raids and scouting reports.
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RaidBoard' } } } }
+  /api/v1/raids/{hideoutId}/scout:
+    post:
+      tags: [raids]
+      summary: Send a lookout to a rival hideout (20 fish). Success chance (L+1)/(L+1+T); a caught lookout is lost.
+      security: [{ session: [] }]
+      parameters:
+        - { name: hideoutId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ScoutResult' } } } }
+        '404': { description: INVALID_TARGET (unknown or own hideout) }
+        '409': { description: INVALID_TARGET (same district / headquarters out of range), CREW_REQUIRED or INSUFFICIENT_RESOURCES }
+        '429': { description: RATE_LIMITED }
+  /api/v1/raids/{hideoutId}/attack:
+    post:
+      tags: [raids]
+      summary: Raid a rival hideout with the active hideout's muscle. Goods only, never coins.
+      description: >
+        Both sides need headquarters 3+, the target must be in another district and at most 3 headquarters
+        levels below. Win chance = attack/(attack+defence); attack = 10 × muscle, defence = 12 × muscle + 10 × HQ.
+        A win carries 25 goods per muscle from what lies above the target's protected amount
+        (300 + 300 × stash house level per good). 30-minute cooldown per hideout; a raided hideout is shielded 3 hours.
+      security: [{ session: [] }]
+      parameters:
+        - { name: hideoutId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RaidResult' } } } }
+        '404': { description: INVALID_TARGET }
+        '409': { description: INVALID_TARGET, TARGET_SHIELDED, CREW_REQUIRED or RAID_COOLDOWN (body has "until") }
+        '429': { description: RATE_LIMITED }
+  /api/v1/hideouts:
+    get:
+      tags: [hideout]
+      summary: The family's hideouts (active first) and whether a second one can be founded.
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Expansion' } } } }
+    post:
+      tags: [hideout]
+      summary: Found a second hideout in another district (home HQ 6 + franchise research; 4,000 fish + 1,000 district good).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [districtId]
+              properties:
+                districtId: { type: integer }
+                name: { type: string, maxLength: 24, description: Defaults to "Branch" }
+      responses:
+        '201': { description: Created; the new hideout is now active, content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
+        '400': { description: INVALID_REQUEST }
+        '409': { description: REQUIREMENT_NOT_MET, MAX_HIDEOUTS, DISTRICT_TAKEN or INSUFFICIENT_RESOURCES }
+        '429': { description: RATE_LIMITED }
+  /api/v1/hideouts/{id}/select:
+    post:
+      tags: [hideout]
+      summary: Make one of the family's hideouts the active one (every /hideout, crew, trade and raid call uses it).
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
+        '404': { description: NOT_FOUND }
+  /api/v1/hideouts/transfer:
+    post:
+      tags: [hideout]
+      summary: Ship goods from the active hideout to another own hideout. 5% of each good (rounded up) is lost.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, goods]
+              properties:
+                to: { type: string, format: uuid }
+                goods: { $ref: '#/components/schemas/ResourceCost' }
+      responses:
+        '200': { description: OK (the active hideout), content: { application/json: { schema: { $ref: '#/components/schemas/Hideout' } } } }
+        '400': { description: INVALID_REQUEST }
+        '404': { description: NOT_FOUND }
+        '409': { description: INSUFFICIENT_RESOURCES }
+        '429': { description: RATE_LIMITED }
+  /api/v1/godfather:
+    get:
+      tags: [turf]
+      summary: Godfather favours — fighters of the district that won the latest turf war claim one favour each.
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Godfather' } } } }
+  /api/v1/godfather/claim:
+    post:
+      tags: [turf]
+      summary: Claim one favour for the latest turf night (tribute, shield or recruits).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [favor]
+              properties:
+                favor: { type: string, enum: [tribute, shield, recruits] }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Godfather' } } } }
+        '400': { description: INVALID_REQUEST }
+        '403': { description: NOT_GODFATHER }
+        '409': { description: ALREADY_CLAIMED or CREW_HOUSING_FULL }
+        '429': { description: RATE_LIMITED }
+  /api/v1/mentor:
+    get:
+      tags: [progress]
+      summary: The mentor's ten starter missions and which one is next.
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Mentor' } } } }
+  /api/v1/mentor/claim:
+    post:
+      tags: [progress]
+      summary: Claim the current mission's reward (fish + XP) once it is done on the server.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mentor, rewardFish, rewardXp]
+                properties:
+                  mentor: { $ref: '#/components/schemas/Mentor' }
+                  rewardFish: { type: integer }
+                  rewardXp: { type: integer }
+        '409': { description: NOT_READY (not done yet, or all done) }
+        '429': { description: RATE_LIMITED }
+
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }
@@ -1175,7 +1382,7 @@ components:
         lastDay: { type: string, format: date, nullable: true }
     Hideout:
       type: object
-      required: [id, name, district, serverTime, capacity, goods, buildings, queue, options, knowhow, techs]
+      required: [id, name, isHome, district, serverTime, capacity, goods, buildings, queue, options, knowhow, techs, crew, shieldUntil]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -1259,6 +1466,18 @@ components:
         techs:
           type: array
           items: { $ref: '#/components/schemas/Tech' }
+        isHome: { type: boolean, description: This is the home hideout (its district is the turf team) }
+        shieldUntil: { type: string, format: date-time, nullable: true, description: Raids blocked until then }
+        crew:
+          type: object
+          required: [total, idle, cap, morale, hireFish, jobs]
+          properties:
+            total: { type: integer }
+            idle: { type: integer }
+            cap: { type: integer, description: Housing, 10 + 10 per headquarters level }
+            morale: { type: integer, description: 'Percent (20..150); scales crew output' }
+            hireFish: { type: integer }
+            jobs: { $ref: '#/components/schemas/CrewJobs' }
     Tech:
       type: object
       required: [key, name, branch, cost, description, effect, requires, missing, researched]
@@ -1285,6 +1504,156 @@ components:
         status: { type: string, enum: [OPEN, FILLED, CANCELLED] }
         createdAt: { type: string, format: date-time }
         mine: { type: boolean }
+    CrewJobs:
+      type: object
+      properties:
+        fishers: { type: integer, minimum: 0 }
+        runners: { type: integer, minimum: 0 }
+        accountants: { type: integer, minimum: 0 }
+        muscle: { type: integer, minimum: 0 }
+        lookouts: { type: integer, minimum: 0 }
+    RaidTarget:
+      type: object
+      required: [hideoutId, name, owner, districtId, districtName, headquarters]
+      properties:
+        hideoutId: { type: string, format: uuid }
+        name: { type: string }
+        owner: { type: string }
+        districtId: { type: integer }
+        districtName: { type: string }
+        headquarters: { type: integer }
+    ScoutReport:
+      type: object
+      required: [name, owner, districtName, headquarters, goods, protected, muscle, lookouts, defensePower, shieldUntil]
+      properties:
+        name: { type: string }
+        owner: { type: string }
+        districtName: { type: string }
+        headquarters: { type: integer }
+        goods: { $ref: '#/components/schemas/ResourceCost' }
+        protected: { type: integer, description: Goods per kind no raid can take }
+        muscle: { type: integer }
+        lookouts: { type: integer }
+        defensePower: { type: integer }
+        shieldUntil: { type: string, format: date-time, nullable: true }
+    ScoutResult:
+      type: object
+      required: [id, hideoutId, success, report, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        hideoutId: { type: string, format: uuid }
+        success: { type: boolean }
+        report: { allOf: [{ $ref: '#/components/schemas/ScoutReport' }], nullable: true }
+        createdAt: { type: string, format: date-time }
+    RaidResult:
+      type: object
+      required: [won, chance, attackPower, defensePower, loot, muscleLost, defenderLost]
+      properties:
+        won: { type: boolean }
+        chance: { type: number }
+        attackPower: { type: integer }
+        defensePower: { type: integer }
+        loot: { $ref: '#/components/schemas/ResourceCost' }
+        muscleLost: { type: integer }
+        defenderLost: { type: integer }
+    RaidBoard:
+      type: object
+      required: [headquarters, muscle, lookouts, attackPower, defensePower, protected, nextRaidAt, shieldUntil, canRaid, minHeadquarters, scoutFish, targets, raids, scoutReports]
+      properties:
+        headquarters: { type: integer }
+        muscle: { type: integer }
+        lookouts: { type: integer }
+        attackPower: { type: integer }
+        defensePower: { type: integer }
+        protected: { type: integer }
+        nextRaidAt: { type: string, format: date-time, nullable: true }
+        shieldUntil: { type: string, format: date-time, nullable: true }
+        canRaid: { type: boolean }
+        minHeadquarters: { type: integer }
+        scoutFish: { type: integer }
+        targets: { type: array, items: { $ref: '#/components/schemas/RaidTarget' } }
+        raids:
+          type: array
+          items:
+            type: object
+            required: [id, role, opponent, hideoutName, won, attackPower, defensePower, loot, muscleLost, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              role: { type: string, enum: [attacker, defender] }
+              opponent: { type: string }
+              hideoutName: { type: string }
+              won: { type: boolean, description: From this player's side }
+              attackPower: { type: integer }
+              defensePower: { type: integer }
+              loot: { $ref: '#/components/schemas/ResourceCost' }
+              muscleLost: { type: integer }
+              createdAt: { type: string, format: date-time }
+        scoutReports: { type: array, items: { $ref: '#/components/schemas/ScoutResult' } }
+    Expansion:
+      type: object
+      required: [hideouts, max, canFound, minHeadquarters, tech, cost, transferFeePct]
+      properties:
+        hideouts:
+          type: array
+          items:
+            type: object
+            required: [id, name, districtId, districtName, racket, isHome, active, headquarters, selectedAt]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              districtId: { type: integer }
+              districtName: { type: string }
+              racket: { $ref: '#/components/schemas/RacketKey' }
+              isHome: { type: boolean, description: The home hideout's district is the turf-war team }
+              active: { type: boolean }
+              headquarters: { type: integer }
+              selectedAt: { type: string, format: date-time }
+        max: { type: integer }
+        canFound: { type: boolean }
+        minHeadquarters: { type: integer }
+        tech: { type: string }
+        cost: { type: object, additionalProperties: { type: integer }, description: '"racket" means the active hideout''s district good' }
+        transferFeePct: { type: integer }
+    Godfather:
+      type: object
+      required: [night, districtId, districtName, eligible, claimed, favors]
+      properties:
+        night: { type: string, format: date, nullable: true }
+        districtId: { type: integer, nullable: true }
+        districtName: { type: string, nullable: true }
+        eligible: { type: boolean }
+        claimed: { type: string, nullable: true, enum: [tribute, shield, recruits, null] }
+        favors:
+          type: array
+          items:
+            type: object
+            required: [key, name, description]
+            properties:
+              key: { type: string, enum: [tribute, shield, recruits] }
+              name: { type: string }
+              description: { type: string }
+    MentorStep:
+      type: object
+      required: [key, title, line, goal, href, rewardFish, rewardXp, done, claimed]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        line: { type: string, description: What the mentor says }
+        goal: { type: string }
+        href: { type: string, description: App route where the mission is done }
+        rewardFish: { type: integer }
+        rewardXp: { type: integer }
+        done: { type: boolean }
+        claimed: { type: boolean }
+    Mentor:
+      type: object
+      required: [step, finished, current, ready, steps]
+      properties:
+        step: { type: integer, description: Missions claimed }
+        finished: { type: boolean }
+        current: { allOf: [{ $ref: '#/components/schemas/MentorStep' }], nullable: true }
+        ready: { type: boolean }
+        steps: { type: array, items: { $ref: '#/components/schemas/MentorStep' } }
     DistrictWorks:
       type: object
       required: [districtId, districtName, racket, level, maxLevel, progress, nextCost, bonusPct, nextBonusPct, myFish, topDonors]

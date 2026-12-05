@@ -98,7 +98,7 @@ func (s *Service) DistrictWorks(ctx context.Context, userID string) (Works, erro
 		return Works{}, err
 	}
 	var districtID int
-	if err := s.pool.QueryRow(ctx, `SELECT district_id FROM hideouts WHERE user_id = $1`, userID).Scan(&districtID); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT district_id FROM hideouts WHERE user_id = $1 ORDER BY selected_at DESC, is_home DESC LIMIT 1`, userID).Scan(&districtID); err != nil {
 		return Works{}, fmt.Errorf("hideout: district of user: %w", err)
 	}
 	return s.works(ctx, s.pool, userID, districtID)

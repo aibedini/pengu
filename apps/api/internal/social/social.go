@@ -32,6 +32,9 @@ const (
 	KindAchievement   = "achievement"
 	KindStreak        = "streak"
 	KindTradeSold     = "trade_sold" // written by hideout.Buy
+	KindMentor        = "mentor"
+	KindRaided        = "raided"       // written by hideout.Raid
+	KindScoutCaught   = "scout_caught" // written by hideout.Scout
 )
 
 // Errors mapped to 4xx by handlers.
@@ -272,7 +275,7 @@ func (s *Service) Thread(ctx context.Context, userID, userName, peerName string,
 
 func (s *Service) districtOf(ctx context.Context, userID string) (int, error) {
 	var id int
-	err := s.pool.QueryRow(ctx, `SELECT district_id FROM hideouts WHERE user_id = $1`, userID).Scan(&id)
+	err := s.pool.QueryRow(ctx, `SELECT district_id FROM hideouts WHERE user_id = $1 AND is_home`, userID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, ErrNoDistrict
 	}
