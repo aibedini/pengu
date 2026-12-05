@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"pengu/internal/config"
+	"pengu/internal/fight"
 	"pengu/internal/ledger"
 	"pengu/internal/night"
 	"pengu/internal/store"
@@ -188,6 +189,33 @@ func TestFullNightCycle(t *testing.T) {
 		t.Fatal("no fight events stored")
 	}
 
+	// Commit-reveal: the secret is public after the run and every stored
+	// seed is hash(secret, fight, both players); inputs are stored.
+	ns, err := st.GetNightSecret(ctx, nightStr)
+	if err != nil || !ns.Revealed || fight.SecretHash(ns.Secret) != ns.SecretHash {
+		t.Fatalf("night secret: %+v %v", ns, err)
+	}
+	rows, err := st.Pool().Query(ctx, `
+		SELECT f.id::text, f.seed, f.inputs IS NOT NULL,
+		       (SELECT user_id::text FROM fight_players WHERE fight_id = f.id AND side = 'PLAYER'),
+		       (SELECT user_id::text FROM fight_players WHERE fight_id = f.id AND side = 'OPPONENT')
+		  FROM fights f WHERE f.night = $1`, nightStr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id, ua, ub string
+		var seed int64
+		var hasInputs bool
+		if err := rows.Scan(&id, &seed, &hasInputs, &ua, &ub); err != nil {
+			t.Fatal(err)
+		}
+		if !hasInputs || fight.Seed(ns.Secret, id, ua, ub) != seed {
+			t.Fatalf("fight %s: seed or inputs do not verify", id)
+		}
+	}
+	rows.Close()
+
 	// per-player outcomes: winner +50 net, loser -50 (or draw 0)
 	var sumDelta int64
 	if err := st.Pool().QueryRow(ctx,
@@ -261,11 +289,12 @@ func TestNightCycleMismatchAndOddPool(t *testing.T) {
 	nightDate := time.Date(2026, 8, 11, 0, 0, 0, 0, time.UTC)
 	nightStr := "2026-08-11"
 
-	// 3 players: a, b fight; c has an extreme combat rating -> rejected.
+	// 3 players: a, b fight; c is far above their level -> rejected.
+	// (v2 builds share one stat budget, so combat rating no longer splits pairs.)
 	a := provisionUser(t, st, lg, "odd-a", 1000)
 	b := provisionUser(t, st, lg, "odd-b", 1000)
 	c := provisionUser(t, st, lg, "odd-c", 1000)
-	if _, err := st.ExecForTest(ctx, `UPDATE player_stats SET combat_rating = 500 WHERE user_id = $1`, c); err != nil {
+	if _, err := st.ExecForTest(ctx, `UPDATE player_stats SET level = 10 WHERE user_id = $1`, c); err != nil {
 		t.Fatal(err)
 	}
 	// d cannot cover the stake -> skipped at lock, never refunded.

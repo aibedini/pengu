@@ -71,7 +71,13 @@ type TurfStanding struct {
 	ScoreMilli int
 }
 
-// RankTurf orders districts by win rate (wins + draws/2 per fighter), then
+// TurfShrinkFights is how many average (50%) fights are added to every
+// district's score, so a district with 2 lucky fighters cannot beat one
+// with 40 solid fighters on a raw win rate.
+const TurfShrinkFights = 20
+
+// RankTurf orders districts by shrunk win rate
+// (wins + draws/2 + k/2) / (fighters + k), then
 // by fighters, then by id, and returns the winners: every district tied
 // on the top score. It returns no winners when fewer than two districts
 // fought or when every district tied (nobody lost the night).
@@ -79,7 +85,7 @@ func RankTurf(standings []TurfStanding) (ranked []TurfStanding, winners map[int]
 	ranked = make([]TurfStanding, 0, len(standings))
 	for _, st := range standings {
 		if n := len(st.Members); n > 0 {
-			st.ScoreMilli = (st.Wins*1000 + st.Draws*500) / n
+			st.ScoreMilli = (st.Wins*1000 + st.Draws*500 + TurfShrinkFights*500) / (n + TurfShrinkFights)
 			ranked = append(ranked, st)
 		}
 	}
@@ -138,7 +144,9 @@ func (s *Service) SettleTurf(ctx context.Context, night string) (map[string]any,
 	var unmatched []store.TurfMember
 	var pot int64
 	for _, m := range members {
-		if m.FightRes == nil {
+		// No fight, or a fight against their own district: it says
+		// nothing about the turf war, so the stake is refunded.
+		if m.FightRes == nil || (m.OppDistrict != nil && *m.OppDistrict == m.DistrictID) {
 			unmatched = append(unmatched, m)
 			continue
 		}
@@ -169,7 +177,7 @@ func (s *Service) SettleTurf(ctx context.Context, night string) (map[string]any,
 		stakeOf[m.UserID] = m.Stake
 	}
 
-	// Unmatched fighters never fought for their district: refund.
+	// Unmatched and same-district fighters never fought a rival: refund.
 	for _, m := range unmatched {
 		if err := s.turfPay(ctx, night, m.UserID, "turfrefund", "turf_refund", m.Stake, TurfRefunded); err != nil {
 			return nil, err

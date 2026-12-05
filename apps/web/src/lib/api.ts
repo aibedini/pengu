@@ -35,6 +35,8 @@ import type {
   RaidBoard,
   RaidResult,
   ScoutResult,
+  FightBuild,
+  FightBuildState,
 } from "./types";
 import { errorText } from "./fa";
 
@@ -91,6 +93,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function idempotencyKey() {
   return crypto.randomUUID();
+}
+
+export function getFightBuild(): Promise<FightBuildState> {
+  return request<FightBuildState>("/battle/build");
+}
+
+export function putFightBuild(build: FightBuild, key: string = idempotencyKey()): Promise<FightBuildState> {
+  return request<FightBuildState>("/battle/build", {
+    method: "PUT",
+    headers: { "Idempotency-Key": key },
+    body: JSON.stringify(build),
+  });
 }
 
 export function getPenguin(): Promise<PenguinResponse> {

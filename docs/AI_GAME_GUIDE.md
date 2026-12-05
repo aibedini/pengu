@@ -147,7 +147,7 @@ never changes balances itself: re-fetch `/wallet` or `/home` after any money act
 | DISTRICT_MOVE_COOLDOWN_HOURS | 168 | One district move per week |
 | MAX_ACTIVE_PLAYERS | 0 | 0 = no player cap |
 
-**Turf war settlement:** districts are ranked by score = (wins + draws/2) ÷ fighters. The top
+**Turf war settlement:** districts are ranked by score = (wins + draws/2 + 10) ÷ (fighters + 20), so a few lucky fighters cannot beat a big solid team; fights inside one district do not count. The top
 district's fighters split the whole turf pot (every district's 20-coin stakes, minus the house cut).
 The other districts' fighters lose their stake. Ties at the top share the pot. If everyone ties, or
 only one district fought, everyone is refunded.
@@ -182,8 +182,13 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   the card-edge curve, perk values and finisher triggers. Targets: matchups 40–60%, each won phase
   about +10%, perks +1–5%, draws under 1%, 9–13 exchanges. `TestBalance` guards the range.
 - **Saved builds** live in `fight_builds`; a player without one fights with the default
-  (10/10/10/10, plan GUARD, FEINT, RUSH, finisher OPPONENT_HP_BELOW_30). The build editing endpoint
-  and screen are the next step.
+  (10/10/10/10, plan GUARD, FEINT, RUSH, finisher OPPONENT_HP_BELOW_30). `GET /battle/build`
+  returns the build and the rules; `PUT /battle/build` (Idempotency-Key) saves it, is validated on
+  the server and is refused after tonight's lock (409). Screen: `/battle/plan`.
+- **Verify:** `GET /battle/fights/{id}/verify` returns seed, inputs, secret hash, and (after the
+  night) the secret and `seedMatches`.
+- **Turf score** is shrunk toward 50%: (wins + draws/2 + 10) / (fighters + 20). A fight against your
+  own district does not count; its turf stake is refunded.
 - **The client only replays `FightDetail.events`.** Never simulate. Each event has `seq`, `type`,
   `actor` (PLAYER/OPPONENT/SYSTEM) and `data` (amount, crit, HP, energy). `explanation[]` and
   `recommendation` are server text to display.

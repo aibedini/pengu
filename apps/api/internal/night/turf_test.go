@@ -16,7 +16,7 @@ func TestRankTurf(t *testing.T) {
 		{DistrictID: 2, Members: []string{"c", "d"}, Wins: 2},
 		{DistrictID: 3, Members: nil},
 	})
-	if len(ranked) != 2 || ranked[0].DistrictID != 2 || ranked[0].ScoreMilli != 1000 || ranked[1].ScoreMilli != 500 {
+	if len(ranked) != 2 || ranked[0].DistrictID != 2 || ranked[0].ScoreMilli != 545 || ranked[1].ScoreMilli != 500 {
 		t.Fatalf("ranked = %+v", ranked)
 	}
 	if !winners[2] || winners[1] || len(winners) != 1 {
@@ -28,6 +28,14 @@ func TestRankTurf(t *testing.T) {
 		{DistrictID: 2, Members: []string{"b"}, Wins: 1},
 	}); len(w) != 0 {
 		t.Fatalf("all tied should have no winners, got %v", w)
+	}
+	// Shrinking: 2 lucky wins do not beat 40 fighters winning 70%.
+	ranked, _ = night.RankTurf([]night.TurfStanding{
+		{DistrictID: 1, Members: make([]string, 2), Wins: 2},
+		{DistrictID: 2, Members: make([]string, 40), Wins: 28, Losses: 12},
+	})
+	if ranked[0].DistrictID != 2 {
+		t.Fatalf("big solid district should rank first: %+v", ranked)
 	}
 	// A single district can't win a war on its own.
 	if _, w := night.RankTurf([]night.TurfStanding{{DistrictID: 1, Members: []string{"a"}, Wins: 1}}); len(w) != 0 {

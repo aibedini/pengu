@@ -208,6 +208,9 @@ func (s *Server) Router() http.Handler {
 		r.Route("/battle", func(r chi.Router) {
 			r.With(s.requireAuth).Get("/today", s.handleBattleToday)
 			r.With(s.requireAuth).Get("/fights/{fightId}", s.handleFightDetail)
+			r.With(s.requireAuth).Get("/fights/{fightId}/verify", s.handleFightVerify)
+			r.With(s.requireAuth).Get("/build", s.handleGetFightBuild)
+			r.With(s.requireAuth).Put("/build", s.handlePutFightBuild)
 		})
 	})
 

@@ -41,6 +41,9 @@ type TurfMember struct {
 	Stake      int64
 	Outcome    *string
 	FightRes   *string // WIN/LOSS/DRAW from tonight's settled fight, nil if none
+	// OppDistrict is the district tonight's opponent fought for (nil when
+	// the opponent had no turf entry).
+	OppDistrict *int
 }
 
 // TurfMembers lists the night's turf entries with each player's settled
@@ -49,6 +52,11 @@ func (s *Store) TurfMembers(ctx context.Context, night string) ([]TurfMember, er
 	rows, err := s.pool.Query(ctx, `
 		SELECT tm.user_id, tm.district_id, tm.stake, tm.outcome,
 		       (SELECT fp.result FROM fight_players fp JOIN fights f ON f.id = fp.fight_id
+		         WHERE f.night = tm.night AND fp.user_id = tm.user_id AND fp.result IS NOT NULL LIMIT 1),
+		       (SELECT om.district_id FROM fight_players fp
+		          JOIN fights f ON f.id = fp.fight_id
+		          JOIN fight_players op ON op.fight_id = fp.fight_id AND op.user_id <> fp.user_id
+		          JOIN turf_members om ON om.night = tm.night AND om.user_id = op.user_id
 		         WHERE f.night = tm.night AND fp.user_id = tm.user_id AND fp.result IS NOT NULL LIMIT 1)
 		  FROM turf_members tm WHERE tm.night = $1 ORDER BY tm.user_id`, night)
 	if err != nil {
@@ -58,7 +66,7 @@ func (s *Store) TurfMembers(ctx context.Context, night string) ([]TurfMember, er
 	var out []TurfMember
 	for rows.Next() {
 		var m TurfMember
-		if err := rows.Scan(&m.UserID, &m.DistrictID, &m.Stake, &m.Outcome, &m.FightRes); err != nil {
+		if err := rows.Scan(&m.UserID, &m.DistrictID, &m.Stake, &m.Outcome, &m.FightRes, &m.OppDistrict); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

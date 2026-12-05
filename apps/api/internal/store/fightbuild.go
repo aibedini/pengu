@@ -129,7 +129,7 @@ type FightVerification struct {
 func (s *Store) GetFightVerification(ctx context.Context, fightID, userID string) (FightVerification, error) {
 	var v FightVerification
 	err := s.pool.QueryRow(ctx, `
-		SELECT f.id, f.night::text, f.config_version, f.seed, COALESCE(f.inputs, '{}'::jsonb),
+		SELECT f.id::text, f.night::text, f.config_version, f.seed, COALESCE(f.inputs, '{}'::jsonb),
 		       (SELECT user_id::text FROM fight_players WHERE fight_id = f.id AND side = 'PLAYER'),
 		       (SELECT user_id::text FROM fight_players WHERE fight_id = f.id AND side = 'OPPONENT'),
 		       ns.secret_hash,

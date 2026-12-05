@@ -731,6 +731,35 @@ paths:
       responses:
         '200': { description: Fight detail incl. deterministic replay events, content: { application/json: { schema: { $ref: '#/components/schemas/FightDetail' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/battle/fights/{fightId}/verify:
+    get:
+      tags: [battle]
+      summary: Commit-reveal data to re-run one of your fights (secret is null until the night has run)
+      security: [{ session: [] }]
+      parameters:
+        - { name: fightId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/FightVerify' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/battle/build:
+    get:
+      tags: [battle]
+      summary: Your fight build (stats, 3-card plan, finisher, perks) and the rules
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/FightBuildState' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [battle]
+      summary: Save your fight build. Validated server-side; 409 LOADOUT_LOCKED after tonight's lock.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FightBuild' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/FightBuildState' } } } }
+        '400': { description: Invalid build (budget, range, card, trigger, perk or perk slots) }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /api/v1/tasks:
     get:
@@ -1334,6 +1363,49 @@ components:
       required: true
       content: { application/json: { schema: { type: object, additionalProperties: true } } }
   schemas:
+    FightBuild:
+      type: object
+      required: [power, guard, speed, tactics, plan, finisher, perks]
+      properties:
+        power: { type: integer, minimum: 4, maximum: 18 }
+        guard: { type: integer, minimum: 4, maximum: 18 }
+        speed: { type: integer, minimum: 4, maximum: 18 }
+        tactics: { type: integer, minimum: 4, maximum: 18, description: 'power+guard+speed+tactics must equal 40' }
+        plan: { type: array, minItems: 3, maxItems: 3, items: { type: string, enum: [RUSH, GUARD, FEINT] } }
+        finisher: { type: string, enum: [OPPONENT_HP_BELOW_30, SELF_HP_BELOW_40, EXCHANGE_6] }
+        perks: { type: array, items: { type: string, enum: [ICE_BLADE, DEEP_CUT, WALL, SECOND_WIND, FIRST_STRIKE, THICK_SKIN, HUNTER, COOL_HEAD, RAGE] } }
+    FightBuildState:
+      type: object
+      required: [build, saved, locked, level, perkSlots, maxHp, rules]
+      properties:
+        build: { $ref: '#/components/schemas/FightBuild' }
+        saved: { type: boolean }
+        locked: { type: boolean }
+        level: { type: integer }
+        perkSlots: { type: integer }
+        maxHp: { type: integer }
+        rules:
+          type: object
+          properties:
+            budget: { type: integer }
+            statMin: { type: integer }
+            statMax: { type: integer }
+            cards: { type: array, items: { type: string } }
+            triggers: { type: array, items: { type: string } }
+            perks: { type: array, items: { type: string } }
+            version: { type: string }
+    FightVerify:
+      type: object
+      required: [fightId, night, configVersion, seed, inputs]
+      properties:
+        fightId: { type: string, format: uuid }
+        night: { type: string, format: date }
+        configVersion: { type: string }
+        seed: { type: string, description: 64-bit seed as a decimal string }
+        inputs: { type: object, description: 'Builds used: { player, opponent }' }
+        secretHash: { type: string, nullable: true }
+        secret: { type: string, nullable: true }
+        seedMatches: { type: boolean, nullable: true }
     Error:
       type: object
       required: [code, message]

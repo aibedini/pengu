@@ -208,9 +208,12 @@ export default function BattlePage() {
           )}
 
           <Button asChild size="lg">
-            <Link href="/penguin">
-              پنگوئنت رو آماده کن <ArrowRight />
+            <Link href="/battle/plan">
+              نقشه‌ی دعوات رو بچین <ArrowRight />
             </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/penguin">ظاهر پنگوئنت</Link>
           </Button>
         </>
       )}

@@ -714,3 +714,35 @@ export interface TradeBook {
   offers: TradeOffer[];
   mine: TradeOffer[];
 }
+
+// ---------- Fight build (engine v2) ----------
+
+export type FightCard = "RUSH" | "GUARD" | "FEINT";
+
+export interface FightBuild {
+  power: number;
+  guard: number;
+  speed: number;
+  tactics: number;
+  plan: [FightCard, FightCard, FightCard];
+  finisher: string;
+  perks: string[];
+}
+
+export interface FightBuildState {
+  build: FightBuild;
+  saved: boolean;
+  locked: boolean;
+  level: number;
+  perkSlots: number;
+  maxHp: number;
+  rules: {
+    budget: number;
+    statMin: number;
+    statMax: number;
+    cards: FightCard[];
+    triggers: string[];
+    perks: string[];
+    version: string;
+  };
+}
