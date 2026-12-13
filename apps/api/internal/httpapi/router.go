@@ -46,6 +46,8 @@ type Server struct {
 	progress             *progress.Service
 	messageLimiter       limiter // messages: 1 req/s per user, burst 5
 	activity             activityTracker
+	// todoSources add items to the "what now?" list (families, bounties...).
+	todoSources []func(ctx context.Context, userID string) []todoItem
 }
 
 // NewServer builds a Server.
@@ -127,6 +129,7 @@ func (s *Server) Router() http.Handler {
 			r.With(s.requireAuth).Put("/loadout", s.handlePutLoadout)
 		})
 		r.With(s.requireAuth).Post("/activation", s.handleActivation)
+		r.With(s.requireAuth).Get("/todo", s.handleTodo)
 		r.Route("/market", func(r chi.Router) {
 			r.With(s.requireAuth).Get("/catalog", s.handleMarketCatalog)
 			r.With(s.requireAuth).Post("/purchase", s.handleMarketPurchase)

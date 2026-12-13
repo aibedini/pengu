@@ -512,6 +512,17 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 
 ---
 
+### "What now?" list
+
+- `GET /todo` returns at most 8 suggestions `{key, href, count?, urgent}`, ordered by the server
+  from real state: tonight's plan when the opponent is known, the daily reward, a ready mentor step,
+  ready missions, a season reward, a godfather favour, revenge requests, an idle build queue with
+  something affordable, an affordable research, idle crew, street tickets left (and later family
+  help, bounties and the tutorial).
+- The client shows the first three (`TodoCard`, on the `/play` safehouse) with `todoText[key](count)`
+  from `fa.ts`, a red dot when `urgent`, and links through `toPlay(href)`. Never compute these in
+  the client. A new key needs a `todoText` entry, or the client hides it.
+
 ### Player analytics (admin only)
 
 - Every signed-in request marks the player active for that game day (`player_days`, one insert per

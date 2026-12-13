@@ -16,6 +16,7 @@ import { CostLine } from "@/components/play/cost-line";
 import { Plot, type PlotState } from "@/components/play/plot";
 import { buildingArt, requirementText, safehouseModel, SLOTS, useNow } from "@/components/play/safehouse-lib";
 import { useHideout } from "@/components/play/use-hideout";
+import { TodoCard } from "@/components/play/todo-card";
 
 /**
  * Lot positions in the scene (percent of width/height, centre of the plot).
@@ -107,6 +108,8 @@ export default function SafehousePage() {
           {anyReady && <span className="absolute -top-1 -end-1 size-3 rounded-full bg-combat ring-2 ring-background" />}
         </Link>
       </header>
+
+      <TodoCard />
 
       {/* Construction overlay */}
       <Link

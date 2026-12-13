@@ -991,3 +991,11 @@ export interface MissionBoard {
   weekly: MissionState[];
   chest: MissionState;
 }
+
+/** One suggestion of GET /todo ("what now?"). Text comes from todoText in fa.ts by key. */
+export interface TodoItem {
+  key: string;
+  href: string;
+  count?: number;
+  urgent: boolean;
+}

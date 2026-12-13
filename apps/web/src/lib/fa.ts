@@ -867,6 +867,26 @@ export const playMore: { title: string; items: { key: string; href: string; name
 ];
 
 /** Safehouse screens under /play (handoff pages 02-04). */
+/** "What now?" list (GET /todo), by key. */
+export const todoText: Record<string, (n: number) => string> = {
+  tutorial: () => "عمو یخی منتظرته؛ اولین دعوات رو باهاش بکن",
+  plan_fight: () => "حریف امشبت معلوم شد؛ نقشه‌ت رو بچین",
+  streak: () => "جایزه‌ی امروزت رو بگیر",
+  mentor: () => "کار عمو یخی تموم شد؛ جایزه‌ش رو بگیر",
+  missions: (n) => `${num(n)} تا مأموریت آماده‌ی جایزه‌ست`,
+  season: () => "جایزه‌ی آخر فصلت منتظرته",
+  godfather: () => "پدرخوانده یه لطف بهت بدهکاره",
+  revenge: (n) => (n > 1 ? `${num(n)} نفر ازت حساب‌کشی می‌خوان` : "یکی ازت حساب‌کشی می‌خواد"),
+  build: () => "بنّاها بیکارن؛ یه چیزی بساز",
+  research: () => "پول یه تحقیق تازه رو داری",
+  crew_idle: (n) => `${num(n)} نفر از دار و دسته‌ت بیکارن`,
+  street: (n) => `${num(n)} بلیت دعوای کوچه برات مونده`,
+  family_help: (n) => `${num(n)} نفر از خانواده‌ت کمک خواستن`,
+  bounty_board: (n) => `${num(n)} تا جایزه روی سر آدما گذاشتن`,
+};
+
+export const todoTitle = "الان چی کار کنم؟";
+
 export const safehouseText = {
   title: "مخفیگاه من",
   hqLevel: (n: number) => `ساختمان اصلی سطح ${num(n)}`,

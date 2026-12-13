@@ -1,4 +1,5 @@
 import type {
+  TodoItem,
   ActivationResult,
   AdmissionCapacity,
   AdmissionPosition,
@@ -149,6 +150,10 @@ export function answerRevenge(id: string, accept: boolean): Promise<Rivalry> {
 
 export function claimSeasonReward(season: number): Promise<SeasonReward> {
   return request<SeasonReward>(`/season/rewards/${season}/claim`, { method: "POST" });
+}
+
+export function getTodo(): Promise<{ items: TodoItem[] }> {
+  return request<{ items: TodoItem[] }>("/todo");
 }
 
 export function getMissions(): Promise<MissionBoard> {

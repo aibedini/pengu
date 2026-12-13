@@ -838,6 +838,14 @@ paths:
       security: [{ session: [] }]
       responses:
         '200': { description: 'season, startsOn, endsOn, nightsLeft, me, placement, top[], ifEndedNow {fish, xp, badge} | null, fightsToQualify, rewardTable[] {league, fish, xp}, rewards[] {season, league, division, rank, points, fish, xp, badge, claimedAt}', content: { application/json: { schema: { type: object } } } }
+  /api/v1/todo:
+    get:
+      tags: [progress]
+      summary: 'The "what now?" list, ordered by the server from real state (at most 8). Text lives in the client (todoText) by key.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'items[] {key, href, count?, urgent}. Keys: tutorial, plan_fight, streak, mentor, missions, season, godfather, revenge, build, research, crew_idle, street, family_help, bounty_board', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/missions:
     get:
       tags: [battle]
