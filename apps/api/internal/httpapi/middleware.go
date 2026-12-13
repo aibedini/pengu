@@ -67,9 +67,13 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			writeError(w, http.StatusUnauthorized, CodeUnauthorized, "authentication required")
 			return
 		}
-		user, _, err := s.store.GetSessionUser(r.Context(), auth.HashSessionToken(cookie.Value))
+		user, sess, err := s.store.GetSessionUser(r.Context(), auth.HashSessionToken(cookie.Value))
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, CodeUnauthorized, "invalid or expired session")
+			return
+		}
+		if sess.Banned {
+			writeError(w, http.StatusForbidden, CodeAccountBanned, "this account is banned")
 			return
 		}
 		s.markActive(user.ID)
@@ -83,7 +87,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 func (s *Server) optionalAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
-			if user, _, err := s.store.GetSessionUser(r.Context(), auth.HashSessionToken(cookie.Value)); err == nil {
+			if user, sess, err := s.store.GetSessionUser(r.Context(), auth.HashSessionToken(cookie.Value)); err == nil && !sess.Banned {
 				r = r.WithContext(context.WithValue(r.Context(), ctxUserKey, &user))
 			}
 		}

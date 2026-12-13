@@ -270,6 +270,9 @@ func (s *Server) handleFamilyPost(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusTooManyRequests, CodeRateLimited, "too many messages, slow down")
 		return
 	}
+	if s.mutedOut(w, r.Context(), user.ID) {
+		return
+	}
 	var req familyPostRequest
 	if !decodeJSON(w, r, &req) {
 		return

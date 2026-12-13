@@ -21,28 +21,37 @@ const PIPELINE: NightFightStatus[] = [
   "COMPLETED",
 ];
 
+const PIPELINE_FA: Record<string, string> = {
+  NOT_STARTED: "شروع نشده",
+  LOCKING: "قفل کردن",
+  MATCHMAKING: "جفت کردن",
+  SIMULATING: "مبارزه",
+  SETTLING: "تسویه",
+  COMPLETED: "تمام",
+};
+
 function MidnightFightWidget({ night }: { night: DashboardStats["nightFight"] }) {
   const currentStep = PIPELINE.indexOf(night.status);
   const failed = night.status === "FAILED";
 
   const rows: [string, React.ReactNode][] = [
-    ["Eligible players", night.eligiblePlayers.toLocaleString()],
-    ["Expected matches", night.expectedMatches.toLocaleString()],
-    ["Unmatched players", night.unmatchedPlayers.toLocaleString()],
-    ["Locked loadouts", night.lockedLoadouts.toLocaleString()],
-    ["Locked stakes", night.lockedStakes.toLocaleString()],
+    ["بازیکن‌های آماده", night.eligiblePlayers.toLocaleString("fa-IR")],
+    ["مبارزه‌های پیش‌بینی‌شده", night.expectedMatches.toLocaleString("fa-IR")],
+    ["بی‌حریف‌ها", night.unmatchedPlayers.toLocaleString("fa-IR")],
+    ["تجهیزات قفل‌شده", night.lockedLoadouts.toLocaleString("fa-IR")],
+    ["شرط‌های قفل‌شده", night.lockedStakes.toLocaleString("fa-IR")],
     [
-      "Matchmaking at",
-      night.matchmakingAt ? new Date(night.matchmakingAt).toLocaleTimeString() : "—",
+      "زمان جفت‌سازی",
+      night.matchmakingAt ? new Date(night.matchmakingAt).toLocaleTimeString("fa-IR") : "—",
     ],
-    ["Simulation", <StatusBadge key="sim" value={night.simulationStatus} />],
-    ["Settlement", <StatusBadge key="set" value={night.settlementStatus} />],
+    ["شبیه‌سازی", <StatusBadge key="sim" value={night.simulationStatus} />],
+    ["تسویه", <StatusBadge key="set" value={night.settlementStatus} />],
   ];
 
   return (
     <Card className={cn(failed && "border-red-500/50")}>
       <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">Tonight&apos;s Midnight Fight</CardTitle>
+        <CardTitle className="text-base">مبارزه‌ی نیمه‌شب امشب</CardTitle>
         <StatusBadge value={night.status} />
       </CardHeader>
       <CardContent className="space-y-5">
@@ -67,11 +76,11 @@ function MidnightFightWidget({ night }: { night: DashboardStats["nightFight"] })
                 />
                 <span
                   className={cn(
-                    "text-[9px] font-medium tracking-wide",
+                    "text-[10px] font-medium",
                     current ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {step.replace(/_/g, " ")}
+                  {PIPELINE_FA[step]}
                 </span>
               </div>
             );
@@ -107,7 +116,7 @@ function Dashboard() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-8 w-64" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6" data-tour="dashboard-stats">
           {Array.from({ length: 12 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
@@ -119,48 +128,48 @@ function Dashboard() {
 
   return (
     <div>
-      <PageHeader title="Command Center" description="Is the game healthy right now?">
+      <PageHeader title="داشبورد" description="بازی همین الان حالش خوب است؟">
         <StatusBadge value={data.systemStatus} className="text-xs" />
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-        <StatCard label="Active players" value={data.activePlayers.toLocaleString()} />
-        <StatCard label="Waitlisted" value={data.waitlistedPlayers.toLocaleString()} />
-        <StatCard label="Invited" value={data.invitedPlayers.toLocaleString()} />
-        <StatCard label="Eligible tonight" value={data.eligibleForTonight.toLocaleString()} />
-        <StatCard label="Tonight's matches" value={data.tonightMatchCount.toLocaleString()} />
+        <StatCard label="بازیکن‌های فعال" value={data.activePlayers.toLocaleString("fa-IR")} />
+        <StatCard label="در صف انتظار" value={data.waitlistedPlayers.toLocaleString("fa-IR")} />
+        <StatCard label="دعوت‌شده" value={data.invitedPlayers.toLocaleString("fa-IR")} />
+        <StatCard label="آماده‌ی مبارزه‌ی امشب" value={data.eligibleForTonight.toLocaleString("fa-IR")} />
+        <StatCard label="مبارزه‌های امشب" value={data.tonightMatchCount.toLocaleString("fa-IR")} />
         <StatCard
-          label="Missing fight balance"
+          label="بی‌موجودی برای مبارزه"
           value={data.playersMissingFightBalance}
           tone={data.playersMissingFightBalance > 0 ? "warn" : "default"}
         />
-        <StatCard label="Cash coins" value={data.totalCashCoins.toLocaleString()} />
-        <StatCard label="Voucher coins" value={data.totalVoucherCoins.toLocaleString()} />
+        <StatCard label="سکه‌ی نقد" value={data.totalCashCoins.toLocaleString("fa-IR")} />
+        <StatCard label="سکه‌ی هدیه" value={data.totalVoucherCoins.toLocaleString("fa-IR")} />
         <StatCard
-          label="Pending deposits"
+          label="واریزهای منتظر"
           value={data.pendingDeposits}
           tone={data.pendingDeposits > 10 ? "warn" : "default"}
         />
         <StatCard
-          label="Pending withdrawals"
+          label="برداشت‌های منتظر"
           value={data.pendingWithdrawals}
           tone={data.pendingWithdrawals > 15 ? "warn" : "default"}
         />
-        <StatCard label="Risk alerts" value={data.riskAlerts} tone={data.riskAlerts > 5 ? "warn" : "default"} />
+        <StatCard label="هشدارهای تقلب" value={data.riskAlerts} tone={data.riskAlerts > 5 ? "warn" : "default"} />
         <StatCard
-          label="Fight failures"
+          label="مبارزه‌های خراب"
           value={data.fightFailures}
           tone={data.fightFailures > 0 ? "bad" : "good"}
         />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+        <div className="xl:col-span-2" data-tour="night-pipeline">
           <MidnightFightWidget night={data.nightFight} />
         </div>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Alerts</CardTitle>
+            <CardTitle className="text-base">هشدارها</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {data.alerts.map((alert) => {
@@ -185,8 +194,8 @@ function Dashboard() {
                   <div className="min-w-0">
                     <div className="text-sm leading-snug">{alert.message}</div>
                     <div className="mt-1 text-[11px] text-muted-foreground">
-                      {new Date(alert.createdAt).toLocaleString()}
-                      {alert.acknowledged ? " · acknowledged" : ""}
+                      {new Date(alert.createdAt).toLocaleString("fa-IR")}
+                      {alert.acknowledged ? "، دیده شد" : ""}
                     </div>
                   </div>
                 </div>

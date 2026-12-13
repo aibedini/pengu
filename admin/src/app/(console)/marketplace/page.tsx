@@ -53,7 +53,7 @@ const itemSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Z0-9_]+_V\d+$/, "Versioned code required, e.g. IRON_VEST_V2"),
-  name: z.string().trim().min(2, "Name is required"),
+  name: z.string().trim().min(2, "اسم لازم است"),
   description: z.string().trim().min(10, "Description is required (min 10 characters)"),
   rarity: z.enum(RARITIES),
   slot: z.enum(SLOTS),
@@ -174,7 +174,7 @@ function ItemEditorDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{item ? `Edit ${item.code}` : "New item version"}</DialogTitle>
+            <DialogTitle>{item ? `Edit ${item.code}` : "نسخه‌ی تازه‌ی کالا"}</DialogTitle>
             <DialogDescription>
               {editingActive
                 ? "This item is ACTIVE and referenced by historical fights — balance changes will be rejected (409). Only the enabled flag may change; publish a new version instead."
@@ -184,37 +184,37 @@ function ItemEditorDialog({
           <form onSubmit={submit} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="code">Code</Label>
+                <Label htmlFor="code">کد</Label>
                 <Input id="code" className="font-mono" placeholder="IRON_VEST_V2" disabled={!!item} {...register("code")} />
                 {errors.code ? <p className="text-xs text-red-400">{errors.code.message}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name">Name</Label>
+                <Label htmlFor="name">اسم</Label>
                 <Input id="name" placeholder="Iron Vest Mk II" {...register("name")} />
                 {errors.name ? <p className="text-xs text-red-400">{errors.name.message}</p> : null}
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">توضیح</Label>
               <Textarea id="description" {...register("description")} />
               {errors.description ? <p className="text-xs text-red-400">{errors.description.message}</p> : null}
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Controller control={control} name="rarity" render={({ field }) => (
-                <EnumSelect label="Rarity" value={field.value} onChange={field.onChange} options={RARITIES} />
+                <EnumSelect label="کمیابی" value={field.value} onChange={field.onChange} options={RARITIES} />
               )} />
               <Controller control={control} name="slot" render={({ field }) => (
-                <EnumSelect label="Slot" value={field.value} onChange={field.onChange} options={SLOTS} />
+                <EnumSelect label="جا" value={field.value} onChange={field.onChange} options={SLOTS} />
               )} />
               <Controller control={control} name="state" render={({ field }) => (
-                <EnumSelect label="State" value={field.value} onChange={field.onChange} options={STATES} />
+                <EnumSelect label="وضعیت" value={field.value} onChange={field.onChange} options={STATES} />
               )} />
               <Controller control={control} name="allowedCurrency" render={({ field }) => (
-                <EnumSelect label="Currency" value={field.value} onChange={field.onChange} options={CURRENCIES} />
+                <EnumSelect label="واحد پول" value={field.value} onChange={field.onChange} options={CURRENCIES} />
               )} />
             </div>
             <div>
-              <Label>Modifiers</Label>
+              <Label>اثرها</Label>
               <div className="mt-2 grid grid-cols-4 gap-3">
                 {STAT_KEYS.map((k) => (
                   <div key={k} className="space-y-1">
@@ -226,22 +226,22 @@ function ItemEditorDialog({
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div className="space-y-2">
-                <Label htmlFor="price">Price</Label>
+                <Label htmlFor="price">قیمت</Label>
                 <Input id="price" type="number" className="font-mono" {...register("price", { valueAsNumber: true })} />
                 {errors.price ? <p className="text-xs text-red-400">{errors.price.message}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="season">Season</Label>
+                <Label htmlFor="season">فصل</Label>
                 <Input id="season" className="font-mono" placeholder="S2" {...register("season")} />
                 {errors.season ? <p className="text-xs text-red-400">{errors.season.message}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="specialEffect">Special effect</Label>
+                <Label htmlFor="specialEffect">اثر ویژه</Label>
                 <Input id="specialEffect" className="font-mono" placeholder="SHIELD_14 (optional)" {...register("specialEffect")} />
               </div>
               <Controller control={control} name="enabled" render={({ field }) => (
                 <EnumSelect
-                  label="Enabled"
+                  label="روشن"
                   value={field.value ? "ENABLED" : "DISABLED"}
                   onChange={(v) => field.onChange(v === "ENABLED")}
                   options={["ENABLED", "DISABLED"]}
@@ -250,11 +250,11 @@ function ItemEditorDialog({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="purchaseCount">Purchase count</Label>
+                <Label htmlFor="purchaseCount">تعداد خرید</Label>
                 <Input id="purchaseCount" type="number" className="font-mono" {...register("purchaseCount", { valueAsNumber: true })} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="revenue">Revenue</Label>
+                <Label htmlFor="revenue">درآمد</Label>
                 <Input id="revenue" type="number" className="font-mono" {...register("revenue", { valueAsNumber: true })} />
               </div>
             </div>
@@ -263,10 +263,10 @@ function ItemEditorDialog({
             ) : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                بی‌خیال
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                Continue
+                ادامه
               </Button>
             </DialogFooter>
           </form>
@@ -281,14 +281,14 @@ function ItemEditorDialog({
             </span>
           }
           title={`Save ${pending.code}`}
-          description="This writes to the item catalog and is recorded in the immutable audit log."
-          confirmLabel="Save item"
+          description="آیتم در فهرست بازار ذخیره می‌شود."
+          confirmLabel="ذخیره‌ی آیتم"
           onConfirm={async (payload) => {
             try {
               await saveCatalogItem(pending, { adminId: session.adminId, displayName: session.displayName }, payload);
             } catch (err) {
               // Surface backend errors (e.g. 409 versioning) in the editor dialog.
-              setServerError(err instanceof Error ? err.message : "Save failed");
+              setServerError(err instanceof Error ? err.message : "ذخیره نشد");
               setPending(null);
               return;
             }
@@ -304,42 +304,42 @@ function ItemEditorDialog({
 }
 
 const columns: ColumnDef<CatalogItem, unknown>[] = [
-  { accessorKey: "code", header: "Code", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
-  { accessorKey: "name", header: "Name", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
-  { accessorKey: "rarity", header: "Rarity", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
-  { accessorKey: "slot", header: "Slot", cell: ({ getValue }) => <span className="font-mono text-xs text-muted-foreground">{String(getValue())}</span> },
+  { accessorKey: "code", header: "کد", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
+  { accessorKey: "name", header: "اسم", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
+  { accessorKey: "rarity", header: "کمیابی", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
+  { accessorKey: "slot", header: "جا", cell: ({ getValue }) => <span className="font-mono text-xs text-muted-foreground">{String(getValue())}</span> },
   {
     accessorKey: "modifiers",
-    header: "Modifiers",
+    header: "اثرها",
     cell: ({ getValue }) => (
       <span className="font-mono text-xs tabular-nums">{modifiersSummary(getValue() as CatalogItem["modifiers"])}</span>
     ),
   },
   {
     id: "price",
-    header: "Price",
+    header: "قیمت",
     cell: ({ row }) => (
       <span className="font-mono tabular-nums">
-        {row.original.price.toLocaleString()} <span className="text-xs text-muted-foreground">{row.original.allowedCurrency}</span>
+        {row.original.price.toLocaleString("fa-IR")} <span className="text-xs text-muted-foreground">{row.original.allowedCurrency}</span>
       </span>
     ),
   },
   {
     accessorKey: "enabled",
-    header: "Enabled",
+    header: "روشن",
     cell: ({ getValue }) => <StatusBadge value={getValue() ? "ENABLED" : "DISABLED"} />,
   },
-  { accessorKey: "season", header: "Season", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
-  { accessorKey: "state", header: "State", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
+  { accessorKey: "season", header: "فصل", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
+  { accessorKey: "state", header: "وضعیت", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
   {
     accessorKey: "purchaseCount",
-    header: "Purchases",
-    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString()}</span>,
+    header: "خریدها",
+    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString("fa-IR")}</span>,
   },
   {
     accessorKey: "revenue",
-    header: "Revenue",
-    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString()}</span>,
+    header: "درآمد",
+    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString("fa-IR")}</span>,
   },
 ];
 
@@ -365,25 +365,25 @@ function RotationCard({ rotation, onChanged }: { rotation: MarketRotation; onCha
         </div>
         <div className="grid grid-cols-2 gap-2 text-muted-foreground">
           <div>
-            Starts <span className="text-foreground">{new Date(rotation.startsAt).toLocaleString()}</span>
+            شروع <span className="text-foreground">{new Date(rotation.startsAt).toLocaleString("fa-IR")}</span>
           </div>
           <div>
-            Created by <span className="font-mono text-foreground">{rotation.createdBy}</span>
+            ساخته‌ی <span className="font-mono text-foreground">{rotation.createdBy}</span>
           </div>
           <div>
-            Reviewed by <span className="font-mono text-foreground">{rotation.reviewedBy ?? "—"}</span>
+            بررسی‌شده توسط <span className="font-mono text-foreground">{rotation.reviewedBy ?? "—"}</span>
           </div>
           <div>
             Published{" "}
-            <span className="text-foreground">{rotation.publishedAt ? new Date(rotation.publishedAt).toLocaleString() : "—"}</span>
+            <span className="text-foreground">{rotation.publishedAt ? new Date(rotation.publishedAt).toLocaleString("fa-IR") : "—"}</span>
           </div>
         </div>
         {publishable && can("marketplace.manage") && session ? (
           <ReasonDialog
-            trigger={<Button size="sm" variant="outline">Publish</Button>}
+            trigger={<Button size="sm" variant="outline">انتشار</Button>}
             title={`Publish ${rotation.name}`}
-            description="Schedules the rotation for its start time. Settled purchases are immutable — the rotation can no longer be edited after activation."
-            confirmLabel="Publish rotation"
+            description="چرخه از زمان شروعش فعال می‌شود و بعد از آن دیگر عوض نمی‌شود."
+            confirmLabel="انتشار چرخه"
             onConfirm={async (payload) => {
               await publishRotation(rotation.id, { adminId: session.adminId, displayName: session.displayName }, payload);
               toast.success(`${rotation.name} published`);
@@ -416,8 +416,8 @@ function Marketplace() {
   return (
     <div>
       <PageHeader
-        title="Marketplace & Content"
-        description="Item catalog with versioned balance changes, and marketplace rotations with a draft → review → publish workflow."
+        title="بازار"
+        description="فهرست آیتم‌ها با نسخه‌ها و چرخه‌های فروشگاه: پیش‌نویس، بررسی، انتشار."
       >
         {can("marketplace.manage") && (
           <Button
@@ -427,13 +427,13 @@ function Marketplace() {
               setEditorOpen(true);
             }}
           >
-            New item version
+            نسخه‌ی تازه‌ی آیتم
           </Button>
         )}
       </PageHeader>
 
       <Alert className="mb-4 border-amber-500/40 bg-amber-500/5">
-        <AlertTitle>Versioning rule</AlertTitle>
+        <AlertTitle>قانون نسخه</AlertTitle>
         <AlertDescription>
           Items used in historical fights are immutable — publish IRON_VEST_V2, never edit V1. The backend rejects balance
           changes to ACTIVE items with a 409; only the enabled flag may be toggled in place.
@@ -443,7 +443,7 @@ function Marketplace() {
       <DataTable
         columns={columns}
         data={catalog ?? []}
-        emptyMessage={catalog ? "No catalog items." : "Loading catalog…"}
+        emptyMessage={catalog ? "هنوز کالایی در فروشگاه نیست." : "Loading catalog…"}
         onRowClick={
           can("marketplace.manage")
             ? (item) => {
@@ -454,12 +454,12 @@ function Marketplace() {
         }
       />
 
-      <h2 className="mb-3 mt-8 text-sm font-semibold tracking-tight">Rotations</h2>
+      <h2 className="mb-3 mt-8 text-sm font-semibold tracking-tight">چرخه‌های فروشگاه</h2>
       <div className="grid gap-4 lg:grid-cols-3">
         {rotations.map((rot) => (
           <RotationCard key={rot.id} rotation={rot} onChanged={load} />
         ))}
-        {!rotations.length && <p className="text-sm text-muted-foreground">Loading rotations…</p>}
+        {!rotations.length && <p className="text-sm text-muted-foreground">یک لحظه…</p>}
       </div>
 
       <ItemEditorDialog item={editing} open={editorOpen} onOpenChange={setEditorOpen} onSaved={load} />

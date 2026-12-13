@@ -39,19 +39,19 @@ function HealthOverview({ health }: { health: SystemHealth }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
-        <StatCard label="API uptime" value={`${health.apiUptimePct.toFixed(2)}%`} />
+        <StatCard label="سالم بودن API" value={`${health.apiUptimePct.toFixed(2)}%`} />
         <StatCard label="CPU" value={`${health.cpuPct}%`} tone={pctTone(health.cpuPct)} />
         <StatCard label="RAM" value={`${health.ramPct}%`} tone={pctTone(health.ramPct)} />
         <StatCard label="Disk" value={`${health.diskPct}%`} tone={pctTone(health.diskPct)} />
         <StatCard
-          label="PG connections"
+          label="اتصال‌های پایگاه داده"
           value={`${health.pgConnections}/${health.pgMaxConnections}`}
           tone={health.pgConnections / health.pgMaxConnections > 0.8 ? "warn" : "default"}
         />
-        <StatCard label="PG latency" value={`${health.pgLatencyMs} ms`} />
+        <StatCard label="تأخیر پایگاه داده" value={`${health.pgLatencyMs} ms`} />
         <Card className="gap-0 py-0">
           <CardContent className="px-4 py-3">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Workers</div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">کارگرها</div>
             <div className="mt-2">
               <StatusBadge value={health.workerStatus} />
             </div>
@@ -62,36 +62,36 @@ function HealthOverview({ health }: { health: SystemHealth }) {
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Nightly job</CardTitle>
+            <CardTitle className="text-sm">کار شبانه</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-3">
-            <Field label="Last run">{new Date(health.nightlyJob.lastRunAt).toLocaleString()}</Field>
+            <Field label="آخرین اجرا">{new Date(health.nightlyJob.lastRunAt).toLocaleString("fa-IR")}</Field>
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Status</div>
+              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">وضعیت</div>
               <div className="mt-1">
                 <StatusBadge value={health.nightlyJob.status} />
               </div>
             </div>
-            <Field label="Duration">{health.nightlyJob.durationSec}s</Field>
+            <Field label="مدت">{health.nightlyJob.durationSec}s</Field>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Backups</CardTitle>
+            <CardTitle className="text-sm">پشتیبان‌ها</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Last success">{new Date(health.backup.lastSuccessAt).toLocaleString()}</Field>
-              <Field label="Size">{health.backup.sizeMb.toLocaleString()} MB</Field>
-              <Field label="Last restore test">{new Date(health.backup.lastRestoreTestAt).toLocaleString()}</Field>
+              <Field label="آخرین موفق">{new Date(health.backup.lastSuccessAt).toLocaleString("fa-IR")}</Field>
+              <Field label="حجم">{health.backup.sizeMb.toLocaleString("fa-IR")} MB</Field>
+              <Field label="آخرین آزمایش بازیابی">{new Date(health.backup.lastRestoreTestAt).toLocaleString("fa-IR")}</Field>
             </div>
             {health.backup.overdue && (
               <Alert variant="destructive">
                 <AlertTriangle />
-                <AlertTitle>Backup overdue</AlertTitle>
+                <AlertTitle>پشتیبان عقب افتاده</AlertTitle>
                 <AlertDescription>
-                  The last successful backup is older than the required interval. Investigate the backup job immediately.
+                  آخرین پشتیبان موفق قدیمی‌تر از حد مجاز است. همین الان بررسی کنید.
                 </AlertDescription>
               </Alert>
             )}
@@ -101,17 +101,17 @@ function HealthOverview({ health }: { health: SystemHealth }) {
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle className="text-sm">RPC providers</CardTitle>
+          <CardTitle className="text-sm">سرویس‌های بلاک‌چین</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Latency</TableHead>
+                  <TableHead>اسم</TableHead>
+                  <TableHead>نقش</TableHead>
+                  <TableHead>وضعیت</TableHead>
+                  <TableHead className="text-right">تأخیر</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,7 +130,7 @@ function HealthOverview({ health }: { health: SystemHealth }) {
               </TableBody>
             </Table>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">RPC secrets are never exposed here.</p>
+          <p className="mt-2 text-xs text-muted-foreground">کلیدهای سرویس‌ها این‌جا نشان داده نمی‌شوند.</p>
         </CardContent>
       </Card>
     </>
@@ -152,11 +152,10 @@ function EmergencyOperations({
     <section className="mt-6 rounded-lg border border-red-500/40 p-4">
       <div className="flex items-center gap-2">
         <AlertTriangle className="size-4 text-red-400" />
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-red-400">Emergency operations</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-red-400">دکمه‌های اضطراری</h2>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Pausing a subsystem takes effect immediately and is written to the immutable audit log. Critical actions may
-        require a second admin (two-man rule enforced by backend).
+        بستن هر بخش همان لحظه اعمال و ثبت می‌شود. کارهای خیلی حساس ممکن است تأیید نفر دوم بخواهند.
       </p>
       <div className="mt-3 divide-y rounded-md border border-red-500/20">
         {subsystems.map((sub) => (
@@ -169,8 +168,8 @@ function EmergencyOperations({
             <div className="min-w-0 flex-1 text-xs text-muted-foreground">
               {sub.paused ? (
                 <span>
-                  Paused by <span className="font-medium text-foreground">{sub.pausedBy}</span>
-                  {sub.pausedAt ? ` · ${new Date(sub.pausedAt).toLocaleString()}` : ""}
+                  بسته‌شده توسط <span className="font-medium text-foreground">{sub.pausedBy}</span>
+                  {sub.pausedAt ? `، ${new Date(sub.pausedAt).toLocaleString("fa-IR")}` : ""}
                   {sub.pauseReason ? (
                     <>
                       <br />
@@ -179,25 +178,25 @@ function EmergencyOperations({
                   ) : null}
                 </span>
               ) : (
-                "Operating normally."
+                "عادی کار می‌کند."
               )}
             </div>
             {can("emergency.execute") && (
               <ReasonDialog
                 trigger={
                   sub.paused ? (
-                    <Button size="sm" variant="outline">Resume</Button>
+                    <Button size="sm" variant="outline">ادامه</Button>
                   ) : (
-                    <Button size="sm" variant="destructive">Pause</Button>
+                    <Button size="sm" variant="destructive">ببند</Button>
                   )
                 }
-                title={`${sub.paused ? "Resume" : "Pause"} ${sub.label}`}
+                title={`${sub.paused ? "راه انداختن دوباره‌ی" : "متوقف کردن"} ${sub.label}`}
                 description={
                   sub.paused
-                    ? `Restores normal operation for ${sub.label}. The pause remains in the audit log.`
-                    : `Immediately halts ${sub.label}. Players are affected until the subsystem is resumed.`
+                    ? `${sub.label} دوباره راه می‌افتد. توقفش در کارنامه می‌ماند.`
+                    : `${sub.label} همین حالا می‌ایستد و تا وقتی دوباره راهش نیندازید بازیکن‌ها اثرش را می‌بینند.`
                 }
-                confirmLabel={sub.paused ? "Resume subsystem" : "Pause subsystem"}
+                confirmLabel={sub.paused ? "راه انداختن دوباره" : "متوقف کردن"}
                 destructive={!sub.paused}
                 onConfirm={async (payload) => {
                   await setEmergencyPause(sub.key, !sub.paused, admin, payload);
@@ -244,8 +243,8 @@ function System() {
   return (
     <div>
       <PageHeader
-        title="System Health"
-        description="Infrastructure, nightly job, backups, and RPC provider monitoring."
+        title="سلامت سیستم"
+        description="سرورها، کار شبانه، پشتیبان‌ها و سرویس‌های بلاک‌چین."
       />
       <HealthOverview health={health} />
       <EmergencyOperations subsystems={subsystems} onChanged={load} />

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 const columns: ColumnDef<InventoryItem, unknown>[] = [
   {
     accessorKey: "name",
-    header: "Item",
+    header: "آیتم",
     cell: ({ row }) => (
       <div>
         <div className="font-medium">{row.original.name}</div>
@@ -21,47 +21,47 @@ const columns: ColumnDef<InventoryItem, unknown>[] = [
   },
   {
     accessorKey: "rarity",
-    header: "Rarity",
+    header: "کمیابی",
     cell: ({ getValue }) => <StatusBadge value={String(getValue())} />,
   },
   {
     accessorKey: "slot",
-    header: "Slot",
+    header: "جا",
     cell: ({ getValue }) => <span className="font-mono text-xs uppercase">{String(getValue())}</span>,
   },
   {
     accessorKey: "acquiredAt",
-    header: "Acquired",
+    header: "گرفته شده",
     cell: ({ getValue }) => (
       <span className="text-xs text-muted-foreground">
-        {new Date(String(getValue())).toLocaleString()}
+        {new Date(String(getValue())).toLocaleString("fa-IR")}
       </span>
     ),
   },
   {
     accessorKey: "purchaseSource",
-    header: "Source",
+    header: "از کجا",
     cell: ({ getValue }) => <StatusBadge value={String(getValue())} />,
   },
   {
     accessorKey: "currency",
-    header: "Currency",
+    header: "واحد پول",
     cell: ({ getValue }) => (
       <span className="font-mono text-xs">{getValue() ? String(getValue()) : "—"}</span>
     ),
   },
   {
     accessorKey: "pricePaid",
-    header: "Price paid",
+    header: "قیمت پرداختی",
     cell: ({ getValue }) => (
       <span className="font-mono tabular-nums">
-        {getValue() === null ? "—" : Number(getValue()).toLocaleString()}
+        {getValue() === null ? "—" : Number(getValue()).toLocaleString("fa-IR")}
       </span>
     ),
   },
   {
     accessorKey: "equipped",
-    header: "Equipped",
+    header: "پوشیده",
     cell: ({ getValue }) =>
       getValue() ? <StatusBadge value="EQUIPPED" /> : <span className="text-xs text-muted-foreground">—</span>,
   },
@@ -74,7 +74,7 @@ export function InventoryTab({ userId }: { userId: string }) {
   useEffect(() => {
     getUserInventory(userId)
       .then(setItems)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load inventory"));
+      .catch((e) => setError(e instanceof Error ? e.message : "کوله‌پشتی بار نشد"));
   }, [userId]);
 
   if (error) {
@@ -88,9 +88,9 @@ export function InventoryTab({ userId }: { userId: string }) {
   return (
     <div>
       <p className="mb-3 text-xs text-muted-foreground">
-        Admins cannot add paid equipment directly — use Grant.
+        مدیر نمی‌تواند تجهیزات پولی را مستقیم بدهد؛ از «دادن آیتم» استفاده کنید.
       </p>
-      <DataTable columns={columns} data={items} emptyMessage="Inventory is empty." />
+      <DataTable columns={columns} data={items} emptyMessage="کوله‌پشتی خالی است." />
     </div>
   );
 }

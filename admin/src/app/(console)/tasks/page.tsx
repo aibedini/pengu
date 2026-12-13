@@ -53,14 +53,14 @@ const missionSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Z0-9_]+$/, "Uppercase snake-case code required, e.g. DAILY_LOGIN"),
-  title: z.string().trim().min(2, "Title is required"),
+  title: z.string().trim().min(2, "عنوان لازم است"),
   description: z.string().trim().min(10, "Description is required (min 10 characters)"),
   trigger: z.enum(TRIGGERS),
   target: z.number().int().min(1, "Target must be ≥ 1"),
   rewardType: z.enum(REWARD_TYPES),
   rewardAmount: z.number().int().min(1, "Reward amount must be ≥ 1"),
-  startsAt: z.string().min(1, "Start is required"),
-  endsAt: z.string().min(1, "End is required"),
+  startsAt: z.string().min(1, "زمان شروع لازم است"),
+  endsAt: z.string().min(1, "زمان پایان لازم است"),
   maxCompletionsPerUser: z.number().int().min(1, "Must be ≥ 1"),
   enabled: z.boolean(),
 });
@@ -178,47 +178,46 @@ function MissionEditorDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{mission ? `Edit ${mission.code}` : "New mission"}</DialogTitle>
+            <DialogTitle>{mission ? `Edit ${mission.code}` : "مأموریت تازه"}</DialogTitle>
             <DialogDescription>
-              Prep-point rewards are capped by MAX_DAILY_PREP — the backend rejects out-of-range values. Saving requires an
-              audited reason.
+              جایزه‌ی امتیاز آمادگی سقف روزانه دارد و سرور عدد بیرون از بازه را قبول نمی‌کند.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={submit} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="code">Code</Label>
+                <Label htmlFor="code">کد</Label>
                 <Input id="code" className="font-mono" placeholder="DAILY_LOGIN" disabled={!!mission} {...register("code")} />
                 {errors.code ? <p className="text-xs text-red-400">{errors.code.message}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
+                <Label htmlFor="title">عنوان</Label>
                 <Input id="title" placeholder="Daily Login" {...register("title")} />
                 {errors.title ? <p className="text-xs text-red-400">{errors.title.message}</p> : null}
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">توضیح</Label>
               <Textarea id="description" {...register("description")} />
               {errors.description ? <p className="text-xs text-red-400">{errors.description.message}</p> : null}
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Controller control={control} name="trigger" render={({ field }) => (
-                <EnumSelect label="Trigger" value={field.value} onChange={field.onChange} options={TRIGGERS} />
+                <EnumSelect label="شرط" value={field.value} onChange={field.onChange} options={TRIGGERS} />
               )} />
               <div className="space-y-2">
-                <Label htmlFor="target">Target</Label>
+                <Label htmlFor="target">روی</Label>
                 <Input id="target" type="number" className="font-mono" {...register("target", { valueAsNumber: true })} />
                 {errors.target ? <p className="text-xs text-red-400">{errors.target.message}</p> : null}
               </div>
               <Controller control={control} name="rewardType" render={({ field }) => (
-                <EnumSelect label="Reward type" value={field.value} onChange={field.onChange} options={REWARD_TYPES} />
+                <EnumSelect label="نوع جایزه" value={field.value} onChange={field.onChange} options={REWARD_TYPES} />
               )} />
               <div className="space-y-2">
                 <Label htmlFor="rewardAmount">
                   Reward amount
                   {rewardType === "PREP_POINTS" ? (
-                    <span className="ml-1 text-[10px] uppercase tracking-wider text-amber-400">capped</span>
+                    <span className="ml-1 text-[10px] uppercase tracking-wider text-amber-400">سقف‌دار</span>
                   ) : null}
                 </Label>
                 <Input id="rewardAmount" type="number" className="font-mono" {...register("rewardAmount", { valueAsNumber: true })} />
@@ -227,17 +226,17 @@ function MissionEditorDialog({
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div className="space-y-2">
-                <Label htmlFor="startsAt">Starts</Label>
+                <Label htmlFor="startsAt">شروع</Label>
                 <Input id="startsAt" type="datetime-local" className="font-mono text-xs" {...register("startsAt")} />
                 {errors.startsAt ? <p className="text-xs text-red-400">{errors.startsAt.message}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="endsAt">Ends</Label>
+                <Label htmlFor="endsAt">پایان</Label>
                 <Input id="endsAt" type="datetime-local" className="font-mono text-xs" {...register("endsAt")} />
                 {errors.endsAt ? <p className="text-xs text-red-400">{errors.endsAt.message}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="maxCompletionsPerUser">Max / user</Label>
+                <Label htmlFor="maxCompletionsPerUser">حداکثر برای هر نفر</Label>
                 <Input
                   id="maxCompletionsPerUser"
                   type="number"
@@ -250,7 +249,7 @@ function MissionEditorDialog({
               </div>
               <Controller control={control} name="enabled" render={({ field }) => (
                 <EnumSelect
-                  label="Enabled"
+                  label="روشن"
                   value={field.value ? "ENABLED" : "DISABLED"}
                   onChange={(v) => field.onChange(v === "ENABLED")}
                   options={["ENABLED", "DISABLED"]}
@@ -262,9 +261,9 @@ function MissionEditorDialog({
             ) : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                بی‌خیال
               </Button>
-              <Button type="submit">Continue</Button>
+              <Button type="submit">ادامه</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -278,14 +277,14 @@ function MissionEditorDialog({
             </span>
           }
           title={`Save ${pending.code}`}
-          description="This creates or updates a mission and is recorded in the immutable audit log."
-          confirmLabel="Save mission"
+          description="مأموریت ساخته یا به‌روز می‌شود."
+          confirmLabel="ذخیره‌ی مأموریت"
           onConfirm={async (payload) => {
             try {
               await saveMission(pending, { adminId: session.adminId, displayName: session.displayName }, payload);
             } catch (err) {
               // Surface backend safe-range errors (e.g. PREP_POINTS > cap) in the editor dialog.
-              setServerError(err instanceof Error ? err.message : "Save failed");
+              setServerError(err instanceof Error ? err.message : "ذخیره نشد");
               setPending(null);
               return;
             }
@@ -305,7 +304,7 @@ function PrepDistribution({ metrics }: { metrics: MissionMetrics }) {
   return (
     <Card className="mt-4">
       <CardHeader>
-        <CardTitle className="text-sm">Daily prep-point distribution</CardTitle>
+        <CardTitle className="text-sm">پخش امتیاز آمادگی روزانه</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex h-36 items-end gap-3">
@@ -315,7 +314,7 @@ function PrepDistribution({ metrics }: { metrics: MissionMetrics }) {
               <div
                 className="w-full rounded-t bg-sky-500/30 ring-1 ring-sky-500/40"
                 style={{ height: `${Math.max(4, (b.users / max) * 100)}%` }}
-                title={`${b.users} users at ${b.points} prep points`}
+                title={`${b.users} نفر با ${b.points} امتیاز آمادگی`}
               />
               <span className="font-mono text-[10px] tabular-nums">{b.points}p</span>
             </div>
@@ -328,37 +327,37 @@ function PrepDistribution({ metrics }: { metrics: MissionMetrics }) {
 
 function missionColumns(onEdit: (m: Mission) => void, canManage: boolean): ColumnDef<Mission, unknown>[] {
   const cols: ColumnDef<Mission, unknown>[] = [
-    { accessorKey: "code", header: "Code", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
-    { accessorKey: "title", header: "Title", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
-    { accessorKey: "trigger", header: "Trigger", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
-    { accessorKey: "target", header: "Target", cell: ({ getValue }) => <span className="font-mono tabular-nums">{String(getValue())}</span> },
+    { accessorKey: "code", header: "کد", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
+    { accessorKey: "title", header: "عنوان", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
+    { accessorKey: "trigger", header: "شرط", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
+    { accessorKey: "target", header: "روی", cell: ({ getValue }) => <span className="font-mono tabular-nums">{String(getValue())}</span> },
     {
       id: "reward",
-      header: "Reward",
+      header: "جایزه",
       cell: ({ row }) => (
         <span className="font-mono tabular-nums">
-          {row.original.rewardAmount.toLocaleString()}{" "}
+          {row.original.rewardAmount.toLocaleString("fa-IR")}{" "}
           <span className="text-xs text-muted-foreground">{row.original.rewardType.replace(/_/g, " ")}</span>
         </span>
       ),
     },
     {
       id: "window",
-      header: "Window",
+      header: "بازه",
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
-          {new Date(row.original.startsAt).toLocaleDateString()} – {new Date(row.original.endsAt).toLocaleDateString()}
+          {new Date(row.original.startsAt).toLocaleDateString("fa-IR")} – {new Date(row.original.endsAt).toLocaleDateString("fa-IR")}
         </span>
       ),
     },
     {
       accessorKey: "maxCompletionsPerUser",
-      header: "Max/user",
+      header: "حداکثر/نفر",
       cell: ({ getValue }) => <span className="font-mono tabular-nums">{String(getValue())}</span>,
     },
     {
       accessorKey: "enabled",
-      header: "Enabled",
+      header: "روشن",
       cell: ({ getValue }) => <StatusBadge value={getValue() ? "ENABLED" : "DISABLED"} />,
     },
   ];
@@ -368,7 +367,7 @@ function missionColumns(onEdit: (m: Mission) => void, canManage: boolean): Colum
       header: "",
       cell: ({ row }) => (
         <Button size="sm" variant="ghost" onClick={() => onEdit(row.original)}>
-          Edit
+          ویرایش
         </Button>
       ),
     });
@@ -403,32 +402,32 @@ function Tasks() {
   return (
     <div>
       <PageHeader
-        title="Daily Tasks & Missions"
-        description="Mission manager with prep-point safe-range validation and farming detection."
+        title="مأموریت‌ها"
+        description="مأموریت‌های روزانه با سقف امن جایزه و تشخیص سوءاستفاده."
       >
         {canManage && (
           <Button size="sm" onClick={() => openEditor(null)}>
-            New mission
+            مأموریت تازه
           </Button>
         )}
       </PageHeader>
 
       {metrics ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <StatCard label="Completion rate" value={`${metrics.completionRatePct}%`} />
-          <StatCard label="Avg tasks / user" value={metrics.avgTasksPerUser} />
-          <StatCard label="Rewards today" value={metrics.rewardsIssuedToday.toLocaleString()} />
+          <StatCard label="درصد انجام" value={`${metrics.completionRatePct}%`} />
+          <StatCard label="میانگین مأموریت هر نفر" value={metrics.avgTasksPerUser} />
+          <StatCard label="جایزه‌های امروز" value={metrics.rewardsIssuedToday.toLocaleString("fa-IR")} />
           <StatCard
-            label="Farming flags"
+            label="پرچم سوءاستفاده"
             value={metrics.suspiciousFarmingFlags}
             tone={metrics.suspiciousFarmingFlags > 0 ? "warn" : "default"}
-            hint="suspicious activity"
+            hint="کار مشکوک"
           />
-          <StatCard label="Daily prep cap" value={metrics.dailyPrepCap} hint="MAX_DAILY_PREP" />
-          <StatCard label="Combat boost cap" value={`${metrics.maxEffectiveCombatBoostPct}%`} hint="max effective" />
+          <StatCard label="سقف آمادگی روزانه" value={metrics.dailyPrepCap} hint="MAX_DAILY_PREP" />
+          <StatCard label="سقف تقویت مبارزه" value={`${metrics.maxEffectiveCombatBoostPct}%`} hint="حداکثر اثر" />
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Loading metrics…</p>
+        <p className="text-sm text-muted-foreground">یک لحظه…</p>
       )}
 
       {metrics ? <PrepDistribution metrics={metrics} /> : null}
@@ -437,7 +436,7 @@ function Tasks() {
         <DataTable
           columns={missionColumns(openEditor, canManage)}
           data={missions ?? []}
-          emptyMessage={missions ? "No missions configured." : "Loading missions…"}
+          emptyMessage={missions ? "هنوز مأموریتی تعریف نشده." : "Loading missions…"}
         />
       </div>
 

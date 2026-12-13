@@ -149,6 +149,58 @@ backend (`apps/api`) currently exposes **zero** `/admin/v1` endpoints. Build all
 | POST | `/admin/v1/admins/{id}/reactivate` | `admins.manage` | DISABLED → ACTIVE |
 | POST | `/admin/v1/admins/{id}/revoke-sessions` | `admins.manage` | force sign-out on next request |
 
+## A15 — Game administration (GameForge-style tools)
+
+Built in `apps/api/internal/httpapi/admin_game.go`, migration `000035_admin_game`. Every POST needs
+a `reason` (3–2000 chars), takes an optional `reference`, needs step-up, runs in one transaction with
+its `admin_audit_events` row, and returns 204 (409 when the game state no longer allows it).
+Goods change only through the hideout service; coins are never touched here (grants and ledger
+stay in A3/A7).
+
+Roles added: `GAME_MASTER` (game, goods, sanctions, moderation, missions; no money, no admins, no
+config publish), `SUPPORT` (sees everything game-side, changes nothing), `MODERATOR` (chat, rename,
+mutes up to a week). Permissions added: `game.view`, `game.manage`, `economy.goods`,
+`sanctions.view`, `sanctions.mute`, `sanctions.ban`, `moderation.view`, `moderation.act`. The matrix
+is `admin.RolePermissions()`; `admin/src/lib/permissions.ts` mirrors it and `GET /admin/v1/roles`
+serves it.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/admin/v1/roles` | any admin | `{roles:[{role,permissions}], permissions}` |
+| GET / POST / DELETE | `/admin/v1/auth/tours` | any admin | guided tours seen `{seen:[]}`; POST `{tour}`; DELETE resets |
+| GET | `/admin/v1/game/overview` | `game.view` | city counters |
+| GET | `/admin/v1/game/districts` | `game.view` | per-district rows |
+| GET | `/admin/v1/game/families?q=` | `game.view` | families list |
+| GET | `/admin/v1/game/families/{id}` | `game.view` | members, requests, heists, last 50 chat lines |
+| POST | `/admin/v1/game/families/{id}/edit` | `game.manage` | `{name,tag,motto,open}` → `ADMIN_FAMILY_EDIT` |
+| POST | `/admin/v1/game/families/{id}/kick` | `game.manage` | `{userId}` (not the boss) → `ADMIN_FAMILY_KICK` |
+| POST | `/admin/v1/game/families/{id}/boss` | `game.manage` | `{userId}`; old boss → underboss → `ADMIN_FAMILY_BOSS` |
+| GET | `/admin/v1/game/bounties?status=` | `game.view` | |
+| POST | `/admin/v1/game/bounties/{id}/cancel` | `game.manage` | refunds goods to poster → `ADMIN_BOUNTY_CANCEL` |
+| GET | `/admin/v1/game/heists?status=all` | `game.view` | |
+| POST | `/admin/v1/game/heists/{id}/cancel` | `game.manage` | → `ADMIN_HEIST_CANCEL` |
+| GET | `/admin/v1/game/jail` | `game.view` | |
+| GET | `/admin/v1/game/season` | `game.view` | dates, pass holders, top 20 |
+| GET | `/admin/v1/users/{id}/game` | `game.view` | hideouts, goods, builds, family, crime, VIP, streak |
+| POST | `/admin/v1/users/{id}/goods` | `economy.goods` | `{goods:{fish:±n,…}}`, \|n\| ≤ 1,000,000 → `ADMIN_GOODS_ADJUST` |
+| POST | `/admin/v1/users/{id}/finish-build` | `game.manage` | → `ADMIN_FINISH_BUILD` |
+| POST | `/admin/v1/users/{id}/jail/release` | `game.manage` | → `ADMIN_JAIL_RELEASE` |
+| POST | `/admin/v1/users/{id}/heat/reset` | `game.manage` | → `ADMIN_HEAT_RESET` |
+| POST | `/admin/v1/users/{id}/rename` | `moderation.act` | `{username}` → `ADMIN_RENAME_PLAYER` |
+| GET | `/admin/v1/moderation/messages?channel=&q=&user=&limit=` | `moderation.view` | dm, district, family chat |
+| POST | `/admin/v1/moderation/messages/{channel}/{id}/remove` | `moderation.act` | deletes the row; audit keeps the text → `ADMIN_REMOVE_MESSAGE` |
+| GET | `/admin/v1/sanctions?active=1` | `sanctions.view` | |
+| GET | `/admin/v1/users/{id}/sanctions` | `sanctions.view` | |
+| POST | `/admin/v1/users/{id}/sanctions` | `sanctions.mute` / `sanctions.ban` | `{kind:MUTE\|BAN, hours (0 = forever, ≤ 8760), publicNote}` → 201 `{id,until}`; mutes over 168h, forever and BAN need `sanctions.ban`; BAN signs the player out → `ADMIN_MUTE_PLAYER` / `ADMIN_BAN_PLAYER` |
+| POST | `/admin/v1/sanctions/{id}/lift` | same as above | → `ADMIN_UNMUTE_PLAYER` / `ADMIN_UNBAN_PLAYER` |
+
+Player side: a live BAN makes every player request return 403 `ACCOUNT_BANNED` and keeps the
+player out of the night fight; a live MUTE makes DM, district and family chat posts return 403
+`MUTED`. Notification kinds: `admin_gift`, `muted`, `renamed_by_admin`, `family_kicked_admin`.
+
+`GET /admin/v1/audit` also takes `q` (search reason, action, target, admin), `targetId` and
+`adminId`, and returns each row's `metadata`.
+
 ## Shared types
 
 All request/response payloads are defined in `admin/src/lib/types.ts` and

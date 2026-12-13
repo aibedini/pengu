@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
  * Real admin login. Runs the full WebAuthn ceremony against the backend:
  *   POST /admin/v1/auth/webauthn/challenge → navigator.credentials.get() →
  *   POST /admin/v1/auth/webauthn/verify → HttpOnly session cookie
- * First-time admins (INVITED status) use the "Enroll passkey" tab with their
+ * First-time admins (INVITED status) use the "ثبت کلید عبور" tab with their
  * one-time enrollment token (emailed by the backend during provisioning).
  * Player credentials are never accepted on this surface.
  */
@@ -77,24 +77,24 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mx-auto mb-2 text-3xl">🐧</div>
-          <CardTitle>Penguin World Admin</CardTitle>
+          <CardTitle>پنگو — اتاق فرمان</CardTitle>
           <CardDescription>
-            Separate admin surface · passkey required · all actions audited
+            فقط برای مدیرهای بازی. ورود با کلید عبور است و هر کاری ثبت می‌شود.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Tabs value={mode} onValueChange={(v) => { setMode(v as "login" | "enroll"); setError(null); }}>
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Sign in</TabsTrigger>
-              <TabsTrigger value="enroll">Enroll passkey</TabsTrigger>
+              <TabsTrigger value="login">ورود</TabsTrigger>
+              <TabsTrigger value="enroll">ساختن کلید عبور</TabsTrigger>
             </TabsList>
 
             <TabsContent value="login" className="space-y-4 pt-2">
               <div className="space-y-2">
-                <Label htmlFor="admin-handle">Admin handle</Label>
+                <Label htmlFor="admin-handle">شناسه‌ی مدیر</Label>
                 <Input
                   id="admin-handle"
-                  placeholder="e.g. ops.lead"
+                  placeholder="مثلاً ops.lead"
                   autoComplete="username"
                   value={handle}
                   onChange={(e) => setHandle(e.target.value)}
@@ -109,25 +109,25 @@ export default function LoginPage() {
 
             <TabsContent value="enroll" className="space-y-4 pt-2">
               <div className="space-y-2">
-                <Label htmlFor="enroll-handle">Admin handle</Label>
+                <Label htmlFor="enroll-handle">شناسه‌ی مدیر</Label>
                 <Input
                   id="enroll-handle"
-                  placeholder="e.g. ops.lead"
+                  placeholder="مثلاً ops.lead"
                   value={handle}
                   onChange={(e) => setHandle(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="enroll-token">Enrollment token</Label>
+                <Label htmlFor="enroll-token">کد ثبت‌نام</Label>
                 <Input
                   id="enroll-token"
-                  placeholder="One-time token from your invitation"
+                  placeholder="کد یک‌بارمصرفی که مدیر کل به شما داده"
                   className="font-mono"
                   value={enrollmentToken}
                   onChange={(e) => setEnrollmentToken(e.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Expires after 48h or once used. The token is single-use.
+                  این کد فقط یک بار کار می‌کند و بعد از ۴۸ ساعت باطل می‌شود.
                 </p>
               </div>
               <Button
@@ -137,7 +137,7 @@ export default function LoginPage() {
                 disabled={busy || !handle.trim() || !enrollmentToken.trim()}
               >
                 <KeyRound className="size-4" />
-                {busy ? "Waiting for passkey…" : "Enroll passkey"}
+                {busy ? "Waiting for passkey…" : "ثبت کلید عبور"}
               </Button>
             </TabsContent>
           </Tabs>
@@ -150,8 +150,7 @@ export default function LoginPage() {
 
           <div className="flex items-start gap-2 rounded-md border border-dashed p-3 text-xs text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-            WebAuthn/passkey only — no passwords, ever. Sessions are short-lived and every
-            sensitive action requires a recent step-up verification.
+            این‌جا رمز عبور نداریم؛ فقط کلید عبور (اثر انگشت، چهره یا کلید سخت‌افزاری). ورود کوتاه‌مدت است و برای کارهای حساس دوباره تأیید می‌خواهد.
           </div>
         </CardContent>
       </Card>

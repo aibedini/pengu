@@ -51,6 +51,8 @@ type Session struct {
 	UserID    string
 	ExpiresAt time.Time
 	CreatedAt time.Time
+	// Banned is true while an admin ban (player_sanctions) is in force.
+	Banned bool
 }
 
 // Store wraps a pgx connection pool.
@@ -276,13 +278,15 @@ func (s *Store) GetSessionUser(ctx context.Context, tokenHash string) (User, Ses
 	var sess Session
 	err := s.pool.QueryRow(ctx,
 		`SELECT u.id, u.username::text, u.password_hash, u.created_at,
-		        s.id, s.user_id, s.expires_at, s.created_at
+		        s.id, s.user_id, s.expires_at, s.created_at,
+		        EXISTS (SELECT 1 FROM player_sanctions ps WHERE ps.user_id = u.id AND ps.kind = 'BAN'
+		                AND ps.lifted_at IS NULL AND (ps.until IS NULL OR ps.until > now()))
 		 FROM sessions s
 		 JOIN users u ON u.id = s.user_id
 		 WHERE s.token_hash = $1 AND s.expires_at > now()`,
 		tokenHash,
 	).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt,
-		&sess.ID, &sess.UserID, &sess.ExpiresAt, &sess.CreatedAt)
+		&sess.ID, &sess.UserID, &sess.ExpiresAt, &sess.CreatedAt, &sess.Banned)
 	if err != nil {
 		return User{}, Session{}, err
 	}

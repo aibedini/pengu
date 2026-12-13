@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export function DataTable<T>({
   columns,
   data,
-  emptyMessage = "No records.",
+  emptyMessage = "چیزی برای نشان دادن نیست.",
   onRowClick,
   rowClassName,
 }: {

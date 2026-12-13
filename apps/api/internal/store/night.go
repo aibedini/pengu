@@ -82,6 +82,8 @@ func (s *Store) ListActivePlayerIDs(ctx context.Context) ([]string, error) {
 		`SELECT a.user_id FROM admissions a
 		 JOIN player_stats ps ON ps.user_id = a.user_id
 		 WHERE a.status = $1
+		   AND NOT EXISTS (SELECT 1 FROM player_sanctions ps WHERE ps.user_id = a.user_id AND ps.kind = 'BAN'
+		                   AND ps.lifted_at IS NULL AND (ps.until IS NULL OR ps.until > now()))
 		 ORDER BY a.user_id`,
 		AdmissionActive,
 	)

@@ -46,12 +46,32 @@ const TONE: Record<string, string> = {
   DETECTED: "border-sky-500/40 bg-sky-500/10 text-sky-400",
   APPROVED: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
   BROADCAST: "border-violet-500/40 bg-violet-500/10 text-violet-400",
+  OPEN: "border-amber-500/40 bg-amber-500/10 text-amber-400",
+  CLAIMED: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
+  PLANNING: "border-sky-500/40 bg-sky-500/10 text-sky-400",
+  DONE: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
+  BAN: "border-red-500/40 bg-red-500/10 text-red-400",
+  MUTE: "border-amber-500/40 bg-amber-500/10 text-amber-400",
+  LIFTED: "border-zinc-500/40 bg-zinc-500/10 text-zinc-400",
+};
+
+const FA: Record<string, string> = {
+  ACTIVE: "فعال", WAITLISTED: "در صف", INVITED: "دعوت‌شده", SUSPENDED: "معلق",
+  CRITICAL: "خیلی مهم", WARNING: "هشدار", INFO: "خبر",
+  CONFIRMED: "تأیید شد", CREDITED: "واریز شد", COMPLETED: "تمام شد", PENDING_REVIEW: "منتظر بررسی",
+  VERIFYING: "در حال بررسی", REQUESTED: "درخواست شده", REJECTED: "رد شد", FAILED: "ناموفق", CANCELLED: "لغو شد",
+  NOT_STARTED: "شروع نشده", LOCKING: "قفل کردن", MATCHMAKING: "جفت کردن", SIMULATING: "در حال مبارزه", SETTLING: "تسویه",
+  DRAFT: "پیش‌نویس", PUBLISHED: "منتشر شد", SUPERSEDED: "کنار رفته", PAUSED: "متوقف", RUNNING: "در جریان", OK: "سالم",
+  WIN: "برد", LOSS: "باخت", DRAW: "مساوی", OPERATIONAL: "سالم", DEGRADED: "کند", OUTAGE: "از کار افتاده",
+  WAITING: "در انتظار", EXPIRED: "تمام شد", DETECTED: "دیده شد", APPROVED: "تأیید شد", BROADCAST: "فرستاده شد",
+  OPEN: "باز", CLAIMED: "برده شد", PLANNING: "در حال چیدن", DONE: "تمام شد", BAN: "بن", MUTE: "سکوت",
+  LIFTED: "برداشته شد", PENDING: "در انتظار", DONE_OK: "موفق", NONE: "هیچ", RESTRICTED: "محدود",
 };
 
 export function StatusBadge({ value, className }: { value: string; className?: string }) {
   return (
-    <Badge variant="outline" className={cn("font-mono text-[10px] tracking-wide", TONE[value] ?? TONE.INFO, className)}>
-      {value.replace(/_/g, " ")}
+    <Badge variant="outline" className={cn("text-[11px]", TONE[value] ?? TONE.INFO, className)} title={value}>
+      {FA[value] ?? value.replace(/_/g, " ")}
     </Badge>
   );
 }

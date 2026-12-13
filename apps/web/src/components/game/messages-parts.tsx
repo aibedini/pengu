@@ -31,7 +31,7 @@ import { LoadingState } from "@/components/game/loading-state";
 import { buildingLabel } from "@/components/game/goods";
 import type { BuildingKey, GoodKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ago, duration, goodName, medalText, mentorName, mentorStep, num, signed } from "@/lib/fa";
+import { ago, dateTimeFa, duration, goodName, goodsList, medalText, mentorName, mentorStep, num, signed } from "@/lib/fa";
 
 const POLL_MS = 5000;
 
@@ -221,6 +221,10 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   heist_planned: Siren,
   heist_done: Siren,
   bailed: Siren,
+  admin_gift: Medal,
+  muted: ShieldAlert,
+  renamed_by_admin: ShieldAlert,
+  family_kicked_admin: Users,
 };
 
 export function describe(n: GameNotification): { text: string; href?: string } {
@@ -311,6 +315,16 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `${p.from} کمکت کرد؛ ساختت ${duration(Number(p.seconds))} زودتر تموم می‌شه`, href: "/hideout" };
     case "rivalry_accepted":
       return { text: `${p.from} حساب‌کشی رو قبول کرد. شب بعد روبه‌روی هم هستین`, href: "/war" };
+    case "admin_gift": {
+      const goods = (n.payload as { goods?: Record<string, number> }).goods ?? {};
+      return { text: `از طرف تیم بازی برات ${goodsList(goods)} رسید`, href: "/hideout" };
+    }
+    case "muted":
+      return { text: p.until ? `تا ${dateTimeFa(String(p.until))} نمی‌تونی پیام بفرستی${p.note ? `: ${p.note}` : ""}` : `فعلاً نمی‌تونی پیام بفرستی${p.note ? `: ${p.note}` : ""}` };
+    case "renamed_by_admin":
+      return { text: `تیم بازی اسمت رو کرد «${p.username}». اسم قبلی با قانون‌های بازی جور نبود` };
+    case "family_kicked_admin":
+      return { text: "تیم بازی تو رو از باندت بیرون آورد", href: "/family" };
     default:
       return { text: "یه خبر تازه داری" };
   }

@@ -68,6 +68,9 @@ func (s *Server) handleSendMessage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusTooManyRequests, CodeRateLimited, "too many messages, slow down")
 		return
 	}
+	if s.mutedOut(w, r.Context(), user.ID) {
+		return
+	}
 	var req messageRequest
 	if !decodeJSON(w, r, &req) {
 		return
@@ -102,6 +105,9 @@ func (s *Server) handlePostDistrictRoom(w http.ResponseWriter, r *http.Request) 
 	user := UserFromContext(r.Context())
 	if !s.messageLimiter.Allow(user.ID) {
 		writeError(w, http.StatusTooManyRequests, CodeRateLimited, "too many messages, slow down")
+		return
+	}
+	if s.mutedOut(w, r.Context(), user.ID) {
 		return
 	}
 	var req messageRequest

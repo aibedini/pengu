@@ -34,17 +34,17 @@ function FeatureFlagsCard({ flags, onChanged }: { flags: FeatureFlag[]; onChange
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm">Feature flags</CardTitle>
+        <CardTitle className="text-sm">کلیدهای روشن/خاموش</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Key</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>State</TableHead>
-                {can("config.publish") && <TableHead className="w-28 text-right">Action</TableHead>}
+                <TableHead>کلید</TableHead>
+                <TableHead>توضیح</TableHead>
+                <TableHead>وضعیت</TableHead>
+                {can("config.publish") && <TableHead className="w-28 text-right">کار</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -64,12 +64,12 @@ function FeatureFlagsCard({ flags, onChanged }: { flags: FeatureFlag[]; onChange
                       <ReasonDialog
                         trigger={
                           <Button size="sm" variant={flag.enabled ? "outline" : "default"}>
-                            {flag.enabled ? "Disable" : "Enable"}
+                            {flag.enabled ? "خاموش کن" : "روشن کن"}
                           </Button>
                         }
-                        title={`${flag.enabled ? "Disable" : "Enable"} ${flag.key}`}
+                        title={`${flag.enabled ? "خاموش کن" : "روشن کن"} ${flag.key}`}
                         description={flag.description}
-                        confirmLabel={flag.enabled ? "Disable flag" : "Enable flag"}
+                        confirmLabel={flag.enabled ? "خاموش کردن" : "روشن کردن"}
                         onConfirm={async (payload) => {
                           await toggleFeatureFlag(flag.key, !flag.enabled, admin, payload);
                           toast.success(`${flag.key} ${flag.enabled ? "disabled" : "enabled"}`);
@@ -102,10 +102,10 @@ function ConfigCard({ config, onChanged }: { config: GameConfig; onChanged: () =
         </div>
         {config.state === "DRAFT" && can("config.publish") && (
           <ReasonDialog
-            trigger={<Button size="sm">Publish</Button>}
+            trigger={<Button size="sm">انتشار</Button>}
             title={`Publish ${config.version}`}
-            description="Promotes this draft to the live game configuration. The currently published version is superseded; historical fights keep the version they were settled with."
-            confirmLabel="Publish config"
+            description="این پیش‌نویس تنظیمات زنده‌ی بازی می‌شود. نسخه‌ی قبلی کنار می‌رود؛ مبارزه‌های گذشته با همان نسخه‌ی خودشان می‌مانند."
+            confirmLabel="منتشر کن"
             onConfirm={async (payload) => {
               await publishConfig(config.version, admin, payload);
               toast.success(`${config.version} published`);
@@ -117,17 +117,17 @@ function ConfigCard({ config, onChanged }: { config: GameConfig; onChanged: () =
       <CardContent className="space-y-4">
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Created by</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">ساخته‌ی</div>
             <div className="mt-0.5 text-sm">{config.createdBy}</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Reviewed by</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">بررسی‌شده توسط</div>
             <div className="mt-0.5 text-sm">{config.reviewedBy ?? "—"}</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Published at</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">زمان انتشار</div>
             <div className="mt-0.5 font-mono text-xs tabular-nums">
-              {config.publishedAt ? new Date(config.publishedAt).toLocaleString() : "—"}
+              {config.publishedAt ? new Date(config.publishedAt).toLocaleString("fa-IR") : "—"}
             </div>
           </div>
         </div>
@@ -171,8 +171,8 @@ function Configuration() {
   return (
     <div>
       <PageHeader
-        title="Configuration & Feature Flags"
-        description="Versioned game configuration and runtime feature flags. Fights pin the exact config version used; publishing supersedes the previous version."
+        title="تنظیمات و کلیدها"
+        description="عددهای بازی نسخه دارند و هر مبارزه با نسخه‌ی خودش ثبت می‌شود. کلیدها بخشی از بازی را روشن یا خاموش می‌کنند."
       />
       <FeatureFlagsCard flags={flags} onChanged={load} />
       <div className="mt-4 space-y-4">

@@ -32,7 +32,7 @@ function BarRow({
       <div className="h-4 flex-1 overflow-hidden rounded-sm bg-muted">
         <div className={`h-full rounded-sm ${tone}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums">{value.toLocaleString()}</span>
+      <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums">{value.toLocaleString("fa-IR")}</span>
     </div>
   );
 }
@@ -48,22 +48,22 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 const itemColumns: ColumnDef<ItemPerformance, unknown>[] = [
   {
     accessorKey: "itemCode",
-    header: "Item",
+    header: "آیتم",
     cell: ({ getValue }) => <span className="font-mono text-xs font-medium">{String(getValue())}</span>,
   },
   {
     accessorKey: "pickRatePct",
-    header: "Pick rate",
+    header: "میزان انتخاب",
     cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toFixed(1)}%</span>,
   },
   {
     accessorKey: "winRatePct",
-    header: "Win rate",
+    header: "درصد برد",
     cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toFixed(1)}%</span>,
   },
   {
     accessorKey: "ratingAdjustedDelta",
-    header: "Rating-adj Δ",
+    header: "اختلاف با رتبه",
     cell: ({ getValue }) => {
       const delta = Number(getValue());
       return (
@@ -77,7 +77,7 @@ const itemColumns: ColumnDef<ItemPerformance, unknown>[] = [
   },
   {
     accessorKey: "overpoweredFlag",
-    header: "Balance flag",
+    header: "پرچم تعادل",
     cell: ({ getValue }) =>
       getValue() ? (
         <StatusBadge value="OVERPOWERED" className="border-red-500/40 bg-red-500/10 text-red-400" />
@@ -124,27 +124,27 @@ function Analytics() {
   return (
     <div>
       <PageHeader
-        title="Analytics"
-        description="Product funnels, economy flows, and game-balance telemetry."
+        title="آمار"
+        description="قیف ورود، گردش اقتصاد و عددهای تعادل بازی."
       />
 
-      <SectionTitle>Product</SectionTitle>
+      <SectionTitle>محصول</SectionTitle>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Daily active users" value={data.dailyActiveUsers.toLocaleString()} />
-        <StatCard label="Activation rate" value={`${data.activationRatePct}%`} />
-        <StatCard label="Fight participation" value={`${data.dailyFightParticipationPct}%`} hint="of DAU, daily" />
-        <StatCard label="Marketplace conversion" value={`${data.marketplaceConversionPct}%`} />
-        <StatCard label="Avg item spend" value={data.avgItemSpend.toLocaleString()} hint="coins per purchase" />
-        <StatCard label="Retention D1" value={`${data.retentionD1Pct}%`} />
-        <StatCard label="Retention D7" value={`${data.retentionD7Pct}%`} />
-        <StatCard label="Retention D30" value={`${data.retentionD30Pct ?? 0}%`} />
-        <StatCard label="Task completion" value={`${data.taskCompletionPct}%`} />
+        <StatCard label="بازیکن فعال روزانه" value={data.dailyActiveUsers.toLocaleString("fa-IR")} />
+        <StatCard label="درصد فعال شدن" value={`${data.activationRatePct}%`} />
+        <StatCard label="شرکت در مبارزه" value={`${data.dailyFightParticipationPct}%`} hint="از فعال‌های روز" />
+        <StatCard label="خرید از بازار" value={`${data.marketplaceConversionPct}%`} />
+        <StatCard label="میانگین خرید" value={data.avgItemSpend.toLocaleString("fa-IR")} hint="سکه برای هر خرید" />
+        <StatCard label="برگشت روز بعد" value={`${data.retentionD1Pct}%`} />
+        <StatCard label="برگشت هفته‌ی بعد" value={`${data.retentionD7Pct}%`} />
+        <StatCard label="برگشت ماه بعد" value={`${data.retentionD30Pct ?? 0}%`} />
+        <StatCard label="انجام مأموریت" value={`${data.taskCompletionPct}%`} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Activation funnel</CardTitle>
+            <CardTitle className="text-sm">قیف ورود</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.funnel.map((stage) => (
@@ -155,18 +155,18 @@ function Analytics() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Win / loss distribution</CardTitle>
+            <CardTitle className="text-sm">پخش برد و باخت</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <BarRow label="Wins" value={data.winLossDistribution.wins} max={winLossMax} tone="bg-emerald-500/60" />
-            <BarRow label="Losses" value={data.winLossDistribution.losses} max={winLossMax} tone="bg-red-500/60" />
-            <BarRow label="Draws" value={data.winLossDistribution.draws} max={winLossMax} tone="bg-zinc-500/60" />
+            <BarRow label="بردها" value={data.winLossDistribution.wins} max={winLossMax} tone="bg-emerald-500/60" />
+            <BarRow label="باخت‌ها" value={data.winLossDistribution.losses} max={winLossMax} tone="bg-red-500/60" />
+            <BarRow label="مساوی‌ها" value={data.winLossDistribution.draws} max={winLossMax} tone="bg-zinc-500/60" />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Rating buckets</CardTitle>
+            <CardTitle className="text-sm">دسته‌های رتبه</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.ratingBuckets.map((bucket) => (
@@ -178,19 +178,19 @@ function Analytics() {
 
       {ret && (
         <>
-          <SectionTitle>Retention</SectionTitle>
+          <SectionTitle>ماندگاری</SectionTitle>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <StatCard label="Active today" value={ret.dau.toLocaleString()} />
-            <StatCard label="Active 7 days" value={ret.wau.toLocaleString()} />
-            <StatCard label="Active 30 days" value={ret.mau.toLocaleString()} />
+            <StatCard label="فعال امروز" value={ret.dau.toLocaleString("fa-IR")} />
+            <StatCard label="فعال ۷ روز" value={ret.wau.toLocaleString("fa-IR")} />
+            <StatCard label="فعال ۳۰ روز" value={ret.mau.toLocaleString("fa-IR")} />
             {ret.retention.map((p) => (
-              <StatCard key={p.day} label={`Came back day ${p.day}`} value={`${p.percent}%`} hint={`${p.back} of ${p.cohort} sign-ups (last 60 days)`} />
+              <StatCard key={p.day} label={`برگشت در روز ${p.day}`} value={`${p.percent}%`} hint={`${p.back} of ${p.cohort} sign-ups (last 60 days)`} />
             ))}
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Where players stop (ever reached)</CardTitle>
+                <CardTitle className="text-sm">بازیکن‌ها کجا ول می‌کنند</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {ret.funnel.map((s) => (
@@ -200,10 +200,10 @@ function Analytics() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Daily sign-up cohorts</CardTitle>
+                <CardTitle className="text-sm">ثبت‌نام‌های هر روز</CardTitle>
               </CardHeader>
               <CardContent className="space-y-1 text-xs">
-                {ret.cohorts.length === 0 && <p className="text-muted-foreground">No sign-ups in the last 14 days.</p>}
+                {ret.cohorts.length === 0 && <p className="text-muted-foreground">در ۱۴ روز گذشته ثبت‌نامی نبوده.</p>}
                 {ret.cohorts.map((c) => (
                   <div key={c.date} className="flex justify-between font-mono tabular-nums">
                     <span>{c.date}</span>
@@ -218,31 +218,30 @@ function Analytics() {
         </>
       )}
 
-      <SectionTitle>Economy</SectionTitle>
+      <SectionTitle>اقتصاد</SectionTitle>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Voucher supply" value={finance.voucherSupply.toLocaleString()} hint="outstanding voucher coins" />
-        <StatCard label="Marketplace spend" value={finance.marketplaceSpend.toLocaleString()} hint="primary coin sink" />
-        <StatCard label="Fight locks" value={finance.fightLocks.toLocaleString()} hint="stakes locked today" />
-        <StatCard label="Fight settlement volume" value={finance.fightSettlementVolume.toLocaleString()} />
-        <StatCard label="Withdrawal fees" value={finance.withdrawalFeesCollected.toLocaleString()} hint="collected" />
-        <StatCard label="Deposits today" value={finance.confirmedDepositsToday.toLocaleString()} hint="confirmed" />
-        <StatCard label="Cash liability" value={finance.totalUserCashLiability.toLocaleString()} hint="total user cash balances" />
+        <StatCard label="سکه‌ی هدیه در گردش" value={finance.voucherSupply.toLocaleString("fa-IR")} hint="سکه‌ی هدیه‌ی خرج‌نشده" />
+        <StatCard label="خرج در بازار" value={finance.marketplaceSpend.toLocaleString("fa-IR")} hint="جای اصلی خرج سکه" />
+        <StatCard label="سکه‌ی قفل مبارزه" value={finance.fightLocks.toLocaleString("fa-IR")} hint="شرط‌های قفل امروز" />
+        <StatCard label="گردش تسویه‌ی مبارزه" value={finance.fightSettlementVolume.toLocaleString("fa-IR")} />
+        <StatCard label="کارمزد برداشت" value={finance.withdrawalFeesCollected.toLocaleString("fa-IR")} hint="جمع شده" />
+        <StatCard label="واریز امروز" value={finance.confirmedDepositsToday.toLocaleString("fa-IR")} hint="تأیید شده" />
+        <StatCard label="بدهی سکه به بازیکن‌ها" value={finance.totalUserCashLiability.toLocaleString("fa-IR")} hint="جمع موجودی سکه‌ی بازیکن‌ها" />
         <StatCard
-          label="Reconciliation"
+          label="تطبیق حساب"
           value={finance.reconciliationBalanced ? "BALANCED" : "MISMATCH"}
           tone={finance.reconciliationBalanced ? "good" : "bad"}
         />
       </div>
 
-      <SectionTitle>Game balance</SectionTitle>
+      <SectionTitle>تعادل بازی</SectionTitle>
       <DataTable
         columns={itemColumns}
         data={data.itemPerformance}
-        emptyMessage="No item performance data."
+        emptyMessage="هنوز آماری از آیتم‌ها نیست."
       />
       <p className="mt-2 text-xs text-muted-foreground">
-        Raw win rate alone never triggers a nerf — balance decisions use rating-adjusted deltas, pick rates, and
-        counter relationships reviewed by a human.
+        درصد برد به‌تنهایی دلیل ضعیف کردن چیزی نیست؛ تصمیم تعادل را آدم با نگاه به رتبه، میزان انتخاب و رابطه‌ی ضدها می‌گیرد.
       </p>
     </div>
   );

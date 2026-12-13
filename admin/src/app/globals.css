@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -127,4 +127,11 @@
   html {
     @apply font-sans;
   }
+}
+/* Right-to-left console: numbers, ids and codes stay left-to-right inside Persian text. */
+.font-mono,
+code,
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
 }

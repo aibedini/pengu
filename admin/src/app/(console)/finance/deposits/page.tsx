@@ -15,32 +15,32 @@ import { Skeleton } from "@/components/ui/skeleton";
 const columns: ColumnDef<DepositRecord, unknown>[] = [
   {
     accessorKey: "createdAt",
-    header: "Date",
+    header: "تاریخ",
     cell: ({ getValue }) => (
-      <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString()}</span>
+      <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString("fa-IR")}</span>
     ),
   },
-  { accessorKey: "username", header: "Username", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
+  { accessorKey: "username", header: "اسم بازیکن", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
   {
     id: "amount",
-    header: "Amount",
+    header: "مبلغ",
     cell: ({ row }) => (
       <span className="font-mono tabular-nums">
-        {row.original.amount.toLocaleString()} {row.original.token}
+        {row.original.amount.toLocaleString("fa-IR")} {row.original.token}
       </span>
     ),
   },
-  { accessorKey: "network", header: "Network", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
+  { accessorKey: "network", header: "شبکه", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
   {
     accessorKey: "txHash",
-    header: "Tx hash",
+    header: "هش تراکنش",
     cell: ({ getValue }) => (
       <span className="font-mono text-xs text-muted-foreground">{String(getValue()).slice(0, 14)}…</span>
     ),
   },
   {
     id: "confirmations",
-    header: "Conf",
+    header: "تأییدها",
     cell: ({ row }) => {
       const { confirmations, requiredConfirmations } = row.original;
       return (
@@ -52,10 +52,10 @@ const columns: ColumnDef<DepositRecord, unknown>[] = [
       );
     },
   },
-  { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
+  { accessorKey: "status", header: "وضعیت", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
   {
     accessorKey: "flags",
-    header: "Flags",
+    header: "پرچم‌ها",
     cell: ({ getValue }) => {
       const flags = getValue() as string[];
       if (!flags.length) return <span className="text-xs text-muted-foreground">—</span>;
@@ -73,17 +73,17 @@ const columns: ColumnDef<DepositRecord, unknown>[] = [
 function FinanceStats({ stats }: { stats: FinanceDashboardStats }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-      <StatCard label="User cash liability" value={stats.totalUserCashLiability.toLocaleString()} hint="CASH owed to players" />
-      <StatCard label="Voucher supply" value={stats.voucherSupply.toLocaleString()} hint="non-cash" />
-      <StatCard label="Deposits confirmed today" value={stats.confirmedDepositsToday.toLocaleString()} />
-      <StatCard label="Withdrawals requested" value={stats.withdrawalsRequested.toLocaleString()} />
-      <StatCard label="Withdrawals confirmed" value={stats.withdrawalsConfirmed.toLocaleString()} />
-      <StatCard label="Withdrawal fees" value={stats.withdrawalFeesCollected.toLocaleString()} hint="collected" />
-      <StatCard label="Marketplace spend" value={stats.marketplaceSpend.toLocaleString()} />
-      <StatCard label="Fight locks" value={stats.fightLocks.toLocaleString()} hint="staked CASH" />
-      <StatCard label="Fight settlement volume" value={stats.fightSettlementVolume.toLocaleString()} />
+      <StatCard label="بدهی سکه به بازیکن‌ها" value={stats.totalUserCashLiability.toLocaleString("fa-IR")} hint="سکه‌ای که مال بازیکن‌هاست" />
+      <StatCard label="سکه‌ی هدیه در گردش" value={stats.voucherSupply.toLocaleString("fa-IR")} hint="غیرنقدی" />
+      <StatCard label="واریزهای تأییدشده‌ی امروز" value={stats.confirmedDepositsToday.toLocaleString("fa-IR")} />
+      <StatCard label="برداشت‌های درخواستی" value={stats.withdrawalsRequested.toLocaleString("fa-IR")} />
+      <StatCard label="برداشت‌های انجام‌شده" value={stats.withdrawalsConfirmed.toLocaleString("fa-IR")} />
+      <StatCard label="کارمزد برداشت" value={stats.withdrawalFeesCollected.toLocaleString("fa-IR")} hint="جمع شده" />
+      <StatCard label="خرج در بازار" value={stats.marketplaceSpend.toLocaleString("fa-IR")} />
+      <StatCard label="سکه‌ی قفل مبارزه" value={stats.fightLocks.toLocaleString("fa-IR")} hint="سکه‌ی شرط‌بسته" />
+      <StatCard label="گردش تسویه‌ی مبارزه" value={stats.fightSettlementVolume.toLocaleString("fa-IR")} />
       <StatCard
-        label="Reconciliation"
+        label="تطبیق حساب"
         value={stats.reconciliationBalanced ? "BALANCED" : "IMBALANCE"}
         hint={stats.reconciliationBalanced ? "assets = liabilities" : "assets ≠ liabilities — investigate"}
         tone={stats.reconciliationBalanced ? "good" : "bad"}
@@ -123,8 +123,8 @@ function Deposits() {
   return (
     <div>
       <PageHeader
-        title="Deposits"
-        description="On-chain deposit pipeline: DETECTED → VERIFYING → CONFIRMED → CREDITED / REJECTED."
+        title="واریزها"
+        description="مسیر هر واریز: دیده شد ← در حال بررسی ← تأیید شد ← به حساب رفت (یا رد شد)."
       />
 
       <FinanceStats stats={stats} />
@@ -133,7 +133,7 @@ function Deposits() {
         <DataTable
           columns={columns}
           data={deposits}
-          emptyMessage="No deposits recorded."
+          emptyMessage="هنوز واریزی نیست."
           rowClassName={(d) => (d.flags.length ? "bg-amber-500/5" : undefined)}
         />
       </div>

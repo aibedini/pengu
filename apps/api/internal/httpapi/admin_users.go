@@ -64,12 +64,17 @@ func stageStatus(started, done *time.Time) string {
 
 func (s *Server) handleAdminAudit(w http.ResponseWriter, r *http.Request) {
 	page, pageSize := queryInt(r, "page", 1, 1, 1000000), queryInt(r, "pageSize", 50, 1, 200)
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	target := strings.TrimSpace(r.URL.Query().Get("targetId"))
+	adminID := strings.TrimSpace(r.URL.Query().Get("adminId"))
+	where := ` WHERE ($1 = '' OR e.action ILIKE '%'||$1||'%' OR e.reason ILIKE '%'||$1||'%' OR e.target_id ILIKE '%'||$1||'%' OR COALESCE(a.display_name,'') ILIKE '%'||$1||'%')
+		AND ($2 = '' OR e.target_id = $2) AND ($3 = '' OR e.admin_id::text = $3) `
 	var total int
-	if err := s.store.Pool().QueryRow(r.Context(), `SELECT count(*) FROM admin_audit_events`).Scan(&total); err != nil {
+	if err := s.store.Pool().QueryRow(r.Context(), `SELECT count(*) FROM admin_audit_events e LEFT JOIN admin_accounts a ON a.id=e.admin_id`+where, q, target, adminID).Scan(&total); err != nil {
 		s.writeAdminDBError(w, err)
 		return
 	}
-	rows, err := s.store.Pool().Query(r.Context(), `SELECT jsonb_build_object('id',e.id,'adminId',e.admin_id,'adminName',COALESCE(a.display_name,'System'),'action',e.action,'targetType',e.target_type,'targetId',e.target_id,'reason',e.reason,'reference',e.reference,'requestId',e.request_id,'createdAt',e.created_at) FROM admin_audit_events e LEFT JOIN admin_accounts a ON a.id=e.admin_id ORDER BY e.created_at DESC LIMIT $1 OFFSET $2`, pageSize, (page-1)*pageSize)
+	rows, err := s.store.Pool().Query(r.Context(), `SELECT jsonb_build_object('id',e.id,'adminId',e.admin_id,'adminName',COALESCE(a.display_name,'System'),'action',e.action,'targetType',e.target_type,'targetId',e.target_id,'reason',e.reason,'reference',e.reference,'requestId',e.request_id,'metadata',e.metadata,'createdAt',e.created_at) FROM admin_audit_events e LEFT JOIN admin_accounts a ON a.id=e.admin_id`+where+`ORDER BY e.created_at DESC LIMIT $4 OFFSET $5`, q, target, adminID, pageSize, (page-1)*pageSize)
 	if err != nil {
 		s.writeAdminDBError(w, err)
 		return

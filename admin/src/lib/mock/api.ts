@@ -19,5 +19,5 @@ export const unsuspendUser = (id: string, admin: AdminRef, payload: SensitiveAct
 export const getWaitlistOverview = () => adminRequest<WaitlistOverview>("/admin/v1/waitlist");
 export const inviteWaitlistBatch = (count: number, _admin: AdminRef, payload: SensitiveActionPayload) =>
   adminRequest<{ invited: number; skipped: number }>("/admin/v1/waitlist/invite", json("POST", { count, ...payload }));
-export const getAuditLog = () =>
-  adminRequest<{ items: AuditEvent[] }>("/admin/v1/audit").then((p) => p.items);
+export const getAuditLog = (filter: { q?: string; targetId?: string; adminId?: string } = {}) =>
+  adminRequest<{ items: AuditEvent[] }>(`/admin/v1/audit${queryString(filter)}`).then((p) => p.items ?? []);

@@ -1729,6 +1729,63 @@ paths:
   /admin/v1/admins/{id}/revoke-sessions:
     post: { tags: [admin], security: [{ adminSession: [] }], x-permission: admins.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Revoked } } }
 
+  # Game administration (apps/api/internal/httpapi/admin_game.go). Every POST is audited with reason + reference.
+  /admin/v1/roles:
+    get: { tags: [admin], security: [{ adminSession: [] }], summary: 'Any signed-in admin. Role → permission matrix the server enforces.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/auth/tours:
+    get: { tags: [admin], security: [{ adminSession: [] }], summary: 'Guided-tour ids this admin has finished: {seen: string[]}.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+    post: { tags: [admin], security: [{ adminSession: [] }], summary: 'Mark a guided tour as seen: {tour}.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Saved } } }
+    delete: { tags: [admin], security: [{ adminSession: [] }], summary: 'Forget all seen tours so they play again.', responses: { '204': { description: Reset } } }
+  /admin/v1/game/overview:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, summary: 'City at a glance: players, hideouts, families, jail, bounties, heists, builds, events, bans/mutes, chat, VIP, season.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/districts:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, summary: 'Per district: racket good, works level, hideouts, homes, families, chat today.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/families:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, summary: 'Families (query q= name/tag) with members, boss and running heist.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/families/{id}:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'One family: members, join requests, heists and last 50 chat lines.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/bounties:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, summary: 'Bounties (status=OPEN|CLAIMED|EXPIRED|all).', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/heists:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, summary: 'Family heists (status=all for finished too).', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/jail:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, summary: 'Players in jail now, with heat and bail.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/season:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, summary: 'Current season: dates, pass holders, premium, points today, top 20.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/game:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.view, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'A player in the game: hideouts, goods, builds, family, crime/heat/jail, VIP, streak, medals.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/families/{id}/edit:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Edit family name, tag, motto, open. Body {name,tag,motto,open,reason,reference}.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/families/{id}/kick:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Remove a non-boss member. Body {userId,reason}. Player is notified.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/families/{id}/boss:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Make a member boss; old boss becomes underboss. Body {userId,reason}.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/bounties/{id}/cancel:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Cancel an open bounty and refund its goods to the poster (notified).', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/game/heists/{id}/cancel:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Cancel a planning or running family heist.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/finish-build:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Finish the player''s running builds now.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/jail/release:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Release the player from jail now.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/heat/reset:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: game.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Set the player''s heat to zero.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/goods:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: economy.goods, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Give or take hideout goods (never coins). Body {goods:{fish:n,...},reason}; |n| <= 1,000,000; player notified.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/rename:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: moderation.act, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Force a new username. Body {username,reason}; player notified.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/moderation/messages:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: moderation.view, summary: 'Recent DMs, district and family chat. Query channel=all|dm|district|family, q, user, limit.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/moderation/messages/{channel}/{id}/remove:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: moderation.act, x-step-up: true, summary: 'Delete one chat message; the audit row keeps its text.', parameters: [{ name: channel, in: path, required: true, schema: { type: string, enum: [dm, district, family] } }, { name: id, in: path, required: true, schema: { type: string } }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Removed } } }
+  /admin/v1/sanctions:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: sanctions.view, summary: 'All bans and mutes (active=1 for live ones only).', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/users/{id}/sanctions:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: sanctions.view, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'A player''s bans and mutes.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: sanctions.mute or sanctions.ban, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Mute or ban. Body {kind: MUTE|BAN, hours (0 = permanent, max 8760), publicNote, reason, reference}. BAN, permanent mutes and mutes over 168h need sanctions.ban. BAN signs the player out; a banned player gets 403 ACCOUNT_BANNED, a muted one 403 MUTED on chat.', requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '201': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/sanctions/{id}/lift:
+    post: { tags: [admin], security: [{ adminSession: [] }], x-permission: sanctions.mute or sanctions.ban, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], summary: 'Lift a ban or mute early (lifting a BAN needs sanctions.ban).', requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Done }, '409': { $ref: '#/components/responses/AdminJSON' } } }
+
   /api/v1/hideout/crew:
     put:
       tags: [hideout]

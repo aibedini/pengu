@@ -13,7 +13,7 @@ import {
 } from "@/lib/mock/api-ext";
 import type { AdminAccount, ProvisionAdminRequest, RoleChangeRequest } from "@/lib/types-ext";
 import type { AdminRole } from "@/lib/types";
-import { ROLE_LABELS } from "@/lib/permissions";
+import { ROLE_LABELS, ROLE_ORDER } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
@@ -50,14 +50,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const ALL_ROLES: AdminRole[] = [
-  "SUPER_ADMIN",
-  "OPERATIONS_ADMIN",
-  "FINANCE_ADMIN",
-  "RISK_ADMIN",
-  "CONTENT_ADMIN",
-  "READ_ONLY",
-];
+const ALL_ROLES: AdminRole[] = ROLE_ORDER;
 
 const ROLE_TONE: Record<AdminRole, string> = {
   SUPER_ADMIN: "text-red-400",
@@ -66,6 +59,9 @@ const ROLE_TONE: Record<AdminRole, string> = {
   RISK_ADMIN: "text-amber-400",
   CONTENT_ADMIN: "text-violet-400",
   READ_ONLY: "text-muted-foreground",
+  GAME_MASTER: "text-orange-400",
+  SUPPORT: "text-teal-400",
+  MODERATOR: "text-pink-400",
 };
 
 function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
@@ -89,7 +85,7 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
   const submit = async () => {
     setError(null);
     if (!displayName.trim() || !handle.trim()) {
-      setError("Display name and handle are required.");
+      setError("اسم و شناسه لازم است.");
       return;
     }
     if (reason.trim().length < 10) {
@@ -105,7 +101,7 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
         token: res.enrollmentToken,
         expiresAt: res.enrollmentExpiresAt,
       });
-      toast.success(`Admin "${displayName.trim()}" invited — awaiting passkey enrollment.`);
+      toast.success(`مدیر «${displayName.trim()}» دعوت شد و باید کلید عبورش را ثبت کند.`);
       setDisplayName("");
       setHandle("");
       setRole("READ_ONLY");
@@ -113,7 +109,7 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
       setOpen(false);
       onProvisioned();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Provisioning failed");
+      setError(err instanceof Error ? err.message : "ساخت حساب نشد");
     } finally {
       setSubmitting(false);
     }
@@ -122,10 +118,10 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
-        <Button onClick={() => setOpen(true)}>Provision admin</Button>
+        <Button onClick={() => setOpen(true)}>مدیر تازه</Button>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Provision admin account</DialogTitle>
+          <DialogTitle>ساختن حساب مدیر تازه</DialogTitle>
           <DialogDescription>
             Creates an account in INVITED state. There are no shared passwords — the new admin must
             enroll a passkey (WebAuthn) before first sign-in. The enrollment link is emailed by the
@@ -134,26 +130,26 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="adm-display">Display name</Label>
+            <Label htmlFor="adm-display">اسم نمایشی</Label>
             <Input
               id="adm-display"
-              placeholder="e.g. night.watch"
+              placeholder="مثلاً night.watch"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="adm-handle">Handle (login identifier)</Label>
+            <Label htmlFor="adm-handle">شناسه‌ی ورود (انگلیسی)</Label>
             <Input
               id="adm-handle"
-              placeholder="e.g. nightwatch"
+              placeholder="مثلاً nightwatch"
               className="font-mono"
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>Role</Label>
+            <Label>نقش</Label>
             <Select value={role} onValueChange={(v) => setRole(v as AdminRole)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -169,11 +165,11 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="adm-reason">
-              Reason <span className="text-red-400">*</span>
+              دلیل <span className="text-red-400">*</span>
             </Label>
             <Textarea
               id="adm-reason"
-              placeholder="Why is this account being provisioned? Recorded in the immutable audit log."
+              placeholder="چرا این حساب ساخته می‌شود؟ این متن پاک نمی‌شود."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -182,7 +178,7 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            بی‌خیال
           </Button>
           <Button onClick={submit} disabled={submitting}>
             {submitting ? "Working…" : "Provision"}
@@ -194,24 +190,24 @@ function ProvisionDialog({ onProvisioned }: { onProvisioned: () => void }) {
       {enrollment ? (
         <div className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/5 p-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="text-sm font-medium text-amber-400">Enrollment token issued</div>
+            <div className="text-sm font-medium text-amber-400">کد ثبت‌نام ساخته شد</div>
             <Button
               size="sm"
               variant="outline"
               className="gap-1.5"
               onClick={() => {
                 void navigator.clipboard.writeText(enrollment.token).then(() =>
-                  toast.success("Enrollment token copied."),
+                  toast.success("کد کپی شد."),
                 );
               }}
             >
               <ClipboardCopy className="size-3.5" />
-              Copy
+              کپی
             </Button>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Share this one-time token with <span className="font-mono">@{enrollment.handle}</span>{" "}
-            over a secure channel. It expires {new Date(enrollment.expiresAt).toLocaleString()} or
+            این کد یک‌بارمصرف را فقط به این نفر بدهید: <span className="font-mono">@{enrollment.handle}</span>{" "}
+            over a secure channel. It expires {new Date(enrollment.expiresAt).toLocaleString("fa-IR")} or
             once used — send it together with the enrollment link (not in the same email).
           </p>
           <code className="mt-2 block overflow-x-auto rounded bg-background/60 p-2 font-mono text-xs">
@@ -245,7 +241,7 @@ function RoleChangeDialog({
   const submit = async () => {
     setError(null);
     if (newRole === account.role) {
-      setError("Select a different role.");
+      setError("یک نقش دیگر انتخاب کنید.");
       return;
     }
     if (reason.trim().length < 10) {
@@ -264,13 +260,13 @@ function RoleChangeDialog({
         secondApproverHandle: touchesSuperAdmin ? secondApprover.trim() : undefined,
       };
       await changeAdminRole(account.adminId, newRole, admin, payload);
-      toast.success(`Role for ${account.displayName} changed to ${ROLE_LABELS[newRole]}.`);
+      toast.success(`نقش ${account.displayName} شد ${ROLE_LABELS[newRole]}.`);
       setOpen(false);
       setReason("");
       setSecondApprover("");
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Role change failed");
+      setError(err instanceof Error ? err.message : "نقش عوض نشد");
     } finally {
       setSubmitting(false);
     }
@@ -279,7 +275,7 @@ function RoleChangeDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        Change role
+        عوض کردن نقش
       </Button>
       <DialogContent>
         <DialogHeader>
@@ -288,13 +284,13 @@ function RoleChangeDialog({
             <span className="font-mono text-xs text-muted-foreground">({account.handle})</span>
           </DialogTitle>
           <DialogDescription>
-            Current role: <span className="font-mono">{ROLE_LABELS[account.role]}</span>. Role changes
+            نقش فعلی: <span className="font-mono">{ROLE_LABELS[account.role]}</span>. Role changes
             are audited; creating or demoting a SUPER_ADMIN requires a second independent approver.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>New role</Label>
+            <Label>نقش تازه</Label>
             <Select value={newRole} onValueChange={(v) => setNewRole(v as AdminRole)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -310,11 +306,11 @@ function RoleChangeDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="rc-reason">
-              Reason <span className="text-red-400">*</span>
+              دلیل <span className="text-red-400">*</span>
             </Label>
             <Textarea
               id="rc-reason"
-              placeholder="Why is this role change necessary? Recorded in the immutable audit log."
+              placeholder="چرا نقش عوض می‌شود؟ این متن پاک نمی‌شود."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -322,18 +318,17 @@ function RoleChangeDialog({
           {touchesSuperAdmin ? (
             <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
               <Label htmlFor="rc-second">
-                Second approver handle <span className="text-red-400">*</span>
+                شناسه‌ی تأییدکننده‌ی دوم <span className="text-red-400">*</span>
               </Label>
               <Input
                 id="rc-second"
-                placeholder="e.g. ops (an independent ACTIVE admin)"
+                placeholder="شناسه‌ی یک مدیر کل فعال دیگر"
                 className="font-mono"
                 value={secondApprover}
                 onChange={(e) => setSecondApprover(e.target.value)}
               />
               <p className="text-xs text-amber-400">
-                Dual approval required: an independent admin must confirm this SUPER_ADMIN escalation
-                or demotion.
+                رسیدن به مدیر کل یا پایین آمدن از آن، تأیید یک مدیر کل دیگر را لازم دارد.
               </p>
             </div>
           ) : null}
@@ -341,10 +336,10 @@ function RoleChangeDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            بی‌خیال
           </Button>
           <Button onClick={submit} disabled={submitting}>
-            {submitting ? "Working…" : "Change role"}
+            {submitting ? "Working…" : "عوض کردن نقش"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -387,36 +382,36 @@ function Admins() {
   return (
     <div>
       <PageHeader
-        title="Admin Accounts"
-        description="Super Admin only. Accounts use passkeys (WebAuthn) — never shared passwords. Every mutation here is written to the immutable audit log."
+        title="مدیرها"
+        description="فقط برای مدیر کل. هر مدیر با کلید عبور خودش وارد می‌شود و رمز مشترک نداریم. هر تغییری این‌جا ثبت می‌شود."
       >
         <ProvisionDialog onProvisioned={() => void load()} />
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatCard label="Total accounts" value={accounts.length} />
-        <StatCard label="Active" value={active.length} tone="good" />
-        <StatCard label="Awaiting passkey" value={invited.length} hint="INVITED" tone="warn" />
-        <StatCard label="Disabled" value={disabled.length} hint="deactivated" tone={disabled.length ? "bad" : "default"} />
-        <StatCard label="Active sessions" value={totalSessions} />
+        <StatCard label="همه‌ی حساب‌ها" value={accounts.length} />
+        <StatCard label="فعال" value={active.length} tone="good" />
+        <StatCard label="منتظر کلید عبور" value={invited.length} hint="INVITED" tone="warn" />
+        <StatCard label="غیرفعال" value={disabled.length} hint="غیرفعال شده" tone={disabled.length ? "bad" : "default"} />
+        <StatCard label="ورودهای باز" value={totalSessions} />
       </div>
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle className="text-sm">Accounts</CardTitle>
+          <CardTitle className="text-sm">حساب‌ها</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Admin</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Passkeys</TableHead>
-                  <TableHead>Last active</TableHead>
-                  <TableHead>Sessions</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>مدیر</TableHead>
+                  <TableHead>نقش</TableHead>
+                  <TableHead>وضعیت</TableHead>
+                  <TableHead>کلیدهای عبور</TableHead>
+                  <TableHead>آخرین بار</TableHead>
+                  <TableHead>ورودهای باز</TableHead>
+                  <TableHead className="text-right">کارها</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -436,7 +431,7 @@ function Admins() {
                       {a.passkeyEnrolled ? `${a.passkeyCount} enrolled` : "—"}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {a.lastActiveAt ? new Date(a.lastActiveAt).toLocaleString() : "never"}
+                      {a.lastActiveAt ? new Date(a.lastActiveAt).toLocaleString("fa-IR") : "never"}
                     </TableCell>
                     <TableCell className="font-mono text-xs">{a.activeSessions}</TableCell>
                     <TableCell className="text-right">
@@ -446,23 +441,23 @@ function Admins() {
                             <RoleChangeDialog account={a} onChanged={() => void load()} />
                             {a.activeSessions > 0 && (
                               <ReasonDialog
-                                trigger={<Button size="sm" variant="outline">Revoke sessions</Button>}
-                                title={`Revoke all sessions for ${a.displayName}`}
-                                description={`Forces sign-out of ${a.activeSessions} active session(s) on the next request. The admin can sign in again with their passkey.`}
-                                confirmLabel="Revoke sessions"
+                                trigger={<Button size="sm" variant="outline">بیرون کردن از همه‌جا</Button>}
+                                title={`بیرون انداختن ${a.displayName} از همه‌ی دستگاه‌ها`}
+                                description={`${a.activeSessions} نشست فعال بسته می‌شود. این مدیر می‌تواند دوباره با کلید عبورش وارد شود.`}
+                                confirmLabel="بیرون کردن از همه‌جا"
                                 destructive
                                 onConfirm={async (payload) => {
                                   await revokeAdminSessions(a.adminId, admin, payload);
-                                  toast.success(`Sessions revoked for ${a.displayName}.`);
+                                  toast.success(`نشست‌های ${a.displayName} بسته شد.`);
                                   await load();
                                 }}
                               />
                             )}
                             <ReasonDialog
-                              trigger={<Button size="sm" variant="ghost">Deactivate</Button>}
+                              trigger={<Button size="sm" variant="ghost">غیرفعال کن</Button>}
                               title={`Deactivate ${a.displayName}`}
-                              description="Disables the account and revokes all sessions. The account can be re-enabled later; every change is audited."
-                              confirmLabel="Deactivate"
+                              description="حساب غیرفعال می‌شود و از همه‌جا بیرون می‌افتد. بعداً می‌شود دوباره فعالش کرد."
+                              confirmLabel="غیرفعال کن"
                               destructive
                               onConfirm={async (payload) => {
                                 await deactivateAdmin(a.adminId, admin, payload);
@@ -473,14 +468,14 @@ function Admins() {
                           </>
                         )}
                         {a.status === "INVITED" && (
-                          <span className="text-xs text-muted-foreground">awaiting passkey</span>
+                          <span className="text-xs text-muted-foreground">منتظر ساختن کلید عبور</span>
                         )}
                         {a.status === "DISABLED" && (
                           <ReasonDialog
-                            trigger={<Button size="sm" variant="outline">Re-enable</Button>}
+                            trigger={<Button size="sm" variant="outline">دوباره فعال کن</Button>}
                             title={`Re-enable ${a.displayName}`}
-                            description="Restores the account to ACTIVE. The admin signs in with their existing passkey."
-                            confirmLabel="Re-enable"
+                            description="حساب دوباره فعال می‌شود و مدیر با همان کلید عبور قبلی وارد می‌شود."
+                            confirmLabel="دوباره فعال کن"
                             onConfirm={async (payload) => {
                               await reactivateAdmin(a.adminId, admin, payload);
                               toast.success(`${a.displayName} re-enabled.`);

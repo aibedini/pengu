@@ -31,14 +31,14 @@ import {
 const columns: ColumnDef<LedgerEntry, unknown>[] = [
   {
     accessorKey: "createdAt",
-    header: "Time",
+    header: "زمان",
     cell: ({ getValue }) => (
-      <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString()}</span>
+      <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString("fa-IR")}</span>
     ),
   },
   {
     id: "flow",
-    header: "Debit → Credit",
+    header: "بدهکار ← بستانکار",
     cell: ({ row }) => (
       <span className="font-mono text-xs">
         {row.original.debitAccount} <span className="text-muted-foreground">→</span> {row.original.creditAccount}
@@ -47,17 +47,17 @@ const columns: ColumnDef<LedgerEntry, unknown>[] = [
   },
   {
     id: "amount",
-    header: "Amount",
+    header: "مبلغ",
     cell: ({ row }) => (
       <span className="font-mono tabular-nums">
-        {row.original.amount.toLocaleString()} {row.original.currency}
+        {row.original.amount.toLocaleString("fa-IR")} {row.original.currency}
       </span>
     ),
   },
-  { accessorKey: "reason", header: "Reason", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
+  { accessorKey: "reason", header: "دلیل", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
   {
     id: "reference",
-    header: "Reference",
+    header: "پرونده",
     cell: ({ row }) =>
       row.original.referenceType ? (
         <span className="font-mono text-xs text-muted-foreground">
@@ -69,7 +69,7 @@ const columns: ColumnDef<LedgerEntry, unknown>[] = [
   },
   {
     accessorKey: "idempotencyKey",
-    header: "Idempotency",
+    header: "کلید یکتا",
     cell: ({ getValue }) => (
       <span className="font-mono text-xs text-muted-foreground">{String(getValue()).slice(0, 12)}…</span>
     ),
@@ -77,9 +77,9 @@ const columns: ColumnDef<LedgerEntry, unknown>[] = [
 ];
 
 const adjustmentSchema = z.object({
-  debitAccount: z.string().trim().min(1, "Debit account is required."),
-  creditAccount: z.string().trim().min(1, "Credit account is required."),
-  amount: z.number().positive("Amount must be positive."),
+  debitAccount: z.string().trim().min(1, "حساب بدهکار لازم است."),
+  creditAccount: z.string().trim().min(1, "حساب بستانکار لازم است."),
+  amount: z.number().positive("مبلغ باید بیشتر از صفر باشد."),
   reason: z.string().trim().min(10, "Reason is required (min 10 characters) — it is written to the immutable audit log."),
   reference: z.string().trim().optional(),
 });
@@ -125,7 +125,7 @@ function AdjustmentDialog({
       onOpenChange(false);
       onCreated();
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Adjustment failed");
+      setServerError(err instanceof Error ? err.message : "اصلاحیه ثبت نشد");
     }
   });
 
@@ -133,24 +133,23 @@ function AdjustmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New ledger adjustment</DialogTitle>
+          <DialogTitle>اصلاح تازه در دفتر حساب</DialogTitle>
           <DialogDescription>
-            Posts a compensating double-entry transaction. Adjustments ≥ 100 CASH require a reference
-            and a second approval — the backend enforces this.
+            یک ردیف دوطرفه‌ی جبرانی ثبت می‌شود. اصلاح ۱۰۰ سکه و بیشتر شماره‌ی پرونده و تأیید نفر دوم می‌خواهد.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="debitAccount">
-                Debit account <span className="text-red-400">*</span>
+                حساب بدهکار <span className="text-red-400">*</span>
               </Label>
               <Input id="debitAccount" placeholder="user:u_123:cash" className="font-mono text-xs" {...register("debitAccount")} />
               {errors.debitAccount ? <p className="text-xs text-red-400">{errors.debitAccount.message}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="creditAccount">
-                Credit account <span className="text-red-400">*</span>
+                حساب بستانکار <span className="text-red-400">*</span>
               </Label>
               <Input id="creditAccount" placeholder="system:operations" className="font-mono text-xs" {...register("creditAccount")} />
               {errors.creditAccount ? <p className="text-xs text-red-400">{errors.creditAccount.message}</p> : null}
@@ -158,33 +157,33 @@ function AdjustmentDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="amount">
-              Amount (CASH) <span className="text-red-400">*</span>
+              مبلغ (سکه) <span className="text-red-400">*</span>
             </Label>
             <Input id="amount" type="number" min={1} step={1} {...register("amount", { valueAsNumber: true })} />
             {errors.amount ? <p className="text-xs text-red-400">{errors.amount.message}</p> : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="adjust-reason">
-              Reason <span className="text-red-400">*</span>
+              دلیل <span className="text-red-400">*</span>
             </Label>
             <Textarea
               id="adjust-reason"
-              placeholder="Why is this correction necessary? Recorded in the immutable audit log."
+              placeholder="چرا این اصلاح لازم است؟ این متن پاک نمی‌شود."
               {...register("reason")}
             />
             {errors.reason ? <p className="text-xs text-red-400">{errors.reason.message}</p> : null}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="adjust-reference">Reference (required for ≥ 100)</Label>
-            <Input id="adjust-reference" placeholder="e.g. CASE-1928, TICKET-441" {...register("reference")} />
+            <Label htmlFor="adjust-reference">شماره‌ی پرونده (برای ۱۰۰ و بیشتر لازم است)</Label>
+            <Input id="adjust-reference" placeholder="مثلاً TICKET-441" {...register("reference")} />
           </div>
           {serverError ? <p className="text-xs text-red-400">{serverError}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              بی‌خیال
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Posting…" : "Post adjustment"}
+              {isSubmitting ? "Posting…" : "ثبت اصلاحیه"}
             </Button>
           </DialogFooter>
         </form>
@@ -214,12 +213,12 @@ function Ledger() {
   return (
     <div>
       <PageHeader
-        title="Ledger"
-        description="Double-entry ledger. Every balance derives from these transactions."
+        title="دفتر حساب"
+        description="دفتر حساب دوطرفه. هر موجودی از جمع همین ردیف‌ها درمی‌آید."
       >
         {can("ledger.adjust") && (
           <Button size="sm" onClick={() => setAdjustOpen(true)}>
-            New adjustment
+            اصلاح تازه
           </Button>
         )}
       </PageHeader>
@@ -229,7 +228,7 @@ function Ledger() {
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input
             className="pl-8"
-            placeholder="Tx ID, account, reason, reference…"
+            placeholder="شناسه، حساب، دلیل یا پرونده…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -242,13 +241,12 @@ function Ledger() {
       <DataTable
         columns={columns}
         data={entries ?? []}
-        emptyMessage={loading ? "Searching…" : "No ledger entries match."}
+        emptyMessage={loading ? "Searching…" : "ردیفی در دفتر پیدا نشد."}
       />
 
       <Card className="mt-4 border-sky-500/30 bg-sky-500/5">
         <CardContent className="px-4 py-3 text-sm text-muted-foreground">
-          There is no EDIT BALANCE. Corrections are compensating ledger transactions, dual-approved above
-          threshold. Every adjustment carries a reason and is written to the immutable audit log.
+          دکمه‌ی «عوض کردن موجودی» نداریم. هر اصلاح یک ردیف جبرانی در دفتر حساب است، با دلیل، و بالای سقف با تأیید دو نفر.
         </CardContent>
       </Card>
 

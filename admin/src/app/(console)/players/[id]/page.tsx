@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import { toast } from "sonner";
 import {
   cancelInvite,
@@ -33,12 +33,15 @@ import { GrantDialog } from "./grant-dialog";
 import { PenguinTab } from "./penguin-tab";
 import { InventoryTab } from "./inventory-tab";
 import { SupportTab } from "./support-tab";
+import { GameTab } from "./game-tab";
+import { SanctionsTab } from "./sanctions-tab";
+import { dateOnly, dateTime, num } from "@/lib/fa";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-0.5 font-mono text-sm tabular-nums">{children}</div>
+      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div className="mt-0.5 text-sm tabular-nums">{children}</div>
     </div>
   );
 }
@@ -48,9 +51,9 @@ function SensitiveField({ label, value }: { label: string; value: string | null 
   if (!can("users.view_sensitive")) {
     return (
       <div>
-        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
+        <div className="text-[11px] text-muted-foreground">{label}</div>
         <div className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
-          <Lock className="size-3" /> Restricted
+          <Lock className="size-3" /> برای نقش شما بسته است
         </div>
       </div>
     );
@@ -73,39 +76,41 @@ function UserActions({ user, onChanged }: { user: AdminUserDetail; onChanged: ()
     <>
       {user.status === "WAITLISTED" && can("users.invite") && (
         <ReasonDialog
-          trigger={<Button size="sm">Invite</Button>}
-          title={`Invite ${user.username}`}
-          description="Sends an activation invitation. Subject to the active-player capacity cap."
-          confirmLabel="Send invitation"
-          onConfirm={run(inviteUser, "Invitation sent")}
+          trigger={<Button size="sm">دعوت کن</Button>}
+          title={`دعوت ${user.username}`}
+          description="یک دعوت‌نامه‌ی ۴۸ ساعته برایش می‌رود."
+          consequence="اگر ظرفیت بازیکن فعال پر نباشد، می‌تواند وارد بازی شود."
+          confirmLabel="بفرست"
+          onConfirm={run(inviteUser, "دعوت‌نامه رفت")}
         />
       )}
       {user.status === "INVITED" && can("users.cancel_invite") && (
         <ReasonDialog
-          trigger={<Button size="sm" variant="outline">Cancel invite</Button>}
-          title={`Cancel invitation for ${user.username}`}
-          description="The invitation is revoked and the player returns to the waitlist."
-          confirmLabel="Cancel invitation"
-          onConfirm={run(cancelInvite, "Invitation cancelled")}
+          trigger={<Button size="sm" variant="outline">پس گرفتن دعوت</Button>}
+          title={`پس گرفتن دعوت ${user.username}`}
+          description="دعوت‌نامه باطل می‌شود و بازیکن به صف انتظار برمی‌گردد."
+          confirmLabel="پس بگیر"
+          onConfirm={run(cancelInvite, "دعوت پس گرفته شد")}
         />
       )}
       {user.status === "ACTIVE" && can("users.suspend") && (
         <ReasonDialog
-          trigger={<Button size="sm" variant="destructive">Suspend</Button>}
-          title={`Suspend ${user.username}`}
-          description="Blocks play, marketplace, and withdrawal requests. Does not touch balances or history."
-          confirmLabel="Suspend user"
+          trigger={<Button size="sm" variant="destructive">تعلیق حساب</Button>}
+          title={`تعلیق حساب ${user.username}`}
+          description="برای پرونده‌های امنیتی و مالی. برای بدرفتاری در بازی، از «تنبیه‌ها» بن یا سکوت بدهید."
+          consequence="حساب از چرخه‌ی بازیکن‌های فعال بیرون می‌رود. موجودی و تاریخچه دست نمی‌خورد."
+          confirmLabel="معلق کن"
           destructive
-          onConfirm={run(suspendUser, "User suspended")}
+          onConfirm={run(suspendUser, "حساب معلق شد")}
         />
       )}
       {user.status === "SUSPENDED" && can("users.unsuspend") && (
         <ReasonDialog
-          trigger={<Button size="sm" variant="outline">Unsuspend</Button>}
-          title={`Unsuspend ${user.username}`}
-          description="Restores normal access. The suspension remains in the audit log."
-          confirmLabel="Unsuspend user"
-          onConfirm={run(unsuspendUser, "User unsuspended")}
+          trigger={<Button size="sm" variant="outline">برداشتن تعلیق</Button>}
+          title={`برداشتن تعلیق ${user.username}`}
+          description="دسترسی عادی برمی‌گردد. تعلیق در کارنامه می‌ماند."
+          confirmLabel="بردار"
+          onConfirm={run(unsuspendUser, "تعلیق برداشته شد")}
         />
       )}
     </>
@@ -123,7 +128,7 @@ function UserDetail() {
     try {
       setUser(await getUser(params.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load user");
+      setError(e instanceof Error ? e.message : "پرونده باز نشد");
     }
   }, [params.id]);
 
@@ -149,12 +154,12 @@ function UserDetail() {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" className="mb-3 -ml-2 gap-1.5 text-muted-foreground" onClick={() => router.push("/players")}>
-        <ArrowLeft className="size-3.5" /> Players
+      <Button variant="ghost" size="sm" className="mb-3 -ms-2 gap-1.5 text-muted-foreground" onClick={() => router.push("/players")}>
+        <ArrowRight className="size-3.5" /> بازیکن‌ها
       </Button>
       <PageHeader
         title={user.username}
-        description={`${user.id} · joined ${new Date(user.joinedAt).toLocaleDateString()}`}
+        description={`${user.id}، عضو از ${dateOnly(user.joinedAt)}`}
       >
         <StatusBadge value={user.status} className="text-xs" />
         <GrantDialog userId={user.id} username={user.username} />
@@ -164,29 +169,29 @@ function UserDetail() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Account</CardTitle>
+            <CardTitle className="text-sm">حساب</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3">
-            <Field label="Status"><StatusBadge value={user.status} /></Field>
-            <Field label="Level">{user.level}</Field>
-            <Field label="Activated">{user.activatedAt ? new Date(user.activatedAt).toLocaleDateString() : "—"}</Field>
-            <Field label="Last active">{new Date(user.lastActiveAt).toLocaleString()}</Field>
-            <SensitiveField label="Email" value={user.email} />
-            <SensitiveField label="Wallet" value={user.walletAddress ? `${user.walletAddress.slice(0, 10)}…` : null} />
-            <Field label="Referral code">{user.referralCode}</Field>
-            <Field label="Referred by">{user.referredBy ?? "—"}</Field>
+            <Field label="وضعیت"><StatusBadge value={user.status} /></Field>
+            <Field label="سطح">{num(user.level)}</Field>
+            <Field label="فعال شده">{dateOnly(user.activatedAt)}</Field>
+            <Field label="آخرین بار">{dateTime(user.lastActiveAt)}</Field>
+            <SensitiveField label="ایمیل" value={user.email} />
+            <SensitiveField label="کیف پول" value={user.walletAddress ? `${user.walletAddress.slice(0, 10)}…` : null} />
+            <Field label="کد معرف">{user.referralCode}</Field>
+            <Field label="معرفی‌شده توسط">{user.referredBy ?? "—"}</Field>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Progression</CardTitle>
+            <CardTitle className="text-sm">پیشرفت</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3">
-            <Field label="Rating">{user.rating}</Field>
-            <Field label="Combat rating">{user.combatRating}</Field>
-            <Field label="Fights">{user.fightHistory.length}</Field>
-            <Field label="Win rate">
+            <Field label="امتیاز رتبه">{num(user.rating)}</Field>
+            <Field label="قدرت مبارزه">{num(user.combatRating)}</Field>
+            <Field label="مبارزه‌ها">{num(user.fightHistory.length)}</Field>
+            <Field label="درصد برد">
               {user.fightHistory.length
                 ? `${Math.round((user.fightHistory.filter((f) => f.result === "WIN").length / user.fightHistory.length) * 100)}%`
                 : "—"}
@@ -196,17 +201,17 @@ function UserDetail() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Balances &amp; Risk</CardTitle>
+            <CardTitle className="text-sm">سکه و ریسک</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3">
-            <Field label="Cash coins">{user.cashCoins.toLocaleString()}</Field>
-            <Field label="Voucher coins">{user.voucherCoins.toLocaleString()}</Field>
-            <Field label="Risk score">
+            <Field label="سکه‌ی نقد">{num(user.cashCoins)}</Field>
+            <Field label="سکه‌ی هدیه">{num(user.voucherCoins)}</Field>
+            <Field label="امتیاز ریسک">
               <span className={user.riskScore > 60 ? "text-red-400" : user.riskScore > 30 ? "text-amber-400" : ""}>
                 {user.riskScore}/100
               </span>
             </Field>
-            <Field label="Risk signals">{user.riskReasonCodes.length || "none"}</Field>
+            <Field label="نشانه‌های مشکوک">{user.riskReasonCodes.length ? num(user.riskReasonCodes.length) : "هیچ"}</Field>
           </CardContent>
           {user.riskReasonCodes.length > 0 && (
             <CardContent className="pt-0">
@@ -220,37 +225,50 @@ function UserDetail() {
         </Card>
       </div>
 
-      <Tabs defaultValue="fights" className="mt-6">
-        <TabsList>
-          <TabsTrigger value="fights">Fights ({user.fightHistory.length})</TabsTrigger>
-          {can("penguins.view") && <TabsTrigger value="penguin">Penguin</TabsTrigger>}
-          {can("inventory.view") && <TabsTrigger value="inventory">Inventory</TabsTrigger>}
+      <Tabs defaultValue={can("game.view") ? "game" : "fights"} className="mt-6">
+        <TabsList data-tour="player-tabs">
+          {can("game.view") && <TabsTrigger value="game">بازی</TabsTrigger>}
+          {can("sanctions.view") && <TabsTrigger value="sanctions" data-tour="player-sanctions">تنبیه‌ها</TabsTrigger>}
+          <TabsTrigger value="fights">مبارزه‌ها ({num(user.fightHistory.length)})</TabsTrigger>
+          {can("penguins.view") && <TabsTrigger value="penguin">پنگوئن</TabsTrigger>}
+          {can("inventory.view") && <TabsTrigger value="inventory">کوله‌پشتی</TabsTrigger>}
           <TabsTrigger value="deposits" disabled={!can("users.view_sensitive")}>
-            Deposits ({user.depositHistory.length})
+            واریزها ({num(user.depositHistory.length)})
           </TabsTrigger>
           <TabsTrigger value="withdrawals" disabled={!can("users.view_sensitive")}>
-            Withdrawals ({user.withdrawalHistory.length})
+            برداشت‌ها ({num(user.withdrawalHistory.length)})
           </TabsTrigger>
-          <TabsTrigger value="support">Support</TabsTrigger>
+          <TabsTrigger value="support">پشتیبانی</TabsTrigger>
         </TabsList>
+
+        {can("game.view") && (
+          <TabsContent value="game" className="mt-4">
+            <GameTab userId={user.id} onRenamed={load} />
+          </TabsContent>
+        )}
+        {can("sanctions.view") && (
+          <TabsContent value="sanctions" className="mt-4">
+            <SanctionsTab userId={user.id} username={user.username} />
+          </TabsContent>
+        )}
 
         <TabsContent value="fights" className="mt-4">
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Opponent</TableHead>
-                  <TableHead>Result</TableHead>
-                  <TableHead>Stake</TableHead>
-                  <TableHead>Rating Δ</TableHead>
-                  <TableHead>Config</TableHead>
+                  <TableHead>تاریخ</TableHead>
+                  <TableHead>حریف</TableHead>
+                  <TableHead>نتیجه</TableHead>
+                  <TableHead>شرط</TableHead>
+                  <TableHead>تغییر رتبه</TableHead>
+                  <TableHead>نسخه</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {user.fightHistory.map((f) => (
                   <TableRow key={f.id}>
-                    <TableCell className="text-xs text-muted-foreground">{new Date(f.foughtAt).toLocaleString()}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{dateTime(f.foughtAt)}</TableCell>
                     <TableCell className="font-medium">{f.opponentUsername}</TableCell>
                     <TableCell><StatusBadge value={f.result} /></TableCell>
                     <TableCell className="font-mono tabular-nums">{f.stakeCoins}</TableCell>
@@ -261,7 +279,7 @@ function UserDetail() {
                   </TableRow>
                 ))}
                 {!user.fightHistory.length && (
-                  <TableRow><TableCell colSpan={6} className="h-20 text-center text-muted-foreground">No fights yet.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="h-20 text-center text-muted-foreground">هنوز مبارزه‌ای نکرده.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -273,18 +291,18 @@ function UserDetail() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Token</TableHead>
-                  <TableHead>Network</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Tx hash</TableHead>
+                  <TableHead>تاریخ</TableHead>
+                  <TableHead>مبلغ</TableHead>
+                  <TableHead>توکن</TableHead>
+                  <TableHead>شبکه</TableHead>
+                  <TableHead>وضعیت</TableHead>
+                  <TableHead>هش تراکنش</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {user.depositHistory.map((d) => (
                   <TableRow key={d.id}>
-                    <TableCell className="text-xs text-muted-foreground">{new Date(d.createdAt).toLocaleString()}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{dateTime(d.createdAt)}</TableCell>
                     <TableCell className="font-mono tabular-nums">{d.amount} {d.token}</TableCell>
                     <TableCell>{d.token}</TableCell>
                     <TableCell>{d.network}</TableCell>
@@ -293,7 +311,7 @@ function UserDetail() {
                   </TableRow>
                 ))}
                 {!user.depositHistory.length && (
-                  <TableRow><TableCell colSpan={6} className="h-20 text-center text-muted-foreground">No deposits.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="h-20 text-center text-muted-foreground">واریزی نداشته.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -305,17 +323,17 @@ function UserDetail() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Requested</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Fee</TableHead>
-                  <TableHead>Net</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>درخواست</TableHead>
+                  <TableHead>مبلغ</TableHead>
+                  <TableHead>کارمزد</TableHead>
+                  <TableHead>خالص</TableHead>
+                  <TableHead>وضعیت</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {user.withdrawalHistory.map((w) => (
                   <TableRow key={w.id}>
-                    <TableCell className="text-xs text-muted-foreground">{new Date(w.requestedAt).toLocaleString()}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{dateTime(w.requestedAt)}</TableCell>
                     <TableCell className="font-mono tabular-nums">{w.amount}</TableCell>
                     <TableCell className="font-mono tabular-nums">{w.fee}</TableCell>
                     <TableCell className="font-mono tabular-nums">{w.netAmount}</TableCell>
@@ -323,7 +341,7 @@ function UserDetail() {
                   </TableRow>
                 ))}
                 {!user.withdrawalHistory.length && (
-                  <TableRow><TableCell colSpan={5} className="h-20 text-center text-muted-foreground">No withdrawals.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="h-20 text-center text-muted-foreground">برداشتی نداشته.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>

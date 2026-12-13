@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { TourProvider } from "@/components/tour";
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const { session, loading } = useSession();
@@ -17,18 +18,20 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
   if (loading || !session) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
-        {loading ? "Restoring session…" : "Redirecting to sign in…"}
+        {loading ? "یک لحظه، در حال باز کردن پنل…" : "می‌رویم به صفحه‌ی ورود…"}
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+    <TourProvider>
+      <div className="flex h-screen overflow-hidden">
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar />
+          <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        </div>
       </div>
-    </div>
+    </TourProvider>
   );
 }

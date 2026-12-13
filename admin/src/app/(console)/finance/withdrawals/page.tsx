@@ -57,38 +57,38 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const columns: ColumnDef<WithdrawalQueueItem, unknown>[] = [
-  { accessorKey: "username", header: "Username", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
+  { accessorKey: "username", header: "اسم بازیکن", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
   {
     accessorKey: "amount",
-    header: "Amount",
-    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString()}</span>,
+    header: "مبلغ",
+    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString("fa-IR")}</span>,
   },
-  { accessorKey: "fee", header: "Fee", cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue())}</span> },
+  { accessorKey: "fee", header: "کارمزد", cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue())}</span> },
   {
     accessorKey: "netAmount",
-    header: "Net",
-    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString()}</span>,
+    header: "خالص",
+    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString("fa-IR")}</span>,
   },
   {
     accessorKey: "walletAddress",
-    header: "Wallet",
+    header: "کیف پول",
     cell: ({ getValue }) => (
       <span className="font-mono text-xs text-muted-foreground">{String(getValue()).slice(0, 10)}…</span>
     ),
   },
   {
     accessorKey: "accountAgeDays",
-    header: "Age (d)",
+    header: "عمر حساب (روز)",
     cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue())}</span>,
   },
   {
     accessorKey: "depositTotal",
-    header: "Deposits",
-    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString()}</span>,
+    header: "واریزها",
+    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString("fa-IR")}</span>,
   },
   {
     accessorKey: "winLossNet",
-    header: "Win/Loss",
+    header: "برد/باخت",
     cell: ({ getValue }) => {
       const v = Number(getValue());
       return (
@@ -100,16 +100,16 @@ const columns: ColumnDef<WithdrawalQueueItem, unknown>[] = [
   },
   {
     accessorKey: "riskScore",
-    header: "Risk",
+    header: "ریسک",
     cell: ({ getValue }) => {
       const score = Number(getValue());
       return <span className={`font-mono tabular-nums ${riskClass(score)}`}>{score}</span>;
     },
   },
-  { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
+  { accessorKey: "status", header: "وضعیت", cell: ({ getValue }) => <StatusBadge value={String(getValue())} /> },
   {
     id: "approvals",
-    header: "Approvals",
+    header: "تأییدها",
     cell: ({ row }) => (
       <span className="font-mono tabular-nums">
         {row.original.approvals.length}/{row.original.requiredApprovals}
@@ -156,12 +156,12 @@ function RejectDialog({
     setServerError(null);
     try {
       await rejectWithdrawal(item.id, values.reasonCode, admin, { reason: values.reason });
-      toast.success(`Withdrawal ${item.id} rejected — reserved coins released`);
+      toast.success(`برداشت ${item.id} رد شد و سکه‌های کنارگذاشته آزاد شد`);
       reset();
       onOpenChange(false);
       onDone();
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Rejection failed");
+      setServerError(err instanceof Error ? err.message : "رد کردن نشد");
     }
   });
 
@@ -171,14 +171,13 @@ function RejectDialog({
         <DialogHeader>
           <DialogTitle>Reject withdrawal {item.id}</DialogTitle>
           <DialogDescription>
-            Rejection releases the reserved coins back to the player balance. The reason code and free-text
-            reason are written to the immutable audit log.
+            با رد کردن، سکه‌های کنار گذاشته به حساب بازیکن برمی‌گردد.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
             <Label>
-              Reason code <span className="text-red-400">*</span>
+              علت <span className="text-red-400">*</span>
             </Label>
             <Controller
               control={control}
@@ -201,11 +200,11 @@ function RejectDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="reject-reason">
-              Reason <span className="text-red-400">*</span>
+              دلیل <span className="text-red-400">*</span>
             </Label>
             <Textarea
               id="reject-reason"
-              placeholder="Why is this withdrawal rejected? Shown to Finance/Risk reviewers, recorded in the audit log."
+              placeholder="چرا این برداشت رد می‌شود؟ مدیرهای مالی و امنیت می‌بینند."
               {...register("reason")}
             />
             {errors.reason ? <p className="text-xs text-red-400">{errors.reason.message}</p> : null}
@@ -213,10 +212,10 @@ function RejectDialog({
           {serverError ? <p className="text-xs text-red-400">{serverError}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              بی‌خیال
             </Button>
             <Button type="submit" variant="destructive" disabled={isSubmitting}>
-              {isSubmitting ? "Rejecting…" : "Reject withdrawal"}
+              {isSubmitting ? "Rejecting…" : "رد برداشت"}
             </Button>
           </DialogFooter>
         </form>
@@ -251,36 +250,36 @@ function ReviewDialog({
                 Withdrawal {item.id} <StatusBadge value={item.status} />
               </DialogTitle>
               <DialogDescription>
-                Requested by {item.username} · {new Date(item.requestedAt).toLocaleString()}
+                درخواست {item.username}، {new Date(item.requestedAt).toLocaleString("fa-IR")}
               </DialogDescription>
             </DialogHeader>
 
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              <Field label="Amount">{item.amount.toLocaleString()} CASH</Field>
-              <Field label="Fee">{item.fee}</Field>
-              <Field label="Net payout">{item.netAmount.toLocaleString()}</Field>
-              <Field label="User ID">{item.userId}</Field>
-              <Field label="Approvals">
+              <Field label="مبلغ">{item.amount.toLocaleString("fa-IR")} CASH</Field>
+              <Field label="کارمزد">{item.fee}</Field>
+              <Field label="پرداخت خالص">{item.netAmount.toLocaleString("fa-IR")}</Field>
+              <Field label="شناسه‌ی بازیکن">{item.userId}</Field>
+              <Field label="تأییدها">
                 {item.approvals.length}/{item.requiredApprovals}
               </Field>
-              <Field label="Wallet">
+              <Field label="کیف پول">
                 <span className="break-all text-xs">{item.walletAddress}</span>
               </Field>
             </div>
 
             <div>
               <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Recent context
+                وضعیت اخیر بازیکن
               </div>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Field label="Account age">{item.accountAgeDays} days</Field>
-                <Field label="Deposit total">{item.depositTotal.toLocaleString()}</Field>
-                <Field label="Win/Loss net">
+                <Field label="عمر حساب">{item.accountAgeDays} days</Field>
+                <Field label="جمع واریزها">{item.depositTotal.toLocaleString("fa-IR")}</Field>
+                <Field label="خالص برد و باخت">
                   <span className={item.winLossNet > 0 ? "text-emerald-400" : item.winLossNet < 0 ? "text-red-400" : ""}>
                     {item.winLossNet > 0 ? `+${item.winLossNet}` : item.winLossNet}
                   </span>
                 </Field>
-                <Field label="Risk score">
+                <Field label="امتیاز ریسک">
                   <span className={riskClass(item.riskScore)}>{item.riskScore}/100</span>
                 </Field>
               </div>
@@ -289,12 +288,12 @@ function ReviewDialog({
             {item.approvals.length > 0 && (
               <div>
                 <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Approvals recorded
+                  تأییدهای ثبت‌شده
                 </div>
                 <div className="space-y-1">
                   {item.approvals.map((a) => (
                     <div key={`${a.adminName}-${a.at}`} className="font-mono text-xs text-muted-foreground">
-                      {a.adminName} · {new Date(a.at).toLocaleString()}
+                      {a.adminName}، {new Date(a.at).toLocaleString("fa-IR")}
                     </div>
                   ))}
                 </div>
@@ -303,21 +302,21 @@ function ReviewDialog({
 
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Close
+                بستن
               </Button>
               {actionable && can("withdrawals.approve") && (
                 <>
                   <Button variant="destructive" onClick={() => setRejectOpen(true)}>
-                    Reject
+                    رد کن
                   </Button>
                   <ReasonDialog
-                    trigger={<Button>Approve</Button>}
-                    title={`Approve withdrawal ${item.id}`}
-                    description={`Records your approval for ${item.username}'s payout of ${item.netAmount} CASH. The two-man rule applies: duplicate approvals by the same admin are rejected by the backend.`}
-                    confirmLabel="Record approval"
+                    trigger={<Button>تأیید کن</Button>}
+                    title={`تأیید برداشت ${item.id}`}
+                    description={`تأیید شما برای پرداخت ${item.netAmount} به ${item.username} ثبت می‌شود. قانون دو نفره برقرار است: یک مدیر نمی‌تواند دو بار تأیید کند.`}
+                    confirmLabel="ثبت تأیید"
                     onConfirm={async (payload) => {
                       await approveWithdrawal(item.id, admin, payload);
-                      toast.success(`Approval recorded for ${item.id}`);
+                      toast.success(`تأیید برداشت ${item.id} ثبت شد`);
                       onClose();
                       onChanged();
                     }}
@@ -366,21 +365,20 @@ function Withdrawals() {
   return (
     <div>
       <PageHeader
-        title="Withdrawals"
-        description="Review queue: REQUESTED → PENDING_REVIEW → APPROVED → BROADCAST → CONFIRMED / REJECTED / CANCELLED. Click a row to review."
+        title="برداشت‌ها"
+        description="صف بررسی برداشت‌ها. روی هر ردیف بزنید تا بررسی کنید."
       />
 
       <DataTable
         columns={columns}
         data={queue}
-        emptyMessage="Withdrawal queue is empty."
+        emptyMessage="صف برداشت خالی است."
         onRowClick={setSelected}
       />
 
       <Card className="mt-4 border-sky-500/30 bg-sky-500/5">
         <CardContent className="px-4 py-3 text-sm text-muted-foreground">
-          Admin panel never holds treasury keys — approval only creates a record for the separate signer.
-          Amounts ≥ 25 require two distinct Finance approvers.
+          پنل کلید خزانه را ندارد؛ تأیید فقط یک ردیف برای امضاکننده‌ی جدا می‌سازد. مبلغ ۲۵ و بیشتر تأیید دو مدیر مالی متفاوت می‌خواهد.
         </CardContent>
       </Card>
 

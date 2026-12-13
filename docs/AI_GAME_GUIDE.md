@@ -549,6 +549,29 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 - When you add a new player action, call `s.onGameEvent(ctx, userID, "<event>")` so it shows in the
   funnel; add the step to `FunnelOrder` (httpapi/analytics.go) if it should appear in order.
 
+### Game admin panel, bans and mutes (admin only)
+
+- The admin console (`admin/`, Next.js, Persian, right to left) is the game's control room. Each
+  admin has one role: SUPER_ADMIN, GAME_MASTER, OPS_ADMIN, FINANCE_ADMIN, RISK_ADMIN,
+  CONTENT_ADMIN, SUPPORT, MODERATOR or READ_ONLY. The server checks the permission on every
+  request (`admin.RolePermissions()`); `admin/src/lib/permissions.ts` only mirrors it for the UI.
+- Game tools (`/admin/v1/game/*`, `/admin/v1/users/{id}/game|goods|rename|...`,
+  `/admin/v1/sanctions`, `/admin/v1/moderation/*`) are listed in `admin/CODEX-BACKEND-SPEC.md`
+  (A15) and in the contract. Every change needs a reason, a passkey step-up and writes an audit
+  row in the same transaction. Admins give or take **goods** only; coins move only through grants
+  and the ledger.
+- A **ban** (`player_sanctions`, kind BAN) signs the player out; every player request then returns
+  403 `ACCOUNT_BANNED`, and the player is left out of the night fight. A **mute** (kind MUTE) makes
+  DMs, district chat and family chat return 403 `MUTED`; the player can still play. Both can be
+  timed or permanent and can be lifted early. The player sees the public note, never the
+  internal reason. In the player app show the Persian text from `fa.ts` for both codes.
+- New notification kinds the player app must show: `admin_gift` (an admin gave goods),
+  `muted`, `renamed_by_admin`, `family_kicked_admin`.
+- Each page of the admin console has a guided tour (`admin/src/lib/tours.ts`): it plays once the
+  first time an admin opens the page and again from «راهنمای این صفحه». Every step says what the
+  part does and, in the yellow «چه می‌شود؟» box, what happens in the game if you press it. When you
+  add an admin page or a risky button, add its tour step (target it with `data-tour="..."`).
+
 ## 8. Social
 
 - **DMs:** `GET /messages` (conversations), `GET /messages/{username}` (history, marks read),
@@ -1132,6 +1155,8 @@ Open `/dev-login` and use any username and password. On `/activate`, paste `0x` 
 | Routes | apps/api/internal/httpapi/router.go |
 | Retention and funnel | apps/api/internal/httpapi/analytics.go |
 | Families | apps/api/internal/family/family.go, apps/api/internal/httpapi/family.go |
+| Admin game tools, bans, mutes | apps/api/internal/httpapi/admin_game.go, apps/api/internal/admin/service.go |
+| Admin console and tours | admin/src/app/(console)/, admin/src/lib/tours.ts, admin/src/components/tour.tsx |
 | Web client and types | apps/web/src/lib/api.ts, apps/web/src/lib/types.ts |
 
 When you change a rule or number in the code, update this guide in the same pull request.

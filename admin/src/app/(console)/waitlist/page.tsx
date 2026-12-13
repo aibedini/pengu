@@ -58,39 +58,39 @@ function Waitlist() {
   return (
     <div>
       <PageHeader
-        title="Waitlist"
-        description={`Invitations expire after ${data.inviteExpiryHours}h. Capacity is enforced by the backend — raising MAX_ACTIVE_PLAYERS is a separate audited configuration change.`}
+        title="لیست انتظار"
+        description={`دعوت‌نامه‌ها بعد از ${data.inviteExpiryHours} ساعت باطل می‌شوند. ظرفیت را سرور کنترل می‌کند و بالا بردنش یک تغییر تنظیمات جداست که ثبت می‌شود.`}
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatCard label="Total waiting" value={data.totalWaiting.toLocaleString()} />
+        <StatCard label="همه‌ی منتظرها" value={data.totalWaiting.toLocaleString("fa-IR")} />
         <StatCard
-          label="Oldest signup"
-          value={data.oldestSignupAt ? new Date(data.oldestSignupAt).toLocaleDateString() : "—"}
+          label="قدیمی‌ترین ثبت‌نام"
+          value={data.oldestSignupAt ? new Date(data.oldestSignupAt).toLocaleDateString("fa-IR") : "—"}
         />
-        <StatCard label="Invites available" value={uncapped ? "Unlimited" : data.invitationsAvailable.toLocaleString()} />
-        <StatCard label="Active players" value={data.activePlayerCount.toLocaleString()} hint={uncapped ? "no cap" : `${capacityPct}% of cap`} />
-        <StatCard label="Capacity" value={uncapped ? "No cap" : data.maxActivePlayers.toLocaleString()} hint="MAX_ACTIVE_PLAYERS" />
+        <StatCard label="دعوت‌های ممکن" value={uncapped ? "Unlimited" : data.invitationsAvailable.toLocaleString("fa-IR")} />
+        <StatCard label="بازیکن‌های فعال" value={data.activePlayerCount.toLocaleString("fa-IR")} hint={uncapped ? "no cap" : `${capacityPct}% of cap`} />
+        <StatCard label="ظرفیت" value={uncapped ? "بدون سقف" : data.maxActivePlayers.toLocaleString("fa-IR")} hint="MAX_ACTIVE_PLAYERS" />
       </div>
 
       {can("waitlist.invite") && (
         <Card className="mt-4">
           <CardHeader>
-            <CardTitle className="text-sm">Invite from waitlist</CardTitle>
+            <CardTitle className="text-sm">دعوت از صف</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {BATCH_SIZES.map((size) => (
               <ReasonDialog
                 key={size}
                 trigger={<Button variant="outline">Invite next {size}</Button>}
-                title={`Invite next ${size} waitlisted players`}
-                description={`Invitations are issued in signup order, capped at ${data.invitationsAvailable} available slots, and expire in ${data.inviteExpiryHours}h.`}
+                title={`دعوت از ${size} نفر بعدی صف`}
+                description={`دعوت‌ها به ترتیب ثبت‌نام می‌روند، حداکثر ${data.invitationsAvailable} جای خالی، و ${data.inviteExpiryHours} ساعت اعتبار دارند.`}
                 confirmLabel={`Invite ${size}`}
                 onConfirm={async (payload) => {
                   const res = await inviteWaitlistBatch(size, admin, payload);
                   toast.success(
                     `Invited ${res.invited} player${res.invited === 1 ? "" : "s"}` +
-                      (res.skipped > 0 ? ` · ${res.skipped} skipped (capacity)` : ""),
+                      (res.skipped > 0 ? `، ${res.skipped} نفر جا نشد (ظرفیت پر)` : ""),
                   );
                   await load();
                 }}
@@ -102,7 +102,7 @@ function Waitlist() {
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle className="text-sm">Queue</CardTitle>
+          <CardTitle className="text-sm">نوبت</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
@@ -110,11 +110,11 @@ function Waitlist() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-16">#</TableHead>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Signed up</TableHead>
-                  <TableHead>Referral</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Invite expires</TableHead>
+                  <TableHead>اسم بازیکن</TableHead>
+                  <TableHead>ثبت‌نام</TableHead>
+                  <TableHead>معرف</TableHead>
+                  <TableHead>وضعیت</TableHead>
+                  <TableHead>انقضای دعوت</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -123,12 +123,12 @@ function Waitlist() {
                     <TableCell className="font-mono text-xs text-muted-foreground">{entry.position}</TableCell>
                     <TableCell className="font-medium">{entry.username}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {new Date(entry.signedUpAt).toLocaleDateString()}
+                      {new Date(entry.signedUpAt).toLocaleDateString("fa-IR")}
                     </TableCell>
                     <TableCell className="font-mono text-xs">{entry.referralCode ?? "—"}</TableCell>
                     <TableCell><StatusBadge value={entry.status} /></TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {entry.inviteExpiresAt ? new Date(entry.inviteExpiresAt).toLocaleString() : "—"}
+                      {entry.inviteExpiresAt ? new Date(entry.inviteExpiresAt).toLocaleString("fa-IR") : "—"}
                     </TableCell>
                   </TableRow>
                 ))}

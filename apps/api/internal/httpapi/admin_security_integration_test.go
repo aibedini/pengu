@@ -35,7 +35,7 @@ func provisionAdminSessionOn(t *testing.T, st *store.Store, role string) (http.H
 	if err != nil {
 		t.Fatal(err)
 	}
-	token := "admin-test-session-token"
+	token := "admin-test-session-token-" + strings.ToLower(role)
 	_, err = st.Pool().Exec(context.Background(), `INSERT INTO admin_auth_sessions(admin_id,token_hash,expires_at)VALUES($1,$2,now()+interval'30 minutes')`, id, svc.HashOpaque(token))
 	if err != nil {
 		t.Fatal(err)

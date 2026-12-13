@@ -27,9 +27,9 @@ import {
 } from "@/components/ui/select";
 
 const GRANT_TYPES: { value: GrantType; label: string }[] = [
-  { value: "VOUCHER_COINS", label: "Voucher coins" },
-  { value: "COSMETIC", label: "Cosmetic item" },
-  { value: "NON_CASH_ITEM", label: "Non-cash item" },
+  { value: "VOUCHER_COINS", label: "سکه‌ی هدیه" },
+  { value: "COSMETIC", label: "آیتم ظاهری" },
+  { value: "NON_CASH_ITEM", label: "آیتم غیرنقدی" },
 ];
 
 /**
@@ -69,11 +69,11 @@ export function GrantDialog({ userId, username }: { userId: string; username: st
     }
     const parsedAmount = Number(amount);
     if (isVoucher && (!Number.isFinite(parsedAmount) || parsedAmount <= 0)) {
-      setError("Voucher grant requires a positive amount.");
+      setError("مقدار هدیه باید بیشتر از صفر باشد.");
       return;
     }
     if (!isVoucher && !itemCode.trim()) {
-      setError("Item grant requires an item code.");
+      setError("برای هدیه‌ی کالا کد کالا لازم است.");
       return;
     }
     setError(null);
@@ -88,13 +88,13 @@ export function GrantDialog({ userId, username }: { userId: string; username: st
       });
       toast.success(
         isVoucher
-          ? `Granted ${parsedAmount.toLocaleString()} voucher coins to ${username}`
+          ? `${parsedAmount.toLocaleString("fa-IR")} سکه‌ی هدیه برای ${username} ثبت شد`
           : `Granted ${itemCode.trim()} to ${username}`,
       );
       reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Grant failed");
+      setError(err instanceof Error ? err.message : "هدیه ثبت نشد");
     } finally {
       setSubmitting(false);
     }
@@ -102,18 +102,17 @@ export function GrantDialog({ userId, username }: { userId: string; username: st
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline">Grant</Button>} />
+      <DialogTrigger render={<Button size="sm" variant="outline">دادن آیتم</Button>} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Grant to {username}</DialogTitle>
           <DialogDescription>
-            Issues an audited grant. Paid equipment is never added directly — this is the only
-            sanctioned path, and it is recorded in the audit log.
+            یک هدیه‌ی ثبت‌شده می‌دهد. تجهیزات پولی هیچ‌وقت مستقیم داده نمی‌شود.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Grant type</Label>
+            <Label>نوع هدیه</Label>
             <Select value={grantType} onValueChange={(v) => setGrantType(v as GrantType)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -130,13 +129,13 @@ export function GrantDialog({ userId, username }: { userId: string; username: st
           {isVoucher ? (
             <div className="space-y-2">
               <Label htmlFor="grant-amount">
-                Amount (voucher coins) <span className="text-red-400">*</span>
+                تعداد (سکه‌ی هدیه) <span className="text-red-400">*</span>
               </Label>
               <Input
                 id="grant-amount"
                 type="number"
                 min={1}
-                placeholder="e.g. 500"
+                placeholder="مثلاً ۵۰۰"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
@@ -144,11 +143,11 @@ export function GrantDialog({ userId, username }: { userId: string; username: st
           ) : (
             <div className="space-y-2">
               <Label htmlFor="grant-item-code">
-                Item code <span className="text-red-400">*</span>
+                کد آیتم <span className="text-red-400">*</span>
               </Label>
               <Input
                 id="grant-item-code"
-                placeholder="e.g. IRON_VEST_V1"
+                placeholder="مثلاً IRON_VEST_V1"
                 value={itemCode}
                 onChange={(e) => setItemCode(e.target.value)}
                 className="font-mono"
@@ -157,22 +156,22 @@ export function GrantDialog({ userId, username }: { userId: string; username: st
           )}
           <div className="space-y-2">
             <Label htmlFor="grant-reason">
-              Reason <span className="text-red-400">*</span>
+              دلیل <span className="text-red-400">*</span>
             </Label>
             <Textarea
               id="grant-reason"
-              placeholder="Why is this grant necessary? Recorded in the immutable audit log."
+              placeholder="چرا این هدیه لازم است؟ این متن پاک نمی‌شود."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="grant-reference">
-              Reference <span className="text-red-400">*</span>
+              پرونده <span className="text-red-400">*</span>
             </Label>
             <Input
               id="grant-reference"
-              placeholder="e.g. CASE-1928, TICKET-441"
+              placeholder="مثلاً TICKET-441"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
             />
@@ -180,10 +179,10 @@ export function GrantDialog({ userId, username }: { userId: string; username: st
           {error ? <p className="text-xs text-red-400">{error}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              بی‌خیال
             </Button>
             <Button type="button" onClick={() => void submit()} disabled={submitting}>
-              {submitting ? "Working…" : "Issue grant"}
+              {submitting ? "Working…" : "ثبت هدیه"}
             </Button>
           </DialogFooter>
         </div>

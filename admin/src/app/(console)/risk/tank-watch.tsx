@@ -19,14 +19,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 const KIND_TEXT: Record<RiskFlag["kind"], string> = {
   REPEAT_LOSS_TO_SAME: "Lost to the same fighter 2+ times in 14 nights",
   LOSS_STREAK: "6+ staked losses in a row",
-  SHARED_IP_FIGHT: "Fought someone who signs in from the same IP",
+  SHARED_IP_FIGHT: "با کسی جنگیده که از همان IP وارد می‌شود",
 };
 
 function detailText(detail: RiskFlag["detail"]): string {
   if (!detail) return "";
   return Object.entries(detail)
     .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
-    .join(" · ");
+    .join("، ");
 }
 
 function ResolveButtons({ flag, onChanged }: { flag: RiskFlag; onChanged: () => void }) {
@@ -36,10 +36,10 @@ function ResolveButtons({ flag, onChanged }: { flag: RiskFlag; onChanged: () => 
   const resolve = (resolution: "CLEARED" | "ACTIONED") => async (payload: SensitiveActionPayload) => {
     try {
       await resolveRiskFlag(flag.id, resolution, payload);
-      toast.success(resolution === "CLEARED" ? "Flag cleared" : "Flag marked as actioned");
+      toast.success(resolution === "CLEARED" ? "پرچم پاک شد" : "پرچم رسیدگی‌شده علامت خورد");
     } catch (err) {
       if (err instanceof AdminApiError && err.status === 409) {
-        toast.info("Another admin already closed this flag.");
+        toast.info("یک مدیر دیگر این پرچم را بسته.");
       } else {
         throw err;
       }
@@ -51,17 +51,17 @@ function ResolveButtons({ flag, onChanged }: { flag: RiskFlag; onChanged: () => 
   return (
     <div className="flex flex-wrap gap-1.5">
       <ReasonDialog
-        trigger={<Button size="sm" variant="outline">Clear</Button>}
-        title={`Clear flag — ${who}`}
-        description="Nothing suspicious after review. The flag closes and no action is taken on the account."
-        confirmLabel="Clear flag"
+        trigger={<Button size="sm" variant="outline">بی‌مشکل</Button>}
+        title={`پاک کردن پرچم: ${who}`}
+        description="بعد از بررسی چیز مشکوکی نبود. پرچم بسته می‌شود و کاری روی حساب انجام نمی‌شود."
+        confirmLabel="بستن پرچم"
         onConfirm={resolve("CLEARED")}
       />
       <ReasonDialog
-        trigger={<Button size="sm" variant="destructive">Actioned</Button>}
-        title={`Mark actioned — ${who}`}
-        description="Record that you took action (for example a risk action on the account). This only closes the flag; apply the account action separately in the table above."
-        confirmLabel="Mark actioned"
+        trigger={<Button size="sm" variant="destructive">اقدام شد</Button>}
+        title={`رسیدگی شد: ${who}`}
+        description="ثبت کنید که اقدام کرده‌اید. این فقط پرچم را می‌بندد؛ خود اقدام را در جدول بالا انجام دهید."
+        confirmLabel="اقدام شد"
         destructive
         onConfirm={resolve("ACTIONED")}
       />
@@ -71,10 +71,10 @@ function ResolveButtons({ flag, onChanged }: { flag: RiskFlag; onChanged: () => 
 
 function columns(onChanged: () => void): ColumnDef<RiskFlag, unknown>[] {
   return [
-    { accessorKey: "night", header: "Night", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
+    { accessorKey: "night", header: "شب", cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span> },
     {
       accessorKey: "kind",
-      header: "Signal",
+      header: "نشانه",
       cell: ({ row }) => (
         <div className="max-w-xs space-y-1">
           <StatusBadge value={row.original.kind} />
@@ -82,28 +82,28 @@ function columns(onChanged: () => void): ColumnDef<RiskFlag, unknown>[] {
         </div>
       ),
     },
-    { accessorKey: "username", header: "Player", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
+    { accessorKey: "username", header: "بازیکن", cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span> },
     {
       accessorKey: "otherUsername",
-      header: "Other side",
+      header: "طرف مقابل",
       cell: ({ row }) => row.original.otherUsername ?? <span className="text-xs text-muted-foreground">—</span>,
     },
     {
       accessorKey: "detail",
-      header: "Detail",
+      header: "جزئیات",
       cell: ({ row }) => (
         <div className="max-w-xs text-xs text-muted-foreground">
           {detailText(row.original.detail)}
-          {row.original.clusterId && <p className="mt-1">Same cluster as the other side</p>}
+          {row.original.clusterId && <p className="mt-1">با طرف مقابل یک نفرند (چندحسابی)</p>}
         </div>
       ),
     },
     {
       accessorKey: "resolution",
-      header: "State",
+      header: "وضعیت",
       cell: ({ row }) => <StatusBadge value={row.original.resolution ?? "OPEN"} />,
     },
-    { id: "actions", header: "Actions", cell: ({ row }) => <ResolveButtons flag={row.original} onChanged={onChanged} /> },
+    { id: "actions", header: "کارها", cell: ({ row }) => <ResolveButtons flag={row.original} onChanged={onChanged} /> },
   ];
 }
 
@@ -130,13 +130,13 @@ export function TankWatch() {
   return (
     <Card className="mt-4">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-sm">Tank-watch flags</CardTitle>
-        <div className="flex gap-1.5" role="group" aria-label="Which flags">
+        <CardTitle className="text-sm">پرچم‌های باخت عمدی</CardTitle>
+        <div className="flex gap-1.5" role="group" aria-label="کدام پرچم‌ها">
           <Button size="sm" variant={openOnly ? "default" : "outline"} aria-pressed={openOnly} onClick={() => { setFlags(null); setOpenOnly(true); }}>
-            Open
+            باز
           </Button>
           <Button size="sm" variant={!openOnly ? "default" : "outline"} aria-pressed={!openOnly} onClick={() => { setFlags(null); setOpenOnly(false); }}>
-            All
+            همه
           </Button>
         </div>
       </CardHeader>
@@ -147,19 +147,19 @@ export function TankWatch() {
         </p>
         {failed ? (
           <div className="flex items-center justify-between rounded-md border border-red-500/40 px-3 py-2 text-sm">
-            <span>Could not load flags.</span>
-            <Button size="sm" variant="outline" onClick={() => { setFailed(false); setFlags(null); load(); }}>Retry</Button>
+            <span>پرچم‌ها باز نشد.</span>
+            <Button size="sm" variant="outline" onClick={() => { setFailed(false); setFlags(null); load(); }}>دوباره</Button>
           </div>
         ) : !flags ? (
           <Skeleton className="h-48" />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <StatCard label="Repeat losses to same" value={count("REPEAT_LOSS_TO_SAME")} tone={count("REPEAT_LOSS_TO_SAME") ? "warn" : "default"} />
-              <StatCard label="Loss streaks" value={count("LOSS_STREAK")} tone={count("LOSS_STREAK") ? "warn" : "default"} />
-              <StatCard label="Shared-IP fights" value={count("SHARED_IP_FIGHT")} tone={count("SHARED_IP_FIGHT") ? "bad" : "default"} />
+              <StatCard label="باخت پشت سر هم به یک نفر" value={count("REPEAT_LOSS_TO_SAME")} tone={count("REPEAT_LOSS_TO_SAME") ? "warn" : "default"} />
+              <StatCard label="باخت‌های پشت سر هم" value={count("LOSS_STREAK")} tone={count("LOSS_STREAK") ? "warn" : "default"} />
+              <StatCard label="مبارزه با آی‌پی مشترک" value={count("SHARED_IP_FIGHT")} tone={count("SHARED_IP_FIGHT") ? "bad" : "default"} />
             </div>
-            <DataTable columns={columns(load)} data={flags} emptyMessage={openOnly ? "No open flags. Nothing to review." : "No flags yet."} />
+            <DataTable columns={columns(load)} data={flags} emptyMessage={openOnly ? "No open flags. Nothing to review." : "هنوز پرچمی نیست."} />
           </>
         )}
       </CardContent>

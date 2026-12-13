@@ -48,7 +48,7 @@ function formatModifiers(m: StatBlock): string {
   const parts = STAT_KEYS.filter((k) => m[k] !== 0).map(
     (k) => `${m[k] > 0 ? "+" : ""}${m[k]} ${k.toUpperCase()}`,
   );
-  return parts.length ? parts.join(" · ") : "—";
+  return parts.length ? parts.join("، ") : "—";
 }
 
 export function PenguinTab({ userId }: { userId: string }) {
@@ -58,7 +58,7 @@ export function PenguinTab({ userId }: { userId: string }) {
   useEffect(() => {
     getPenguin(userId)
       .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load penguin"));
+      .catch((e) => setError(e instanceof Error ? e.message : "پنگوئن بار نشد"));
   }, [userId]);
 
   if (error) {
@@ -81,16 +81,16 @@ export function PenguinTab({ userId }: { userId: string }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Stats — base vs final</CardTitle>
+          <CardTitle className="text-sm">ویژگی‌ها — پایه و نهایی</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Stat</TableHead>
-                  <TableHead className="text-right">Base</TableHead>
-                  <TableHead className="text-right">Final</TableHead>
+                  <TableHead>ویژگی</TableHead>
+                  <TableHead className="text-right">پایه</TableHead>
+                  <TableHead className="text-right">نهایی</TableHead>
                   <TableHead className="text-right">Δ</TableHead>
                 </TableRow>
               </TableHeader>
@@ -109,10 +109,10 @@ export function PenguinTab({ userId }: { userId: string }) {
             </Table>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3">
-            <Field label="Level">{data.level}</Field>
-            <Field label="Config version">{data.gameConfigVersion}</Field>
-            <Field label="Prep bonus">
-              {data.dailyPrepBonus.points} pts · +{data.dailyPrepBonus.effectiveBoostPct}% (cap {data.dailyPrepBonus.cap})
+            <Field label="سطح">{data.level}</Field>
+            <Field label="نسخه‌ی تنظیمات">{data.gameConfigVersion}</Field>
+            <Field label="جایزه‌ی آمادگی">
+              {data.dailyPrepBonus.points} امتیاز، +{data.dailyPrepBonus.effectiveBoostPct}٪ (سقف {data.dailyPrepBonus.cap})
             </Field>
           </div>
         </CardContent>
@@ -129,7 +129,7 @@ export function PenguinTab({ userId }: { userId: string }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Source</TableHead>
+                  <TableHead>از کجا</TableHead>
                   <TableHead className="text-right">Δ</TableHead>
                 </TableRow>
               </TableHeader>
@@ -143,7 +143,7 @@ export function PenguinTab({ userId }: { userId: string }) {
                   </TableRow>
                 ))}
                 <TableRow className="border-t-2 font-medium">
-                  <TableCell>Total</TableCell>
+                  <TableCell>جمع</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
                     {breakdownTotal}
                     {breakdownTotal !== data.combatRating && (
@@ -164,18 +164,18 @@ export function PenguinTab({ userId }: { userId: string }) {
 
       <Card className="lg:col-span-2">
         <CardHeader>
-          <CardTitle className="text-sm">Equipment</CardTitle>
+          <CardTitle className="text-sm">تجهیزات</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Slot</TableHead>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Rarity</TableHead>
-                  <TableHead>Modifiers</TableHead>
-                  <TableHead>Special effect</TableHead>
+                  <TableHead>جا</TableHead>
+                  <TableHead>آیتم</TableHead>
+                  <TableHead>کمیابی</TableHead>
+                  <TableHead>اثرها</TableHead>
+                  <TableHead>اثر ویژه</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -194,7 +194,7 @@ export function PenguinTab({ userId }: { userId: string }) {
                 {!data.equipment.length && (
                   <TableRow>
                     <TableCell colSpan={5} className="h-20 text-center text-muted-foreground">
-                      No equipment equipped.
+                      چیزی نپوشیده.
                     </TableCell>
                   </TableRow>
                 )}

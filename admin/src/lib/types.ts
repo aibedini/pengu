@@ -8,7 +8,10 @@ export type AdminRole =
   | "FINANCE_ADMIN"
   | "RISK_ADMIN"
   | "CONTENT_ADMIN"
-  | "READ_ONLY";
+  | "READ_ONLY"
+  | "GAME_MASTER"
+  | "SUPPORT"
+  | "MODERATOR";
 
 export interface AdminSession {
   adminId: string;
@@ -196,6 +199,7 @@ export interface AuditEvent {
   reference: string | null;
   requestId: string;
   createdAt: string;
+  metadata?: Record<string, unknown> | null;
 }
 
 /** Payload every sensitive action request must carry. */

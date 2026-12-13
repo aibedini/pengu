@@ -40,28 +40,28 @@ function winnerLabel(f: FightListItem): string {
 const columns: ColumnDef<FightListItem, unknown>[] = [
   {
     accessorKey: "id",
-    header: "Fight ID",
+    header: "شناسه‌ی مبارزه",
     cell: ({ getValue }) => <span className="font-mono text-xs text-muted-foreground">{String(getValue())}</span>,
   },
   {
     accessorKey: "foughtAt",
-    header: "Date",
+    header: "تاریخ",
     cell: ({ getValue }) => (
-      <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString()}</span>
+      <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString("fa-IR")}</span>
     ),
   },
   {
     id: "matchup",
-    header: "Match",
+    header: "مبارزه",
     cell: ({ row }) => (
       <span className="font-medium">
-        {row.original.playerA.username} <span className="text-muted-foreground">vs</span> {row.original.playerB.username}
+        {row.original.playerA.username} <span className="text-muted-foreground">در برابر</span> {row.original.playerB.username}
       </span>
     ),
   },
   {
     id: "winner",
-    header: "Winner",
+    header: "برنده",
     cell: ({ row }) =>
       row.original.winnerId ? (
         <span className="font-medium">{winnerLabel(row.original)}</span>
@@ -71,17 +71,17 @@ const columns: ColumnDef<FightListItem, unknown>[] = [
   },
   {
     accessorKey: "stakeCoins",
-    header: "Stake",
-    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString()}</span>,
+    header: "شرط",
+    cell: ({ getValue }) => <span className="font-mono tabular-nums">{Number(getValue()).toLocaleString("fa-IR")}</span>,
   },
   {
     accessorKey: "gameConfigVersion",
-    header: "Config",
+    header: "نسخه",
     cell: ({ getValue }) => <span className="font-mono text-xs">{String(getValue())}</span>,
   },
   {
     accessorKey: "riskFlagged",
-    header: "Risk",
+    header: "ریسک",
     cell: ({ getValue }) =>
       getValue() ? (
         <span className="flex items-center gap-1 text-red-400">
@@ -94,7 +94,7 @@ const columns: ColumnDef<FightListItem, unknown>[] = [
   },
   {
     accessorKey: "settlementStatus",
-    header: "Settlement",
+    header: "تسویه",
     cell: ({ getValue }) => <StatusBadge value={String(getValue())} />,
   },
 ];
@@ -108,7 +108,7 @@ function NightPipeline({ night, onChanged }: { night: NightControlState; onChang
     <Card className="mb-4">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
-          Night Pipeline
+          شب مبارزه
           <StatusBadge value={night.status} />
           {night.paused ? (
             <span className="font-mono text-[10px] tracking-wide text-red-400">PAUSED</span>
@@ -120,13 +120,13 @@ function NightPipeline({ night, onChanged }: { night: NightControlState; onChang
       <CardContent className="space-y-3">
         {night.paused && night.pauseReason && (
           <p className="text-xs text-muted-foreground">
-            Pause reason: <span className="font-mono">{night.pauseReason}</span>
+            دلیل توقف: <span className="font-mono">{night.pauseReason}</span>
           </p>
         )}
 
         {night.failedJobs.length > 0 ? (
           <div className="space-y-2">
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Failed jobs</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">کارهای ناموفق</div>
             {night.failedJobs.map((job) => (
               <div
                 key={job.id}
@@ -137,10 +137,10 @@ function NightPipeline({ night, onChanged }: { night: NightControlState; onChang
                 <span className="text-xs text-muted-foreground">{job.error}</span>
                 {can("fights.control") && (
                   <ReasonDialog
-                    trigger={<Button size="sm" variant="outline" disabled={!job.retryable}>Retry</Button>}
-                    title={`Retry job ${job.id}`}
-                    description="Retries the failed night-pipeline step. Retries are idempotent — stake locks, rewards, and rating changes are never duplicated."
-                    confirmLabel="Retry job"
+                    trigger={<Button size="sm" variant="outline" disabled={!job.retryable}>دوباره</Button>}
+                    title={`اجرای دوباره‌ی کار ${job.id}`}
+                    description="قدم ناموفق شب دوباره اجرا می‌شود. هیچ چیزی دو بار حساب نمی‌شود: نه شرط، نه جایزه، نه رتبه."
+                    confirmLabel="دوباره اجرا کن"
                     onConfirm={async (payload) => {
                       await nightControl("RETRY", job.id, admin, payload);
                       toast.success(`Job ${job.id} re-queued`);
@@ -152,32 +152,32 @@ function NightPipeline({ night, onChanged }: { night: NightControlState; onChang
             ))}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No failed jobs.</p>
+          <p className="text-xs text-muted-foreground">کار ناموفقی نیست.</p>
         )}
 
         <div className="flex flex-wrap gap-2 pt-1">
           {can("fights.control") && !night.paused && (
             <ReasonDialog
-              trigger={<Button size="sm" variant="outline">Pause before matchmaking</Button>}
-              title="Pause night pipeline"
-              description="Stops the pipeline before matchmaking starts. In-flight jobs finish; no new fights are simulated until resume."
-              confirmLabel="Pause pipeline"
+              trigger={<Button size="sm" variant="outline">نگه‌داشتن قبل از جفت کردن</Button>}
+              title="نگه‌داشتن شب مبارزه"
+              description="شب قبل از جفت کردن می‌ایستد. کارهای نیمه‌تمام تمام می‌شوند ولی تا «ادامه» نزنید مبارزه‌ی تازه‌ای اجرا نمی‌شود."
+              confirmLabel="نگه دار"
               onConfirm={async (payload) => {
                 await nightControl("PAUSE", null, admin, payload);
-                toast.success("Night pipeline paused");
+                toast.success("شب مبارزه نگه داشته شد");
                 await onChanged();
               }}
             />
           )}
           {can("fights.control") && night.paused && (
             <ReasonDialog
-              trigger={<Button size="sm" variant="outline">Resume</Button>}
-              title="Resume night pipeline"
-              description="Restarts the pipeline from the current step. Failed jobs must still be retried individually."
-              confirmLabel="Resume pipeline"
+              trigger={<Button size="sm" variant="outline">ادامه</Button>}
+              title="ادامه‌ی شب مبارزه"
+              description="شب از همان قدمی که بود ادامه پیدا می‌کند. کارهای ناموفق را باید جدا دوباره اجرا کرد."
+              confirmLabel="ادامه بده"
               onConfirm={async (payload) => {
                 await nightControl("RESUME", null, admin, payload);
-                toast.success("Night pipeline resumed");
+                toast.success("شب مبارزه ادامه پیدا کرد");
                 await onChanged();
               }}
             />
@@ -186,16 +186,16 @@ function NightPipeline({ night, onChanged }: { night: NightControlState; onChang
             <ReasonDialog
               trigger={
                 <Button size="sm" variant="destructive">
-                  <OctagonX className="size-3.5" /> Emergency stop
+                  <OctagonX className="size-3.5" /> توقف اضطراری
                 </Button>
               }
-              title="Emergency stop: pause new fights"
-              description="Immediately pauses the fight pipeline and blocks new fight creation system-wide (PAUSE_NEW_FIGHTS). Use only for active incidents."
-              confirmLabel="Emergency stop"
+              title="توقف اضطراری: مبارزه‌ی تازه نه"
+              description="همین الان شب مبارزه می‌ایستد و هیچ مبارزه‌ی تازه‌ای در کل بازی ساخته نمی‌شود. فقط برای حادثه‌ی واقعی."
+              confirmLabel="توقف اضطراری"
               destructive
               onConfirm={async (payload) => {
                 await emergencyStopFights(admin, payload);
-                toast.success("New fights paused system-wide");
+                toast.success("مبارزه‌ی تازه در کل بازی متوقف شد");
                 await onChanged();
               }}
             />
@@ -235,15 +235,15 @@ function FightsExplorer() {
   return (
     <div>
       <PageHeader
-        title="Fight Operations"
-        description="Fight explorer with server-side replay and settlement inspection. Results are immutable — corrections go through audited reconciliation only."
+        title="مبارزه‌ها"
+        description="هر مبارزه با بازپخش و تسویه‌اش. نتیجه‌ها عوض نمی‌شوند؛ اصلاح فقط از راه دفتر حساب."
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-sm">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input
             className="pl-8"
-            placeholder="Fight ID or player username…"
+            placeholder="شناسه‌ی مبارزه یا اسم بازیکن…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -255,7 +255,7 @@ function FightsExplorer() {
           <SelectContent>
             {CONFIG_VERSIONS.map((v) => (
               <SelectItem key={v} value={v}>
-                {v === "ALL" ? "All config versions" : v}
+                {v === "ALL" ? "همه‌ی نسخه‌های تنظیمات" : v}
               </SelectItem>
             ))}
           </SelectContent>
@@ -265,7 +265,7 @@ function FightsExplorer() {
           onClick={() => setRiskOnly((v) => !v)}
           className="gap-1.5"
         >
-          <ShieldAlert className="size-3.5" /> Risk-flagged only
+          <ShieldAlert className="size-3.5" /> فقط مشکوک‌ها
         </Button>
         {fights ? (
           <span className="text-sm text-muted-foreground">
@@ -279,7 +279,7 @@ function FightsExplorer() {
       <DataTable
         columns={columns}
         data={fights ?? []}
-        emptyMessage={loading ? "Searching…" : "No fights match."}
+        emptyMessage={loading ? "Searching…" : "مبارزه‌ای پیدا نشد."}
         onRowClick={(fight) => router.push(`/fights/${fight.id}`)}
       />
     </div>

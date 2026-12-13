@@ -29,6 +29,9 @@ const (
 	RoleRiskAdmin       = "RISK_ADMIN"
 	RoleContentAdmin    = "CONTENT_ADMIN"
 	RoleReadOnly        = "READ_ONLY"
+	RoleGameMaster      = "GAME_MASTER"
+	RoleSupport         = "SUPPORT"
+	RoleModerator       = "MODERATOR"
 )
 
 var (
@@ -92,25 +95,45 @@ func NewService(cfg config.Config, pool *pgxpool.Pool) (*Service, error) {
 	return &Service{pool: pool, wa: wa, cfg: cfg, permissions: permissionMatrix()}, nil
 }
 
-func permissionMatrix() map[string]map[string]struct{} {
-	all := []string{
-		"dashboard.view", "users.view", "users.view_sensitive", "users.invite", "users.cancel_invite",
-		"users.suspend", "users.unsuspend", "waitlist.view", "waitlist.invite", "penguins.view",
-		"inventory.view", "grants.issue", "marketplace.view", "marketplace.manage", "tasks.view",
-		"tasks.manage", "fights.view", "fights.control", "fights.emergency_stop", "finance.view",
-		"deposits.view", "ledger.view", "ledger.adjust", "withdrawals.view", "withdrawals.approve",
-		"risk.view", "risk.act", "analytics.view", "system.view", "config.view", "config.publish",
-		"emergency.execute", "audit.view", "admins.manage",
-	}
-	read := []string{"dashboard.view", "users.view", "waitlist.view", "penguins.view", "inventory.view", "marketplace.view", "tasks.view", "fights.view", "finance.view", "deposits.view", "ledger.view", "withdrawals.view", "risk.view", "analytics.view", "system.view", "config.view", "audit.view"}
-	roles := map[string][]string{
-		RoleSuperAdmin:      all,
-		RoleOperationsAdmin: {"dashboard.view", "users.view", "users.view_sensitive", "users.invite", "users.cancel_invite", "users.suspend", "users.unsuspend", "waitlist.view", "waitlist.invite", "penguins.view", "inventory.view", "grants.issue", "marketplace.view", "tasks.view", "fights.view", "fights.control", "fights.emergency_stop", "analytics.view", "system.view", "config.view", "audit.view"},
-		RoleFinanceAdmin:    {"dashboard.view", "users.view", "users.view_sensitive", "finance.view", "deposits.view", "ledger.view", "ledger.adjust", "withdrawals.view", "withdrawals.approve", "analytics.view", "audit.view"},
-		RoleRiskAdmin:       {"dashboard.view", "users.view", "users.view_sensitive", "users.suspend", "users.unsuspend", "waitlist.view", "fights.view", "risk.view", "risk.act", "analytics.view", "audit.view"},
-		RoleContentAdmin:    {"dashboard.view", "users.view", "penguins.view", "inventory.view", "marketplace.view", "marketplace.manage", "tasks.view", "tasks.manage", "fights.view", "analytics.view", "config.view", "audit.view"},
+// AllPermissions is every permission the admin surface knows, in the order
+// the console lists them. The handlers re-check one on every request.
+var AllPermissions = []string{
+	"dashboard.view", "users.view", "users.view_sensitive", "users.invite", "users.cancel_invite",
+	"users.suspend", "users.unsuspend", "waitlist.view", "waitlist.invite", "penguins.view",
+	"inventory.view", "grants.issue", "marketplace.view", "marketplace.manage", "tasks.view",
+	"tasks.manage", "fights.view", "fights.control", "fights.emergency_stop", "finance.view",
+	"deposits.view", "ledger.view", "ledger.adjust", "withdrawals.view", "withdrawals.approve",
+	"risk.view", "risk.act", "analytics.view", "system.view", "config.view", "config.publish",
+	"emergency.execute", "audit.view", "admins.manage",
+	"game.view", "game.manage", "economy.goods", "sanctions.view", "sanctions.mute", "sanctions.ban",
+	"moderation.view", "moderation.act",
+}
+
+// AllRoles lists the roles from most to least powerful.
+var AllRoles = []string{
+	RoleSuperAdmin, RoleGameMaster, RoleOperationsAdmin, RoleFinanceAdmin, RoleRiskAdmin,
+	RoleContentAdmin, RoleSupport, RoleModerator, RoleReadOnly,
+}
+
+// RolePermissions is the role -> permissions matrix (the console reads it
+// from GET /admin/v1/roles, so there is one source of truth).
+func RolePermissions() map[string][]string {
+	read := []string{"dashboard.view", "users.view", "waitlist.view", "penguins.view", "inventory.view", "marketplace.view", "tasks.view", "fights.view", "finance.view", "deposits.view", "ledger.view", "withdrawals.view", "risk.view", "analytics.view", "system.view", "config.view", "audit.view", "game.view", "sanctions.view", "moderation.view"}
+	return map[string][]string{
+		RoleSuperAdmin:      AllPermissions,
+		RoleGameMaster:      {"dashboard.view", "users.view", "penguins.view", "inventory.view", "grants.issue", "game.view", "game.manage", "economy.goods", "sanctions.view", "sanctions.mute", "sanctions.ban", "moderation.view", "moderation.act", "marketplace.view", "tasks.view", "tasks.manage", "fights.view", "analytics.view", "config.view", "audit.view"},
+		RoleOperationsAdmin: {"dashboard.view", "users.view", "users.view_sensitive", "users.invite", "users.cancel_invite", "users.suspend", "users.unsuspend", "waitlist.view", "waitlist.invite", "penguins.view", "inventory.view", "grants.issue", "marketplace.view", "tasks.view", "fights.view", "fights.control", "fights.emergency_stop", "analytics.view", "system.view", "config.view", "audit.view", "game.view", "game.manage", "sanctions.view", "sanctions.mute", "sanctions.ban", "moderation.view"},
+		RoleFinanceAdmin:    {"dashboard.view", "users.view", "users.view_sensitive", "finance.view", "deposits.view", "ledger.view", "ledger.adjust", "withdrawals.view", "withdrawals.approve", "analytics.view", "audit.view", "game.view"},
+		RoleRiskAdmin:       {"dashboard.view", "users.view", "users.view_sensitive", "users.suspend", "users.unsuspend", "waitlist.view", "fights.view", "risk.view", "risk.act", "analytics.view", "audit.view", "game.view", "sanctions.view", "sanctions.mute", "sanctions.ban", "moderation.view"},
+		RoleContentAdmin:    {"dashboard.view", "users.view", "penguins.view", "inventory.view", "marketplace.view", "marketplace.manage", "tasks.view", "tasks.manage", "fights.view", "analytics.view", "config.view", "audit.view", "game.view"},
+		RoleSupport:         {"dashboard.view", "users.view", "penguins.view", "inventory.view", "game.view", "sanctions.view", "moderation.view", "fights.view", "tasks.view", "audit.view"},
+		RoleModerator:       {"dashboard.view", "users.view", "game.view", "sanctions.view", "sanctions.mute", "moderation.view", "moderation.act", "audit.view"},
 		RoleReadOnly:        read,
 	}
+}
+
+func permissionMatrix() map[string]map[string]struct{} {
+	roles := RolePermissions()
 	out := make(map[string]map[string]struct{}, len(roles))
 	for role, permissions := range roles {
 		set := make(map[string]struct{}, len(permissions))

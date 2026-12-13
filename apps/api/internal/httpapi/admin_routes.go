@@ -71,5 +71,6 @@ func (s *Server) mountAdminRoutes(r chi.Router) {
 		r.With(s.requireAdminPermission("admins.manage", true)).Post("/admins/{id}/deactivate", s.handleAdminDeactivate)
 		r.With(s.requireAdminPermission("admins.manage", true)).Post("/admins/{id}/reactivate", s.handleAdminReactivate)
 		r.With(s.requireAdminPermission("admins.manage", true)).Post("/admins/{id}/revoke-sessions", s.handleAdminRevokeSessions)
+		s.mountAdminGameRoutes(r)
 	})
 }

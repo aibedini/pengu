@@ -38,24 +38,24 @@ const ACTION_ORDER: Exclude<RiskAction, "NONE">[] = [
 
 const ACTION_COPY: Record<Exclude<RiskAction, "NONE">, { label: string; title: string; description: string; destructive?: boolean }> = {
   OBSERVE: {
-    label: "Observe",
-    title: "Mark player for observation",
-    description: "Elevated monitoring only. No gameplay, marketplace, or withdrawal restrictions are applied.",
+    label: "زیر نظر",
+    title: "زیر نظر گرفتن بازیکن",
+    description: "فقط بیشتر نگاهش می‌کنیم؛ هیچ محدودیتی در بازی یا برداشت ندارد.",
   },
   RESTRICT_WITHDRAWAL: {
-    label: "Restrict withdrawal",
-    title: "Restrict withdrawals",
-    description: "Blocks new withdrawal requests pending review. Balances remain untouched and play is unaffected.",
+    label: "بستن برداشت",
+    title: "بستن برداشت",
+    description: "تا بررسی تمام شود برداشت تازه نمی‌تواند بزند. موجودی و بازی دست نمی‌خورد.",
   },
   MANUAL_REVIEW: {
-    label: "Manual review",
-    title: "Queue for manual review",
-    description: "Flags the account for a human risk reviewer. No automatic restrictions are applied.",
+    label: "بررسی دستی",
+    title: "فرستادن برای بررسی دستی",
+    description: "حساب برای بررسی یک آدم علامت می‌خورد؛ محدودیت خودکاری ندارد.",
   },
   SUSPENDED: {
-    label: "Suspend",
-    title: "Suspend player",
-    description: "Blocks play, marketplace, and withdrawal requests. Never confiscates balances or alters history.",
+    label: "تعلیق",
+    title: "تعلیق بازیکن",
+    description: "بازی، بازار و برداشت بسته می‌شود. موجودی و تاریخچه دست نمی‌خورد.",
     destructive: true,
   },
 };
@@ -73,7 +73,7 @@ function RiskActionButtons({
 
   const apply = (action: Exclude<RiskAction, "NONE">) => async (payload: SensitiveActionPayload) => {
     await setRiskAction(row.userId, action, admin, payload);
-    toast.success(`Risk action set: ${action}`);
+    toast.success(`اقدام ثبت شد: ${action}`);
     onChanged();
   };
 
@@ -105,17 +105,17 @@ function buildColumns(onChanged: () => void): ColumnDef<RiskUserRow, unknown>[] 
   return [
     {
       accessorKey: "username",
-      header: "Username",
+      header: "اسم بازیکن",
       cell: ({ getValue }) => <span className="font-medium">{String(getValue())}</span>,
     },
     {
       accessorKey: "status",
-      header: "Status",
+      header: "وضعیت",
       cell: ({ getValue }) => <StatusBadge value={String(getValue())} />,
     },
     {
       accessorKey: "riskScore",
-      header: "Risk score",
+      header: "امتیاز ریسک",
       cell: ({ getValue }) => {
         const score = Number(getValue());
         return (
@@ -129,32 +129,32 @@ function buildColumns(onChanged: () => void): ColumnDef<RiskUserRow, unknown>[] 
     },
     {
       accessorKey: "reasonCodes",
-      header: "Reason codes",
+      header: "دلیل‌ها",
       cell: ({ row }) => (
         <div className="flex max-w-xs flex-wrap gap-1">
           {row.original.reasonCodes.length ? (
             row.original.reasonCodes.map((code) => <StatusBadge key={code} value={code} />)
           ) : (
-            <span className="text-xs text-muted-foreground">none</span>
+            <span className="text-xs text-muted-foreground">هیچ</span>
           )}
         </div>
       ),
     },
     {
       accessorKey: "action",
-      header: "Action",
+      header: "کار",
       cell: ({ getValue }) => <StatusBadge value={String(getValue())} />,
     },
     {
       accessorKey: "flaggedAt",
-      header: "Flagged",
+      header: "علامت خورده",
       cell: ({ getValue }) => (
-        <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString()}</span>
+        <span className="text-xs text-muted-foreground">{new Date(String(getValue())).toLocaleString("fa-IR")}</span>
       ),
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "کارها",
       cell: ({ row }) => <RiskActionButtons row={row.original} onChanged={onChanged} />,
     },
   ];
@@ -195,19 +195,19 @@ function Risk() {
   return (
     <div>
       <PageHeader
-        title="Risk & Fraud"
-        description="Risk scores always ship with transparent reason codes. Actions are graduated: observe, restrict, review, suspend."
+        title="تقلب و امنیت"
+        description="هر امتیاز ریسک دلیل روشن دارد. اقدام‌ها پله‌پله‌اند: زیر نظر، بستن برداشت، بررسی دستی، تعلیق."
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Flagged users" value={rows.length.toLocaleString()} />
-        <StatCard label="Manual reviews" value={manualReviews.toLocaleString()} tone={manualReviews > 0 ? "warn" : "default"} />
-        <StatCard label="Suspended" value={suspended.toLocaleString()} tone={suspended > 0 ? "bad" : "default"} />
-        <StatCard label="Avg risk score" value={avgScore} hint="of 100 across flagged users" />
+        <StatCard label="بازیکن‌های علامت‌خورده" value={rows.length.toLocaleString("fa-IR")} />
+        <StatCard label="بررسی‌های دستی" value={manualReviews.toLocaleString("fa-IR")} tone={manualReviews > 0 ? "warn" : "default"} />
+        <StatCard label="معلق" value={suspended.toLocaleString("fa-IR")} tone={suspended > 0 ? "bad" : "default"} />
+        <StatCard label="میانگین ریسک" value={avgScore} hint="از ۱۰۰، بین علامت‌خورده‌ها" />
       </div>
 
       <div className="mt-4">
-        <DataTable columns={buildColumns(load)} data={rows} emptyMessage="No flagged users." />
+        <DataTable columns={buildColumns(load)} data={rows} emptyMessage="بازیکن مشکوکی نداریم." />
       </div>
 
       <TankWatch />
@@ -216,25 +216,24 @@ function Risk() {
         <CardContent className="flex items-start gap-2 px-4 py-3 text-sm text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-400" />
           <span>
-            Weak automated signals never permanently confiscate balances. Every score is explainable via reason
-            codes, and enforcement requires a human decision recorded in the audit log.
+            نشانه‌های خودکار هیچ‌وقت موجودی کسی را نمی‌گیرند. هر امتیاز دلیل روشن دارد و هر اقدام را یک آدم تصمیم می‌گیرد.
           </span>
         </CardContent>
       </Card>
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle className="text-sm">Relationships</CardTitle>
+          <CardTitle className="text-sm">رابطه‌ها</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>From</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead>Kind</TableHead>
-                  <TableHead>Weight</TableHead>
+                  <TableHead>از</TableHead>
+                  <TableHead>به</TableHead>
+                  <TableHead>نوع</TableHead>
+                  <TableHead>وزن</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -251,7 +250,7 @@ function Risk() {
                 {!relations.length && (
                   <TableRow>
                     <TableCell colSpan={4} className="h-20 text-center text-muted-foreground">
-                      No relationships detected.
+                      رابطه‌ی مشکوکی پیدا نشد.
                     </TableCell>
                   </TableRow>
                 )}
@@ -259,7 +258,7 @@ function Risk() {
             </Table>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Relationship graph visualization (wallet / IP / referral / opponent clusters) comes later.
+            نمودار رابطه‌ها (کیف پول، آی‌پی، معرف، حریف) بعداً اضافه می‌شود.
           </p>
         </CardContent>
       </Card>

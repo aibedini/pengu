@@ -663,7 +663,11 @@ export type NotificationKind =
   | "family_jailed"
   | "heist_planned"
   | "heist_done"
-  | "bailed";
+  | "bailed"
+  | "admin_gift"
+  | "muted"
+  | "renamed_by_admin"
+  | "family_kicked_admin";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 

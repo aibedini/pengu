@@ -33,6 +33,8 @@ const (
 	CodeAlreadyOwned           = "ALREADY_OWNED"
 	CodeTaskAlreadyCompleted   = "TASK_ALREADY_COMPLETED"
 	CodeInternal               = "INTERNAL"
+	CodeAccountBanned          = "ACCOUNT_BANNED"
+	CodeMuted                  = "MUTED"
 )
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

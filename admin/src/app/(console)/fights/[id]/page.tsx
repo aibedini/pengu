@@ -34,7 +34,7 @@ function HpBar({ hp, tone }: { hp: number; tone: "red" | "emerald" }) {
 }
 
 function Loadout({ items }: { items: EquippedItem[] }) {
-  if (!items.length) return <span className="text-xs text-muted-foreground">No equipment</span>;
+  if (!items.length) return <span className="text-xs text-muted-foreground">تجهیزاتی ندارد</span>;
   return (
     <ul className="space-y-1.5">
       {items.map((item) => (
@@ -82,14 +82,14 @@ function PlayerPanel({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="User ID">{userId}</Field>
-          <Field label="Rating before">{ratingBefore}</Field>
-          <Field label="Combat rating">{combatRating}</Field>
-          <Field label="Level">{level}</Field>
-          <Field label="Daily prep bonus">{dailyBonus} pts</Field>
+          <Field label="شناسه‌ی بازیکن">{userId}</Field>
+          <Field label="رتبه‌ی قبل">{ratingBefore}</Field>
+          <Field label="قدرت مبارزه">{combatRating}</Field>
+          <Field label="سطح">{level}</Field>
+          <Field label="جایزه‌ی آمادگی روزانه">{dailyBonus} pts</Field>
         </div>
         <div>
-          <div className="mb-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Loadout</div>
+          <div className="mb-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">تجهیزات</div>
           <Loadout items={loadout} />
         </div>
       </CardContent>
@@ -101,11 +101,11 @@ function ReplayViewer({ fight }: { fight: FightDetail }) {
   return (
     <Card className="mt-4">
       <CardHeader>
-        <CardTitle className="text-sm">Replay</CardTitle>
+        <CardTitle className="text-sm">بازپخش</CardTitle>
       </CardHeader>
       <CardContent>
         <p className="mb-4 text-xs text-muted-foreground">
-          Replay is server-generated event data — never client replay.
+          بازپخش از روی داده‌ی سرور ساخته می‌شود، نه از دستگاه بازیکن.
         </p>
         <div className="mb-3 grid grid-cols-[3rem_1fr_1fr] items-center gap-3 text-[11px] uppercase tracking-wider text-muted-foreground">
           <span />
@@ -151,7 +151,7 @@ function FightDetailView() {
     try {
       setFight(await getFight(params.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load fight");
+      setError(e instanceof Error ? e.message : "مبارزه بار نشد");
     }
   }, [params.id]);
 
@@ -189,15 +189,15 @@ function FightDetailView() {
         className="mb-3 -ml-2 gap-1.5 text-muted-foreground"
         onClick={() => router.push("/fights")}
       >
-        <ArrowLeft className="size-3.5" /> Fights
+        <ArrowLeft className="size-3.5" /> مبارزه‌ها
       </Button>
       <PageHeader
-        title={`Fight ${fight.id}`}
-        description={`${new Date(fight.foughtAt).toLocaleString()} · config ${fight.gameConfigVersion} · stake ${fight.stakeCoins.toLocaleString()} coins (locked)`}
+        title={`مبارزه‌ی ${fight.id}`}
+        description={`${new Date(fight.foughtAt).toLocaleString("fa-IR")}، نسخه‌ی تنظیمات ${fight.gameConfigVersion}، شرط ${fight.stakeCoins.toLocaleString("fa-IR")} سکه (قفل)`}
       >
         {winnerName ? (
           <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs text-emerald-400">
-            WINNER · {winnerName}
+            برنده: {winnerName}
           </span>
         ) : (
           <StatusBadge value="DRAW" className="px-3 py-1.5 text-xs" />
@@ -234,15 +234,15 @@ function FightDetailView() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Settlement</CardTitle>
+            <CardTitle className="text-sm">تسویه</CardTitle>
           </CardHeader>
           <CardContent>
             {fight.settlement ? (
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Winner payout">{fight.settlement.winnerPayout.toLocaleString()} coins</Field>
-                <Field label="Loser payout">{fight.settlement.loserPayout.toLocaleString()} coins</Field>
-                <Field label="Ledger tx">{fight.settlement.ledgerTxId}</Field>
-                <Field label="Status"><StatusBadge value={fight.settlementStatus} /></Field>
+                <Field label="سهم برنده">{fight.settlement.winnerPayout.toLocaleString("fa-IR")} coins</Field>
+                <Field label="سهم بازنده">{fight.settlement.loserPayout.toLocaleString("fa-IR")} coins</Field>
+                <Field label="ردیف دفتر حساب">{fight.settlement.ledgerTxId}</Field>
+                <Field label="وضعیت"><StatusBadge value={fight.settlementStatus} /></Field>
               </div>
             ) : (
               <div className="space-y-2">
@@ -259,7 +259,7 @@ function FightDetailView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Risk indicators</CardTitle>
+            <CardTitle className="text-sm">نشانه‌های مشکوک</CardTitle>
           </CardHeader>
           <CardContent>
             {fight.riskIndicators.length > 0 ? (
@@ -269,7 +269,7 @@ function FightDetailView() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">No risk indicators on this fight.</p>
+              <p className="text-xs text-muted-foreground">این مبارزه نشانه‌ی مشکوکی ندارد.</p>
             )}
           </CardContent>
         </Card>

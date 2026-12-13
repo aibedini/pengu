@@ -26,7 +26,8 @@ func (s *Server) handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 
 func validAdminRole(role string) bool {
 	switch role {
-	case adminsvc.RoleSuperAdmin, adminsvc.RoleOperationsAdmin, adminsvc.RoleFinanceAdmin, adminsvc.RoleRiskAdmin, adminsvc.RoleContentAdmin, adminsvc.RoleReadOnly:
+	case adminsvc.RoleSuperAdmin, adminsvc.RoleOperationsAdmin, adminsvc.RoleFinanceAdmin, adminsvc.RoleRiskAdmin, adminsvc.RoleContentAdmin, adminsvc.RoleReadOnly,
+		adminsvc.RoleGameMaster, adminsvc.RoleSupport, adminsvc.RoleModerator:
 		return true
 	}
 	return false

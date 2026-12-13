@@ -43,19 +43,19 @@ export function SupportTab({ userId }: { userId: string }) {
 
   const submit = async () => {
     if (!note.trim()) {
-      setFormError("Note text is required.");
+      setFormError("متن یادداشت لازم است.");
       return;
     }
     setFormError(null);
     setSubmitting(true);
     try {
       await addSupportNote(userId, note.trim(), escalateTo === "NONE" ? null : escalateTo, admin);
-      toast.success(escalateTo === "NONE" ? "Support note added" : `Note added and escalated to ${escalateTo}`);
+      toast.success(escalateTo === "NONE" ? "یادداشت ثبت شد" : `یادداشت ثبت شد و به ${escalateTo} ارجاع شد`);
       setNote("");
       setEscalateTo("NONE");
       await load();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to add note");
+      setFormError(err instanceof Error ? err.message : "یادداشت ثبت نشد");
     } finally {
       setSubmitting(false);
     }
@@ -65,39 +65,39 @@ export function SupportTab({ userId }: { userId: string }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Add note</CardTitle>
+          <CardTitle className="text-sm">افزودن یادداشت</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-            Support cannot edit balances, risk internals, or config — escalate instead.
+            پشتیبانی به موجودی و تنظیمات دست نمی‌زند؛ اگر لازم است به مالی یا امنیت بسپارید.
           </p>
           <div className="space-y-2">
             <Label htmlFor="support-note">
-              Note <span className="text-red-400">*</span>
+              یادداشت <span className="text-red-400">*</span>
             </Label>
             <Textarea
               id="support-note"
-              placeholder="What did the player report? What was checked?"
+              placeholder="بازیکن چه گفت؟ چه چیزی را بررسی کردید؟"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>Escalate to</Label>
+            <Label>سپردن به</Label>
             <Select value={escalateTo} onValueChange={(v) => setEscalateTo(v as Escalation)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="NONE">No escalation</SelectItem>
-                <SelectItem value="FINANCE">Finance</SelectItem>
-                <SelectItem value="RISK">Risk</SelectItem>
+                <SelectItem value="NONE">به کسی نسپار</SelectItem>
+                <SelectItem value="FINANCE">مالی</SelectItem>
+                <SelectItem value="RISK">ریسک</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {formError ? <p className="text-xs text-red-400">{formError}</p> : null}
           <Button type="button" size="sm" onClick={() => void submit()} disabled={submitting}>
-            {submitting ? "Working…" : "Add note"}
+            {submitting ? "Working…" : "ثبت یادداشت"}
           </Button>
         </CardContent>
       </Card>
@@ -121,7 +121,7 @@ export function SupportTab({ userId }: { userId: string }) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-medium">{n.adminName}</span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(n.createdAt).toLocaleString()}
+                      {new Date(n.createdAt).toLocaleString("fa-IR")}
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm">{n.note}</p>
@@ -134,7 +134,7 @@ export function SupportTab({ userId }: { userId: string }) {
               ))}
             </div>
           ) : (
-            <p className="py-6 text-center text-sm text-muted-foreground">No support notes yet.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">هنوز یادداشتی نیست.</p>
           )}
         </CardContent>
       </Card>
