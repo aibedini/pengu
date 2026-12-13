@@ -838,6 +838,23 @@ paths:
       security: [{ session: [] }]
       responses:
         '200': { description: 'season, startsOn, endsOn, nightsLeft, me, placement, top[], ifEndedNow {fish, xp, badge} | null, fightsToQualify, rewardTable[] {league, fish, xp}, rewards[] {season, league, division, rank, points, fish, xp, badge, claimedAt}', content: { application/json: { schema: { type: object } } } }
+  /api/v1/tutorial:
+    get:
+      tags: [battle]
+      summary: First-time tutorial fight against the mentor (state). Nothing is at stake.
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'done, tries, nonnoPlan [3 cards, told to the player], rewardFish, rewardXp', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/tutorial/fight:
+    post:
+      tags: [battle]
+      summary: 'Fight the mentor with a 3-card plan {plan: [RUSH|GUARD|FEINT x3]}. A plan that beats 2+ of his phases is shown a win, else a loss. The first win pays 100 fish and 10 XP once (never coins). Unlimited tries.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'result, phasesWon, nonnoPlan, events[], hpA, hpB, exchanges, done, rewardFish, rewardXp (0 after the first win)', content: { application/json: { schema: { type: object } } } }
+        '400': { description: INVALID_REQUEST (plan must be three known cards) }
+        '429': { description: RATE_LIMITED }
   /api/v1/todo:
     get:
       tags: [progress]

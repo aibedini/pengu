@@ -512,6 +512,17 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 
 ---
 
+### Tutorial fight (first ten minutes)
+
+- A brand-new player signing up on `/welcome` lands on `/play/tutorial`: عمو یخی explains the three
+  phases and the card triangle, **tells his plan** (GUARD, GUARD, RUSH) and the player picks a card
+  per phase. `POST /tutorial/fight {plan}` shows a win when the plan beats at least two of his
+  phases, else a loss with a hint, and the player tries again. Nothing is at stake; the first win
+  pays 100 fish and 10 XP once (`player_tutorial`). Until it is done, `GET /todo` lists `tutorial`
+  first and urgent.
+- All three cards are open in the tutorial (it is practice), even though FEINT is still locked for
+  real fights until 2 street fights.
+
 ### "What now?" list
 
 - `GET /todo` returns at most 8 suggestions `{key, href, count?, urgent}`, ordered by the server

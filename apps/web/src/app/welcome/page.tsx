@@ -40,22 +40,27 @@ export default function Welcome() {
     };
   }, []);
 
-  const next = (m: MeResponse) => (m.admissionStatus === "ACTIVE" ? "/play" : "/activate");
+  // A brand-new player starts with the mentor's tutorial fight.
+  const next = (m: MeResponse, fresh = false) =>
+    m.admissionStatus === "ACTIVE" ? (fresh ? "/play/tutorial" : "/play") : "/activate";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
     setError(null);
     try {
+      let fresh = true;
       try {
         await signup(username.trim(), password);
       } catch (err) {
-        if (err instanceof ApiError && err.status === 409) await login(username.trim(), password);
-        else throw err;
+        if (err instanceof ApiError && err.status === 409) {
+          fresh = false;
+          await login(username.trim(), password);
+        } else throw err;
       }
       const m = await getMe();
       toast.success(t.welcome);
-      router.push(next(m));
+      router.push(next(m, fresh));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.noServer);
       setPending(false);

@@ -999,3 +999,26 @@ export interface TodoItem {
   count?: number;
   urgent: boolean;
 }
+
+/** GET /tutorial */
+export interface TutorialState {
+  done: boolean;
+  tries: number;
+  nonnoPlan: FightCard[];
+  rewardFish: number;
+  rewardXp: number;
+}
+
+/** POST /tutorial/fight */
+export interface TutorialFight {
+  result: "WIN" | "LOSS" | "DRAW";
+  phasesWon: number;
+  nonnoPlan: FightCard[];
+  events: FightEvent[];
+  hpA: number;
+  hpB: number;
+  exchanges: number;
+  done: boolean;
+  rewardFish: number;
+  rewardXp: number;
+}

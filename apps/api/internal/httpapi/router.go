@@ -85,6 +85,7 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		messageLimiter:       newLimiter(kv, "messages", 1, 5),
 	}
 	srv.progress = progress.New(st.Pool(), srv.hideout, srv.gameTimezone())
+	srv.todoSources = append(srv.todoSources, srv.tutorialTodo)
 	return srv
 }
 
@@ -130,6 +131,8 @@ func (s *Server) Router() http.Handler {
 		})
 		r.With(s.requireAuth).Post("/activation", s.handleActivation)
 		r.With(s.requireAuth).Get("/todo", s.handleTodo)
+		r.With(s.requireAuth).Get("/tutorial", s.handleTutorial)
+		r.With(s.requireAuth).Post("/tutorial/fight", s.handleTutorialFight)
 		r.Route("/market", func(r chi.Router) {
 			r.With(s.requireAuth).Get("/catalog", s.handleMarketCatalog)
 			r.With(s.requireAuth).Post("/purchase", s.handleMarketPurchase)

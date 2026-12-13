@@ -1,5 +1,8 @@
 import type {
+  FightCard,
   TodoItem,
+  TutorialFight,
+  TutorialState,
   ActivationResult,
   AdmissionCapacity,
   AdmissionPosition,
@@ -150,6 +153,14 @@ export function answerRevenge(id: string, accept: boolean): Promise<Rivalry> {
 
 export function claimSeasonReward(season: number): Promise<SeasonReward> {
   return request<SeasonReward>(`/season/rewards/${season}/claim`, { method: "POST" });
+}
+
+export function getTutorial(): Promise<TutorialState> {
+  return request<TutorialState>("/tutorial");
+}
+
+export function tutorialFight(plan: FightCard[]): Promise<TutorialFight> {
+  return request<TutorialFight>("/tutorial/fight", { method: "POST", body: JSON.stringify({ plan }) });
 }
 
 export function getTodo(): Promise<{ items: TodoItem[] }> {
