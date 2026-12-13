@@ -654,7 +654,12 @@ export type NotificationKind =
   | "family_joined"
   | "family_kicked"
   | "family_help"
-  | "friend_followed";
+  | "friend_followed"
+  | "bounty_placed"
+  | "bounty_claimed"
+  | "bounty_paid"
+  | "bounty_expired"
+  | "bounty_defended";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 
@@ -1136,4 +1141,57 @@ export interface PlayerResponse {
   me: boolean;
   nightWins: number;
   nightFights: number;
+  /** open bounty fish on this player's head */
+  bounty: number;
+  /** the viewer may put a bounty on this player */
+  canBounty: boolean;
+}
+
+// --- Bounties («جایزه روی سر») ---
+
+export interface BountyBoardRow extends PlayerCard {
+  fish: number;
+  bounties: number;
+  expiresAt: string;
+  triedToday: boolean;
+  canHunt: boolean;
+}
+
+export interface MyBounty {
+  id: string;
+  target: string;
+  fish: number;
+  status: "OPEN" | "CLAIMED" | "EXPIRED";
+  hunter: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface BountyTarget extends PlayerCard {
+  /** you already have an open bounty on them */
+  open: boolean;
+}
+
+export interface BountiesResponse {
+  board: BountyBoardRow[];
+  mine: MyBounty[];
+  targets: BountyTarget[];
+  onMe: number;
+  placeLeft: number;
+  claimsLeft: number;
+  ticketsLeft: number;
+  rules: { minFish: number; maxFish: number; hours: number; cutPct: number; placePerDay: number; claimsPerDay: number };
+}
+
+export interface HuntResult {
+  result: "WIN" | "LOSS" | "DRAW";
+  /** bounty fish taken, after the cut */
+  bounty: number;
+  fish: number;
+  xp: number;
+  ticketsLeft: number;
+  target: { username: string; level: number };
+  exchanges: number;
+  events: FightEvent[];
+  unlocked: ("FEINT" | "FINISHERS")[];
 }

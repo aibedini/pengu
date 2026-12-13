@@ -88,7 +88,7 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 	}
 	srv.progress = progress.New(st.Pool(), srv.hideout, srv.gameTimezone())
 	srv.family = family.New(st.Pool(), srv.hideout, srv.gameTimezone())
-	srv.todoSources = append(srv.todoSources, srv.tutorialTodo, srv.familyTodo)
+	srv.todoSources = append(srv.todoSources, srv.tutorialTodo, srv.familyTodo, srv.bountyTodo)
 	return srv
 }
 
@@ -119,6 +119,7 @@ func (s *Server) Router() http.Handler {
 
 	r.Route("/api/v1", func(r chi.Router) {
 		s.mountFamilyRoutes(r)
+		s.mountBountyRoutes(r)
 		r.Route("/auth", func(r chi.Router) {
 			r.With(limitByIP(s.authLimiter)).Post("/signup", s.handleSignup)
 			r.With(limitByIP(s.authLimiter)).Post("/login", s.handleLogin)

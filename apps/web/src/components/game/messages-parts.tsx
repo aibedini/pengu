@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeftRight,
   Eye,
   GraduationCap,
-  ShieldAlert, Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox } from "lucide-react";
+  ShieldAlert, Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox, Crosshair } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -212,6 +212,11 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   family_kicked: Users,
   family_help: Hammer,
   friend_followed: Users,
+  bounty_placed: Crosshair,
+  bounty_claimed: Crosshair,
+  bounty_paid: Crosshair,
+  bounty_expired: Crosshair,
+  bounty_defended: Crosshair,
 };
 
 export function describe(n: GameNotification): { text: string; href?: string } {
@@ -271,6 +276,16 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `فصل ${num(Number(p.season))} تموم شد و جایزه‌ات آماده‌ست. بیا بگیرش`, href: "/season" };
     case "friend_followed":
       return { text: `${p.from} رفیقت شد`, href: `/players/${encodeURIComponent(String(p.from))}` };
+    case "bounty_placed":
+      return { text: `یکی رو سرت جایزه گذاشت. حالا ${num(Number(p.fish))} ماهی رو سرته. نقشه‌ت رو محکم کن`, href: "/battle/plan" };
+    case "bounty_claimed":
+      return { text: `${p.hunter} شکستت داد و ${num(Number(p.fish))} ماهی جایزه‌ی سرت رو برد`, href: "/bounties" };
+    case "bounty_paid":
+      return { text: `${p.hunter} ${p.target} رو شکست داد و جایزه‌ای که گذاشته بودی رو برد`, href: "/bounties?tab=mine" };
+    case "bounty_expired":
+      return { text: `کسی ${p.target} رو شکار نکرد. ${num(Number(p.fish))} ماهی‌ات برگشت`, href: "/bounties?tab=mine" };
+    case "bounty_defended":
+      return { text: `${p.hunter} اومد جایزه‌ی سرت رو ببره، ولی تو بردی`, href: "/bounties" };
     case "family_request":
       return { text: `${p.from} می‌خواد بیاد تو باندت`, href: "/family" };
     case "family_joined":

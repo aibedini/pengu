@@ -966,7 +966,7 @@ paths:
   /api/v1/players/{username}:
     get:
       tags: [family]
-      summary: 'Public player card: level, district, family tag, league, night wins, your head-to-head and whether you follow each other.'
+      summary: 'Public player card: level, district, family tag, league, night wins, your head-to-head, whether you follow each other, bounty fish on their head and canBounty.'
       security: [{ session: [] }]
       parameters:
         - { name: username, in: path, required: true, schema: { type: string } }
@@ -974,6 +974,31 @@ paths:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: 'No such player' }
+  /api/v1/bounties:
+    get:
+      tags: [family]
+      summary: 'Bounty board: open bounties by target (fish summed, triedToday, canHunt), your own bounties, who you may put one on, fish on your head, limits left and rules.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [family]
+      summary: 'Put {fish} (50-1000) on the head of {target}, someone who fought you at night (30 days) or raided you (14 days). Fish leave your stock now and come back after 72 h if nobody claims. 3 a day. 409 NOT_ELIGIBLE, ALREADY_PLACED, DAILY_LIMIT, INSUFFICIENT_STOCK.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/bounties/{username}/hunt:
+    post:
+      tags: [family]
+      summary: 'Hunt a target: a street fight (uses a ticket, pays street fish and XP) against the target''s saved build. A win takes every open bounty on the target less 10%. Once a day per target, 3 claims a day, target at most 3 levels below you. Needs Idempotency-Key. 409 NO_BOUNTY, ALREADY_TRIED, DAILY_LIMIT, TARGET_TOO_WEAK, NOT_ELIGIBLE; 429 no tickets.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/families:
     get:
       tags: [family]

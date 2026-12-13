@@ -259,8 +259,14 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		EXISTS (SELECT 1 FROM friends WHERE user_id = $2 AND friend_id = $1)`, user.ID, id).Scan(&following, &followsMe)
 	var nightWins, nightFights int
 	_ = s.store.Pool().QueryRow(ctx, `SELECT count(*) FILTER (WHERE result = 'WIN'), count(*) FROM fight_players WHERE user_id = $1 AND result IS NOT NULL`, id).Scan(&nightWins, &nightFights)
+	var bounty int
+	var canBounty bool
+	_ = s.store.Pool().QueryRow(ctx, `SELECT COALESCE(sum(fish), 0)::int FROM bounties WHERE target_id = $1 AND status = 'OPEN'`, id).Scan(&bounty)
+	if id != user.ID {
+		_ = s.store.Pool().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM (`+bountyTargetsSQL+`) e WHERE e.uid = $2)`, user.ID, id).Scan(&canBounty)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"player": c, "h2h": h, "following": following, "followsMe": followsMe, "me": id == user.ID,
-		"nightWins": nightWins, "nightFights": nightFights,
+		"nightWins": nightWins, "nightFights": nightFights, "bounty": bounty, "canBounty": canBounty,
 	})
 }

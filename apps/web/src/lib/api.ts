@@ -57,6 +57,8 @@ import type {
   SeasonResponse,
   StreetBoard,
   StreetFightResult,
+  BountiesResponse,
+  HuntResult,
   SandboxResult,
 } from "./types";
 import { errorText } from "./fa";
@@ -176,6 +178,20 @@ export function unfollow(username: string): Promise<void> {
 
 export function getPlayer(username: string): Promise<PlayerResponse> {
   return request<PlayerResponse>(`/players/${encodeURIComponent(username)}`);
+}
+
+// --- Bounties («جایزه روی سر») ---
+
+export function getBounties(): Promise<BountiesResponse> {
+  return request<BountiesResponse>("/bounties");
+}
+
+export function placeBounty(target: string, fish: number): Promise<{ id: string; fish: number; totalOnTarget: number }> {
+  return request("/bounties", { method: "POST", body: JSON.stringify({ target, fish }) });
+}
+
+export function huntBounty(username: string, key: string = idempotencyKey()): Promise<HuntResult> {
+  return request<HuntResult>(`/bounties/${encodeURIComponent(username)}/hunt`, { method: "POST", headers: { "Idempotency-Key": key } });
 }
 
 // --- Families («باند») ---

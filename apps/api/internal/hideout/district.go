@@ -113,6 +113,31 @@ func (s *Service) AddGoods(ctx context.Context, tx pgx.Tx, userID string, goods 
 	return s.persistStock(ctx, tx, c)
 }
 
+// TakeGoods removes goods from the player's active hideout inside the caller's
+// tx (bounties, fees). ErrInsufficientStock when any is short.
+func (s *Service) TakeGoods(ctx context.Context, tx pgx.Tx, userID string, goods map[string]int64) error {
+	now := s.now()
+	c, err := s.lockHideoutByUser(ctx, tx, userID, now)
+	if err != nil {
+		return err
+	}
+	if err := s.syncStock(ctx, tx, c, now); err != nil {
+		return err
+	}
+	for k, units := range goods {
+		if _, ok := c.stock[k]; !ok || units < 0 {
+			return fmt.Errorf("hideout: invalid cost %s=%d", k, units)
+		}
+		if c.stock[k] < units*Milli {
+			return ErrInsufficientStock
+		}
+	}
+	for k, units := range goods {
+		c.stock[k] -= units * Milli
+	}
+	return s.persistStock(ctx, tx, c)
+}
+
 // Ensure sets up the player's hideout (and so their district, their
 // turf-war team) if they don't have one yet. Cheap when it exists.
 func (s *Service) Ensure(ctx context.Context, userID string) error {

@@ -577,6 +577,11 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 | family_kicked | — | "You were removed from your family" → /family |
 | family_help | from, seconds | "{from} helped; your build ends {seconds} sooner" → /hideout |
 | friend_followed | from | "{from} added you as a friend" → /player/{from} |
+| bounty_placed | fish | "Someone put a bounty on you; {fish} fish on your head now" (placer stays anonymous) → /battle/plan |
+| bounty_claimed | hunter, fish | "{hunter} beat you and took {fish} fish" → /bounties |
+| bounty_paid | hunter, target | "{hunter} beat {target} and took your bounty" → /bounties?tab=mine |
+| bounty_expired | target, fish | "Nobody got {target}; your {fish} fish came back" → /bounties?tab=mine |
+| bounty_defended | hunter | "{hunter} came for the bounty on your head and lost" → /bounties |
 
 Every `kind` must have a case in the client's switch. When a new kind is added on the server, add
 it here and in `NotificationKind`.
@@ -616,6 +621,20 @@ it here and in `NotificationKind`.
   activity, night record and head-to-head with you. Screen `/play/player/[username]`; family member
   names and leaderboard rows link to it.
 - Screen: `/play/friends` (More → «رفیق‌ها و دشمن‌ها»), tabs friends / blood rivals.
+
+### Bounties («جایزه روی سر»)
+
+- Put 50-1000 **fish** (never coins) on the head of someone who fought you at night in the last 30
+  days or raided you in the last 14 (`POST /bounties`). The fish leave your stock at once; 3 a day,
+  one open bounty per target. Linked accounts cannot. The target is told, but not by whom.
+- Anyone else may hunt a target once a game day (`POST /bounties/{username}/hunt`): a street fight
+  against the target's saved build that uses a street ticket and pays the usual street fish and XP.
+  A win takes **every** open bounty on that target, less a 10% cut that leaves the game. At most 3
+  claims a day; a target more than 3 levels below the hunter cannot be hunted.
+- Unclaimed bounties go back to whoever placed them after 72 hours (`bounty_expired`).
+- Open bounties you can hunt are on the "what now?" list (`bounty_board`) while tickets are left.
+- Screen `/play/bounties` (More → «جایزه روی سر»), tabs hunt / place / mine. The player card shows
+  the fish on a head and a «جایزه بذار» button when allowed (`canBounty`).
 
 ## 9. API conventions
 

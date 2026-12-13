@@ -3,12 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { MessageCircle, UserMinus, UserPlus } from "lucide-react";
+import { Crosshair, MessageCircle, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 import { ApiError, follow, getPlayer, unfollow } from "@/lib/api";
 import type { PlayerResponse } from "@/lib/types";
-import { districtName, friendsText as t } from "@/lib/fa";
+import { bountyText, districtName, friendsText as t } from "@/lib/fa";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/game/error-state";
 import { Art } from "@/components/play/art";
@@ -77,10 +77,16 @@ export default function PlayerPage() {
           <p className="font-bold">{fights > 0 ? t.h2h(data.h2h.wins, data.h2h.losses, data.h2h.draws) : "—"}</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-3">
-          <p className="text-xs text-text-muted">{t.playerTitle}</p>
+          <p className="text-xs text-text-muted">{t.nightTitle}</p>
           <p className="font-bold">{t.nightRecord(data.nightWins, data.nightFights)}</p>
         </div>
       </section>
+
+      {data.bounty > 0 && (
+        <Link href="/play/bounties" className="flex items-center gap-2 rounded-xl border border-combat/40 bg-combat/10 p-3 text-sm text-combat">
+          <Crosshair className="size-4 shrink-0" aria-hidden /> {bountyText.onHead(data.bounty)}
+        </Link>
+      )}
 
       {data.me ? (
         <p className="text-center text-sm text-text-muted">{t.you}</p>
@@ -94,6 +100,13 @@ export default function PlayerPage() {
               <MessageCircle aria-hidden /> {t.message}
             </Link>
           </Button>
+          {data.canBounty && (
+            <Button asChild variant="danger" className="col-span-2 min-h-11">
+              <Link href={`/play/bounties?tab=place&target=${encodeURIComponent(p.username)}`}>
+                <Crosshair aria-hidden /> {bountyText.putBounty}
+              </Link>
+            </Button>
+          )}
         </div>
       )}
     </div>

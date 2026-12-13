@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS bounty_hunts;
+DROP TABLE IF EXISTS bounties;
