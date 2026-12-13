@@ -58,6 +58,8 @@ import type {
   StreetBoard,
   StreetFightResult,
   BountiesResponse,
+  HeistResponse,
+  HeistRole,
   JobsResponse,
   JobResult,
   CosmeticsResponse,
@@ -184,6 +186,32 @@ export function unfollow(username: string): Promise<void> {
 
 export function getPlayer(username: string): Promise<PlayerResponse> {
   return request<PlayerResponse>(`/players/${encodeURIComponent(username)}`);
+}
+
+// --- Family heists ---
+
+export function getHeist(): Promise<HeistResponse> {
+  return request<HeistResponse>("/family/heist");
+}
+
+export function planHeist(kind: string): Promise<{ id: string }> {
+  return request("/family/heist", { method: "POST", body: JSON.stringify({ kind }) });
+}
+
+export function joinHeist(role: HeistRole): Promise<void> {
+  return request("/family/heist/join", { method: "POST", body: JSON.stringify({ role }) });
+}
+
+export function leaveHeist(): Promise<void> {
+  return request("/family/heist/leave", { method: "POST" });
+}
+
+export function startHeist(): Promise<{ chance: number; endsAt: string }> {
+  return request("/family/heist/start", { method: "POST" });
+}
+
+export function cancelHeist(): Promise<void> {
+  return request("/family/heist/cancel", { method: "POST" });
 }
 
 // --- Crime jobs, jail and bail ---

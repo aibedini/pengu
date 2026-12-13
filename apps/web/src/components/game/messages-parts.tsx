@@ -218,6 +218,8 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   bounty_expired: Crosshair,
   bounty_defended: Crosshair,
   family_jailed: Siren,
+  heist_planned: Siren,
+  heist_done: Siren,
   bailed: Siren,
 };
 
@@ -288,6 +290,13 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `کسی ${p.target} رو شکار نکرد. ${num(Number(p.fish))} ماهی‌ات برگشت`, href: "/bounties?tab=mine" };
     case "bounty_defended":
       return { text: `${p.hunter} اومد جایزه‌ی سرت رو ببره، ولی تو بردی`, href: "/bounties" };
+    case "heist_planned":
+      return { text: `${p.from} یه سرقت چیده. برو یه نقش بگیر`, href: "/family?tab=heist" };
+    case "heist_done":
+      return {
+        text: p.success ? `سرقت جواب داد! ${num(Number(p.fish))} ماهی سهم تو شد` : "سرقت لو رفت؛ دست خالی برگشتین",
+        href: "/family?tab=heist",
+      };
     case "family_jailed":
       return { text: `پلیس ${p.who} رو گرفت. اگه بخوای می‌تونی وثیقه‌ش رو بدی`, href: "/jobs" };
     case "bailed":

@@ -584,6 +584,8 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 | bounty_defended | hunter | "{hunter} came for the bounty on your head and lost" → /bounties |
 | family_jailed | who | "Police caught {who}; you can pay their bail" → /jobs |
 | bailed | from, fish | "{from} paid {fish} fish bail and got you out" → /jobs |
+| heist_planned | from, kind | "{from} planned a heist; take a role" → /family?tab=heist |
+| heist_done | kind, success, fish | won: "The heist worked; {fish} fish is your share"; lost: "The heist went wrong" → /family?tab=heist |
 
 Every `kind` must have a case in the client's switch. When a new kind is added on the server, add
 it here and in `NotificationKind`.
@@ -672,6 +674,19 @@ it here and in `NotificationKind`.
   anyone in their family (`bailed` notification). "What now?" keys: `jobs` (energy full), `bail`.
 - Screen `/play/jobs` (More → «کار خلاف»): energy and heat meters, jail card with bail, family
   members in jail, chapters with the story intro/outro.
+
+### Family heists («سرقت باندی»)
+
+- A boss or underboss plans one heist at a time (`POST /family/heist`): `bank_truck` (driver 1,
+  muscle 2, lookout 1, 3 h, 1200 fish), `pearl_vault` (1/2/2, 5 h, 1500 fish + 30 pearls),
+  `arms_depot` (2/3/2, 8 h, 2500 fish + 25 arms).
+- Members take a seat (`/family/heist/join`, not from jail). Power per seat comes from the
+  member's own crew: driver 3 + runners/2, muscle 2 + muscle/2, lookout 2 + lookouts/2.
+- When every seat is taken an officer starts it (one start a day per family). Chance =
+  40 + 3 × (power − difficulty 12/20/32), 15-90%, fixed at the start.
+- At the end (resolved on any family heist read or home poll) success splits the loot evenly among
+  the crew: fish and goods only, **never coins**. Everyone gets +10 heat, +15 on failure.
+- Tab «سرقت» on `/play/family`; "what now?" key `heist` when a planned heist has a free seat.
 
 ## 9. API conventions
 

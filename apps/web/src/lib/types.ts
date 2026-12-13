@@ -661,6 +661,8 @@ export type NotificationKind =
   | "bounty_expired"
   | "bounty_defended"
   | "family_jailed"
+  | "heist_planned"
+  | "heist_done"
   | "bailed";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
@@ -1310,4 +1312,38 @@ export interface JobResult {
   chapterDone: number;
   chapterFish: number;
   chapterGoods: Record<string, number>;
+}
+
+// --- Family heists ---
+
+export type HeistRole = "DRIVER" | "MUSCLE" | "LOOKOUT";
+
+export interface HeistKind {
+  key: string;
+  seats: Record<HeistRole, number>;
+  hours: number;
+  diff: number;
+  fish: number;
+  goods: Record<string, number>;
+}
+
+export interface Heist {
+  id: string;
+  kind: string;
+  status: "PLANNING" | "RUNNING" | "DONE" | "CANCELLED";
+  createdAt: string;
+  startedAt: string | null;
+  endsAt: string | null;
+  chance: number;
+  success: boolean | null;
+  loot: { each: Record<string, number>; crew: number } | null;
+  crew: { username: string; role: HeistRole; power: number; me: boolean }[];
+}
+
+export interface HeistResponse {
+  heist: Heist | null;
+  kinds: HeistKind[];
+  officer: boolean;
+  nextStartAt: string | null;
+  myPower: Record<HeistRole, number>;
 }

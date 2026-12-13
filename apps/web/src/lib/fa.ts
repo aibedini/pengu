@@ -575,6 +575,11 @@ const errors: Record<string, string> = {
   NO_BUILD: "الان چیزی نمی‌سازی.",
   ALREADY_ASKED: "برای همین ساخت قبلاً کمک خواستی.",
   ALREADY_HELPED: "به این یکی قبلاً کمک کردی.",
+  HEIST_BUSY: "باندت الان یه سرقت در جریان داره.",
+  NO_HEIST: "الان سرقتی در کار نیست.",
+  SEAT_TAKEN: "این نقش پر شده. یه نقش دیگه بگیر.",
+  CREW_SHORT: "هنوز همه‌ی جاها پر نشده.",
+  HEIST_COOLDOWN: "روزی یه سرقت. فردا دوباره.",
   JAILED: "الان زندانی. صبر کن وقتت تموم شه یا وثیقه بده.",
   NO_ENERGY: "انرژیت تموم شده. هر نیم ساعت یکی پر می‌شه.",
   LOCKED: "این فصل هنوز قفله. فصل قبلی رو تموم کن.",
@@ -996,6 +1001,39 @@ export const jobsText = {
   } as Record<string, { name: string; about: string }>,
 };
 
+export const heistText = {
+  intro: "رئیس یا معاون یه سرقت می‌چینه، هر کی یه نقش می‌گیره. وقتی همه‌ی جاها پر شد، شروع می‌شه و چند ساعت بعد نتیجه معلومه. غنیمت بین همه نصف می‌شه.",
+  pick: "کدوم سرقت؟",
+  plan: "بچینش",
+  planOnlyOfficer: "فقط رئیس یا معاون می‌تونه سرقت بچینه.",
+  kinds: {
+    bank_truck: { name: "ماشین پول بانک", about: "یه ماشین پول، یه پیچ خلوت." },
+    pearl_vault: { name: "گاوصندوق مروارید", about: "گاوصندوقی که توش مروارید جا نمی‌شه." },
+    arms_depot: { name: "انبار اسلحه", about: "انبار ارتش، شب جمعه." },
+  } as Record<string, { name: string; about: string }>,
+  roles: { DRIVER: "راننده", MUSCLE: "قلدر", LOOKOUT: "دیده‌بان" } as Record<string, string>,
+  roleHelp: { DRIVER: "دونده‌هات حساب می‌شن", MUSCLE: "قلدرهات حساب می‌شن", LOOKOUT: "دیده‌بان‌هات حساب می‌شن" } as Record<string, string>,
+  seats: (taken: number, all: number) => `${num(taken)}/${num(all)}`,
+  hours: (h: number) => `${num(h)} ساعت`,
+  loot: (fish: number) => `${num(fish)} ماهی`,
+  chance: (p: number) => `${num(p)}٪ شانس`,
+  myPower: (p: number) => `زور تو: ${num(p)}`,
+  take: "این رو می‌گیرم",
+  leave: "جام رو ول می‌کنم",
+  start: "شروع کن",
+  cancel: "بی‌خیال",
+  planning: "داره چیده می‌شه",
+  running: (t: string) => `در جریانه؛ ${t} دیگه معلوم می‌شه`,
+  won: (fish: number) => `سرقت جواب داد! به هر نفر ${num(fish)} ماهی رسید`,
+  lost: "سرقت لو رفت. دست خالی برگشتین و داغ‌تر شدین.",
+  nextAt: (t: string) => `سرقت بعدی از ${t}`,
+  empty: "خالی",
+  planned: "سرقت چیده شد. حالا بقیه نقش بگیرن.",
+  joined: "نقشت رو گرفتی",
+  started: (p: number) => `سرقت شروع شد. ${num(p)}٪ شانس داریم!`,
+  failed: "نشد. دوباره امتحان کن.",
+};
+
 export const shareText = {
   share: "نشونش بده",
   shareMe: "کارت من رو بفرست",
@@ -1135,7 +1173,7 @@ export const familyText = {
   openLabel: "هر کی خواست بیاد تو، بدون اجازه",
   create: "بساز",
   created: "باندت ساخته شد!",
-  tabs: { members: "اعضا", chat: "گپ", help: "کمک", requests: "درخواست‌ها", top: "بهترین‌ها" },
+  tabs: { members: "اعضا", chat: "گپ", help: "کمک", heist: "سرقت", requests: "درخواست‌ها", top: "بهترین‌ها" },
   role: { BOSS: "رئیس", UNDERBOSS: "معاون", MEMBER: "عضو" } as Record<string, string>,
   rank: (n: number) => `رتبه‌ی ${num(n)} این هفته`,
   you: "خودت",
@@ -1225,6 +1263,7 @@ export const todoText: Record<string, (n: number) => string> = {
   bounty_board: (n) => `${num(n)} تا جایزه روی سر آدما گذاشتن`,
   invite: () => "رفیق‌هایی که دعوت کردی جایزه‌ت رو آماده کردن",
   jobs: () => "انرژیت پره؛ برو یه کار خلاف بکن",
+  heist: () => "باندت داره سرقت می‌چینه؛ یه جا برای خودت بگیر",
   bail: (n) => (n > 1 ? `${num(n)} نفر از باندت افتادن زندان` : "یکی از باندت افتاده زندان؛ وثیقه‌ش رو بده"),
 };
 

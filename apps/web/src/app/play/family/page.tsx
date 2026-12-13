@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Crown, Hammer, HandHelping, LogOut, MessageCircle, Search, Trophy, UserCheck, Users } from "lucide-react";
+import { Crown, Hammer, HandHelping, LogOut, MessageCircle, Search, Siren, Trophy, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -28,6 +28,7 @@ import type { BuildingKey, FamilyChatMessage, FamilySummary, MyFamily } from "@/
 import { buildingName, districtName, duration, familyText as t, num } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { FamilyHeist } from "@/components/play/family-heist";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/game/error-state";
 import { ChatComposer, ChatLog } from "@/components/game/chat-log";
@@ -255,7 +256,7 @@ function TopFamilies({ highlight }: { highlight?: string }) {
 
 // ---------- In a family ----------
 
-type Tab = "members" | "chat" | "help" | "requests" | "top";
+type Tab = "members" | "chat" | "help" | "heist" | "requests" | "top";
 
 function InFamily({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFamily) => void; reload: () => void }) {
   const router = useRouter();
@@ -266,6 +267,7 @@ function InFamily({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFa
     { key: "members", label: t.tabs.members, icon: Users },
     { key: "chat", label: t.tabs.chat, icon: MessageCircle },
     { key: "help", label: t.tabs.help, icon: HandHelping, badge: mine.help.filter((h) => !h.mine && !h.helped).length },
+    { key: "heist", label: t.tabs.heist, icon: Siren },
     ...(officer ? [{ key: "requests" as Tab, label: t.tabs.requests, icon: UserCheck, badge: mine.requests.length }] : []),
     { key: "top", label: t.tabs.top, icon: Trophy },
   ];
@@ -310,6 +312,7 @@ function InFamily({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFa
       {tab === "members" && <Members mine={mine} setMine={setMine} reload={reload} />}
       {tab === "chat" && <FamilyChat />}
       {tab === "help" && <Help mine={mine} setMine={setMine} reload={reload} />}
+      {tab === "heist" && <FamilyHeist />}
       {tab === "requests" && officer && <Requests mine={mine} setMine={setMine} />}
       {tab === "top" && <TopFamilies highlight={f.id} />}
     </>

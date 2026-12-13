@@ -42,6 +42,7 @@ const (
 	todoInvite      = "invite"       // invite rewards waiting
 	todoJobs        = "jobs"         // energy is full
 	todoBail        = "bail"         // a family member is in jail
+	todoHeist       = "heist"        // the family plans a heist with a free seat
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped

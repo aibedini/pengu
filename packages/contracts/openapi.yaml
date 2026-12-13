@@ -1079,6 +1079,53 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/heist:
+    get:
+      tags: [family]
+      summary: 'Your family''s heist (latest; PLANNING/RUNNING first), heist kinds with seats, hours and loot, officer flag, next start time (one start a day) and your power per role. Finishes heists past their time.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [family]
+      summary: 'Officer plans a heist {kind: bank_truck|pearl_vault|arms_depot}; the family gets heist_planned. 409 HEIST_BUSY.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/heist/join:
+    post:
+      tags: [family]
+      summary: 'Take or change your seat {role: DRIVER|MUSCLE|LOOKOUT} while planning (204). Power = 3+runners/2, 2+muscle/2 or 2+lookouts/2. 409 SEAT_TAKEN, NO_HEIST, JAILED.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/heist/leave:
+    post:
+      tags: [family]
+      summary: 'Give up your seat while planning (204).'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/heist/start:
+    post:
+      tags: [family]
+      summary: 'Officer starts when every seat is taken: chance = 40 + 3 x (power - difficulty), 15-90%. It ends after the heist hours; success splits fish and goods evenly (never coins); the crew gets +10 heat (+15 on failure) and heist_done. 409 CREW_SHORT, HEIST_COOLDOWN.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/heist/cancel:
+    post:
+      tags: [family]
+      summary: 'Officer calls off a heist still being planned (204).'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/families:
     get:
       tags: [family]
