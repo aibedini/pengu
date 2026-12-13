@@ -298,6 +298,7 @@ export interface AnalyticsOverview {
   avgItemSpend: number;
   retentionD1Pct: number;
   retentionD7Pct: number;
+  retentionD30Pct?: number;
   winLossDistribution: { wins: number; losses: number; draws: number };
   ratingBuckets: { bucket: string; players: number }[];
   taskCompletionPct: number;
@@ -423,4 +424,13 @@ export interface RiskFlag {
   createdAt: string;
   resolvedAt: string | null;
   resolution: "CLEARED" | "ACTIONED" | null;
+}
+
+export interface RetentionReport {
+  dau: number;
+  wau: number;
+  mau: number;
+  retention: { day: number; cohort: number; back: number; percent: number }[];
+  cohorts: { date: string; signed: number; d1Pct: number; d7Pct: number }[];
+  funnel: { stage: string; users: number }[];
 }

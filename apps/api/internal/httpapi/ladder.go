@@ -262,6 +262,7 @@ func (s *Server) handleStreetFight(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
 		return
 	}
+	s.onGameEvent(ctx, user.ID, "street_fought")
 	writeJSON(w, http.StatusOK, streetFightResponse{
 		ID: id, Result: o.Result, Fish: fish, XP: xp, TicketsLeft: StreetTicketsPerDay - used,
 		Ghost: ghostDTO{Username: g.Username, Level: g.Level}, Exchanges: o.Exchanges, HPA: o.HPA, HPB: o.HPB,

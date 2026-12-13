@@ -1,5 +1,5 @@
 import type { AdminRole, SensitiveActionPayload } from "../types";
-import type { AdminAccount, AnalyticsOverview, CatalogItem, DepositRecord, EmergencySubsystem, FeatureFlag, FightDetail, FightListItem, FinanceDashboardStats, GameConfig, GrantRequest, InventoryItem, LedgerEntry, MarketRotation, Mission, MissionMetrics, NightControlState, PenguinInspection, ProvisionAdminRequest, RiskFlag, RiskRelationship, RiskUserRow, RoleChangeRequest, SupportNote, SystemHealth, WithdrawalQueueItem, WithdrawalRejectReason } from "../types-ext";
+import type { AdminAccount, AnalyticsOverview, CatalogItem, DepositRecord, EmergencySubsystem, FeatureFlag, FightDetail, FightListItem, FinanceDashboardStats, GameConfig, GrantRequest, InventoryItem, LedgerEntry, MarketRotation, Mission, MissionMetrics, NightControlState, PenguinInspection, ProvisionAdminRequest, RetentionReport, RiskFlag, RiskRelationship, RiskUserRow, RoleChangeRequest, SupportNote, SystemHealth, WithdrawalQueueItem, WithdrawalRejectReason } from "../types-ext";
 import { adminRequest, idempotencyKey, json, queryString } from "../admin-api";
 
 type AdminRef = { adminId: string; displayName: string };
@@ -38,6 +38,7 @@ export const getRiskUsers = () => get<RiskUserRow[]>("/admin/v1/risk/users");
 export const getRiskRelationships = () => get<RiskRelationship[]>("/admin/v1/risk/relationships");
 export const setRiskAction = (id: string, action: RiskUserRow["action"], _a: AdminRef, payload: SensitiveActionPayload) => mutate(`/admin/v1/risk/users/${enc(id)}/action`, "POST", { action, ...payload });
 export const getAnalytics = () => get<AnalyticsOverview>("/admin/v1/analytics");
+export const getRetention = () => get<RetentionReport>("/admin/v1/analytics/retention");
 export const getSystemHealth = () => get<SystemHealth>("/admin/v1/system");
 export const getConfigs = () => get<GameConfig[]>("/admin/v1/configs");
 export const getFeatureFlags = () => get<FeatureFlag[]>("/admin/v1/configs/flags");

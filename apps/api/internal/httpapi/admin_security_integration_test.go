@@ -11,6 +11,7 @@ import (
 	adminsvc "pengu/internal/admin"
 	"pengu/internal/config"
 	"pengu/internal/httpapi"
+	"pengu/internal/store"
 )
 
 func adminTestConfig() config.Config {
@@ -19,7 +20,11 @@ func adminTestConfig() config.Config {
 
 func provisionAdminSession(t *testing.T, role string) (http.Handler, string) {
 	t.Helper()
-	st := newTestStore(t)
+	return provisionAdminSessionOn(t, newTestStore(t), role)
+}
+
+func provisionAdminSessionOn(t *testing.T, st *store.Store, role string) (http.Handler, string) {
+	t.Helper()
 	cfg := adminTestConfig()
 	svc, err := adminsvc.NewService(cfg, st.Pool())
 	if err != nil {

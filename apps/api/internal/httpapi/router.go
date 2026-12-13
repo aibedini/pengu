@@ -45,6 +45,7 @@ type Server struct {
 	social               *social.Service
 	progress             *progress.Service
 	messageLimiter       limiter // messages: 1 req/s per user, burst 5
+	activity             activityTracker
 }
 
 // NewServer builds a Server.

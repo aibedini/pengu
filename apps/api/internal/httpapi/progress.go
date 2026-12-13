@@ -26,6 +26,7 @@ const (
 // onGameEvent re-checks achievements after a player action. Failures are
 // logged, never surfaced: the action itself already succeeded.
 func (s *Server) onGameEvent(ctx context.Context, userID, event string) {
+	s.funnelStep(ctx, userID, event)
 	if _, err := s.progress.Evaluate(context.WithoutCancel(ctx), userID); err != nil {
 		log.Printf("progress: evaluate after %s for %s: %v", event, userID, err)
 	}

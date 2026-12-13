@@ -1248,6 +1248,8 @@ paths:
         '409': { description: Flag is not open }
   /admin/v1/analytics:
     get: { tags: [admin], security: [{ adminSession: [] }], x-permission: analytics.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/analytics/retention:
+    get: { tags: [admin], security: [{ adminSession: [] }], x-permission: analytics.view, summary: 'Active players today/7/30 days, D1/D7/D30 return rates of the last 60 days of sign-ups, daily cohorts of the last 14 days and the ever-reached funnel steps.', responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
   /admin/v1/system:
     get: { tags: [admin], security: [{ adminSession: [] }], x-permission: system.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
   /admin/v1/system/emergency:

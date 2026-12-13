@@ -72,6 +72,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			writeError(w, http.StatusUnauthorized, CodeUnauthorized, "invalid or expired session")
 			return
 		}
+		s.markActive(user.ID)
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxUserKey, &user)))
 	})
 }

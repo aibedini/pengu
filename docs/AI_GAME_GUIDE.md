@@ -512,6 +512,18 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 
 ---
 
+### Player analytics (admin only)
+
+- Every signed-in request marks the player active for that game day (`player_days`, one insert per
+  player per day, written in the background). Player actions that call `onGameEvent` also record the
+  first time a player reached that step (`funnel_steps`: build_started, street_fought, researched,
+  traded, tutorial_done, family_joined and so on).
+- `GET /admin/v1/analytics/retention` (analytics.view) returns active players today/7/30 days,
+  D1/D7/D30 return rates of the last 60 days of sign-ups, daily cohorts and the funnel. The admin
+  Analytics page shows them. Players never see any of it.
+- When you add a new player action, call `s.onGameEvent(ctx, userID, "<event>")` so it shows in the
+  funnel; add the step to `FunnelOrder` (httpapi/analytics.go) if it should appear in order.
+
 ## 8. Social
 
 - **DMs:** `GET /messages` (conversations), `GET /messages/{username}` (history, marks read),
@@ -946,6 +958,7 @@ Open `/dev-login` and use any username and password. On `/activate`, paste `0x` 
 | Linked accounts, tank-watch | apps/api/internal/integrity/, apps/api/internal/store/integrity.go |
 | Night and turf settlement | apps/api/internal/night/ |
 | Routes | apps/api/internal/httpapi/router.go |
+| Retention and funnel | apps/api/internal/httpapi/analytics.go |
 | Web client and types | apps/web/src/lib/api.ts, apps/web/src/lib/types.ts |
 
 When you change a rule or number in the code, update this guide in the same pull request.

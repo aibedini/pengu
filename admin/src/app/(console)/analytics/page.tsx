@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { getAnalytics, getFinanceDashboard } from "@/lib/mock/api-ext";
-import type { AnalyticsOverview, FinanceDashboardStats } from "@/lib/types-ext";
+import { getAnalytics, getFinanceDashboard, getRetention } from "@/lib/mock/api-ext";
+import type { AnalyticsOverview, FinanceDashboardStats, RetentionReport } from "@/lib/types-ext";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { StatusBadge } from "@/components/status-badge";
@@ -90,11 +90,13 @@ const itemColumns: ColumnDef<ItemPerformance, unknown>[] = [
 function Analytics() {
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [finance, setFinance] = useState<FinanceDashboardStats | null>(null);
+  const [ret, setRet] = useState<RetentionReport | null>(null);
 
   const load = useCallback(async () => {
-    const [a, f] = await Promise.all([getAnalytics(), getFinanceDashboard()]);
+    const [a, f, r] = await Promise.all([getAnalytics(), getFinanceDashboard(), getRetention().catch(() => null)]);
     setData(a);
     setFinance(f);
+    setRet(r);
   }, []);
 
   useEffect(() => {
@@ -135,6 +137,7 @@ function Analytics() {
         <StatCard label="Avg item spend" value={data.avgItemSpend.toLocaleString()} hint="coins per purchase" />
         <StatCard label="Retention D1" value={`${data.retentionD1Pct}%`} />
         <StatCard label="Retention D7" value={`${data.retentionD7Pct}%`} />
+        <StatCard label="Retention D30" value={`${data.retentionD30Pct ?? 0}%`} />
         <StatCard label="Task completion" value={`${data.taskCompletionPct}%`} />
       </div>
 
@@ -172,6 +175,48 @@ function Analytics() {
           </CardContent>
         </Card>
       </div>
+
+      {ret && (
+        <>
+          <SectionTitle>Retention</SectionTitle>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <StatCard label="Active today" value={ret.dau.toLocaleString()} />
+            <StatCard label="Active 7 days" value={ret.wau.toLocaleString()} />
+            <StatCard label="Active 30 days" value={ret.mau.toLocaleString()} />
+            {ret.retention.map((p) => (
+              <StatCard key={p.day} label={`Came back day ${p.day}`} value={`${p.percent}%`} hint={`${p.back} of ${p.cohort} sign-ups (last 60 days)`} />
+            ))}
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Where players stop (ever reached)</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {ret.funnel.map((s) => (
+                  <BarRow key={s.stage} label={s.stage} value={s.users} max={Math.max(...ret.funnel.map((f) => f.users), 1)} tone="bg-amber-500/60" />
+                ))}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Daily sign-up cohorts</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1 text-xs">
+                {ret.cohorts.length === 0 && <p className="text-muted-foreground">No sign-ups in the last 14 days.</p>}
+                {ret.cohorts.map((c) => (
+                  <div key={c.date} className="flex justify-between font-mono tabular-nums">
+                    <span>{c.date}</span>
+                    <span>{c.signed} signed</span>
+                    <span>D1 {c.d1Pct}%</span>
+                    <span>D7 {c.d7Pct}%</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
 
       <SectionTitle>Economy</SectionTitle>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

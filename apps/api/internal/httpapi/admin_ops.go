@@ -101,7 +101,9 @@ func (s *Server) handleAdminAnalytics(w http.ResponseWriter, r *http.Request) {
 	ratingBuckets, _ := scanJSONRows(rows)
 	itemRows, _ := s.store.Pool().Query(r.Context(), `SELECT jsonb_build_object('itemCode',i.code,'pickRatePct',0,'winRatePct',0,'ratingAdjustedDelta',0,'overpoweredFlag',false)FROM items i ORDER BY i.code`)
 	itemPerformance, _ := scanJSONRows(itemRows)
-	writeJSON(w, http.StatusOK, map[string]any{"dailyActiveUsers": dau, "activationRatePct": pct(active, active+wait+invited), "funnel": []any{map[string]any{"stage": "waitlist", "users": wait}, map[string]any{"stage": "invite", "users": invited}, map[string]any{"stage": "active", "users": active}, map[string]any{"stage": "first fight", "users": fighters}}, "dailyFightParticipationPct": pct(fighters, totalActive), "marketplaceConversionPct": pct(buyers, totalActive), "avgItemSpend": 0, "retentionD1Pct": 0, "retentionD7Pct": 0, "winLossDistribution": map[string]int64{"wins": wins, "losses": losses, "draws": draws}, "ratingBuckets": ratingBuckets, "taskCompletionPct": 0, "itemPerformance": itemPerformance})
+	ret, _ := s.retention(r.Context())
+	_ = s.store.Pool().QueryRow(r.Context(), `SELECT count(*) FROM player_days WHERE day=$1::date`, s.gameDay(time.Now())).Scan(&dau)
+	writeJSON(w, http.StatusOK, map[string]any{"dailyActiveUsers": dau, "activationRatePct": pct(active, active+wait+invited), "funnel": append([]any{map[string]any{"stage": "waitlist", "users": wait}, map[string]any{"stage": "invite", "users": invited}, map[string]any{"stage": "active", "users": active}}, funnelAny(s.funnel(r.Context()))...), "dailyFightParticipationPct": pct(fighters, totalActive), "marketplaceConversionPct": pct(buyers, totalActive), "avgItemSpend": 0, "retentionD1Pct": ret[0].Percent, "retentionD7Pct": ret[1].Percent, "retentionD30Pct": ret[2].Percent, "winLossDistribution": map[string]int64{"wins": wins, "losses": losses, "draws": draws}, "ratingBuckets": ratingBuckets, "taskCompletionPct": 0, "itemPerformance": itemPerformance})
 }
 
 func (s *Server) handleAdminSystem(w http.ResponseWriter, r *http.Request) {

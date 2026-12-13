@@ -52,6 +52,7 @@ func (s *Server) mountAdminRoutes(r chi.Router) {
 		r.With(s.requireAdminPermission("risk.view", false)).Get("/risk/flags", s.handleAdminRiskFlags)
 		r.With(s.requireAdminPermission("risk.act", true)).Post("/risk/flags/{id}/resolve", s.handleAdminRiskFlagResolve)
 		r.With(s.requireAdminPermission("analytics.view", false)).Get("/analytics", s.handleAdminAnalytics)
+		r.With(s.requireAdminPermission("analytics.view", false)).Get("/analytics/retention", s.handleAdminRetention)
 		r.With(s.requireAdminPermission("system.view", false)).Get("/system", s.handleAdminSystem)
 		r.With(s.requireAdminPermission("system.view", false)).Get("/system/emergency", s.handleAdminEmergency)
 		r.With(s.requireAdminPermission("emergency.execute", true)).Post("/system/emergency/{key}", s.handleAdminEmergencyAction)
