@@ -434,3 +434,27 @@ export interface RetentionReport {
   cohorts: { date: string; signed: number; d1Pct: number; d7Pct: number }[];
   funnel: { stage: string; users: number }[];
 }
+
+/** A timed game event (weekend boost). Fish multipliers and cosmetics only, never coins. */
+export interface GameEventRow {
+  id: string;
+  kind: "street_fish" | "job_fish" | "heist_loot" | "bounty_hunt";
+  title: string;
+  multiplier: number;
+  goal: number;
+  startsAt: string;
+  endsAt: string;
+  cancelledAt: string | null;
+  createdAt: string;
+  players: number;
+  claimed: number;
+}
+
+export interface NewGameEvent {
+  kind: GameEventRow["kind"];
+  title: string;
+  multiplier: number;
+  goal: number;
+  startsAt: string;
+  endsAt: string;
+}

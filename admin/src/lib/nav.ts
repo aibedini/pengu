@@ -1,6 +1,7 @@
 import type { Permission } from "./permissions";
 import {
   Activity,
+  CalendarClock,
   ClipboardList,
   Coins,
   FileSearch,
@@ -33,6 +34,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Fights", href: "/fights", icon: Swords, permission: "fights.view" },
   { label: "Marketplace", href: "/marketplace", icon: Store, permission: "marketplace.view" },
   { label: "Tasks", href: "/tasks", icon: ListChecks, permission: "tasks.view" },
+  { label: "Events", href: "/events", icon: CalendarClock, permission: "tasks.view" },
   {
     label: "Finance",
     href: "/finance/deposits",

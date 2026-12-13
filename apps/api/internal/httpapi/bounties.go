@@ -412,6 +412,7 @@ func (s *Server) handleHuntBounty(w http.ResponseWriter, r *http.Request) {
 	case fight.Draw:
 		fish, xp = streetFishDraw, streetXPDraw
 	}
+	fish = s.boosted(ctx, EventBountyHunt, fish)
 
 	tx, err := s.store.BeginTx(ctx)
 	if err != nil {
@@ -487,6 +488,15 @@ func (s *Server) handleHuntBounty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.onGameEvent(ctx, user.ID, "street_fought")
+	if o.Result == fight.Win {
+		pts := 3
+		if paid > 0 {
+			pts += 5
+		}
+		s.addEventPoints(ctx, user.ID, EventBountyHunt, pts)
+	} else {
+		s.addEventPoints(ctx, user.ID, EventBountyHunt, 1)
+	}
 	writeJSON(w, http.StatusOK, huntResponse{
 		ID: fightID, Result: o.Result, Bounty: paid, Fish: fish, XP: xp, TicketsLeft: StreetTicketsPerDay - used,
 		Target: ghostDTO{Username: target.Username, Level: targetLevel}, Exchanges: o.Exchanges, HPA: o.HPA, HPB: o.HPB,

@@ -43,6 +43,8 @@ const (
 	todoJobs        = "jobs"         // energy is full
 	todoBail        = "bail"         // a family member is in jail
 	todoHeist       = "heist"        // the family plans a heist with a free seat
+	todoEvent       = "event"        // a timed event is running
+	todoEventClaim  = "event_claim"  // an event reward is waiting
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped

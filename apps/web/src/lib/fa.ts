@@ -875,6 +875,7 @@ export const playMore: { title: string; items: { key: string; href: string; name
       { key: "friends", href: "/play/friends", name: "رفیق‌ها و دشمن‌ها", about: "رفیق‌هات، و کسایی که حسابی باهاشون درگیری." },
       { key: "invite", href: "/play/invite", name: "دعوت رفیق", about: "رفیقت رو بیار؛ هر چی جلوتر بره، تو هم جایزه می‌گیری." },
       { key: "style", href: "/play/style", name: "ظاهر من", about: "قاب عکس و رنگ اسمت. فقط قشنگیه، تو دعوا اثری نداره." },
+      { key: "events", href: "/play/events", name: "رویدادها", about: "آخر هفته‌ها ماهی بیشتر، امتیاز رویداد و قاب مخصوص." },
       { key: "jobs", href: "/play/jobs", name: "کار خلاف", about: "با انرژی کار کن، ماهی و جنس بگیر، داستان شهر رو جلو ببر." },
       { key: "bounties", href: "/play/bounties", name: "جایزه روی سر", about: "رو سر رقیبت ماهی بذار، یا سر بقیه رو شکار کن." },
       { key: "family", href: "/play/family", name: "باند", about: "با چند تا رئیس دیگه هم‌دست شو، به هم کمک کنین." },
@@ -999,6 +1000,33 @@ export const jobsText = {
     police_files: { name: "پرونده‌های پلیس", about: "چند تا پرونده گم بشن، کسی ناراحت نمی‌شه." },
     mayor_deal: { name: "معامله با شهردار", about: "یه دست دادن که شهر رو عوض می‌کنه." },
   } as Record<string, { name: string; about: string }>,
+};
+
+export const eventText = {
+  title: "رویدادها",
+  sub: "تا وقتی رویداد هست، یه کار خاص ماهی بیشتری می‌ده و امتیاز رویداد می‌گیری.",
+  none: "فعلاً رویدادی نیست. آخر هفته سر بزن.",
+  kinds: {
+    street_fish: { what: "دعوای کوچه", how: "برد ۳ امتیاز، مساوی ۲، باخت ۱", href: "/play/street" },
+    job_fish: { what: "کار خلاف", how: "هر انرژی که خرج کار موفق کنی، ۱ امتیاز", href: "/play/jobs" },
+    heist_loot: { what: "سرقت باندی", how: "سرقت موفق ۱۰ امتیاز، ناموفق ۳", href: "/play/family?tab=heist" },
+    bounty_hunt: { what: "شکار جایزه", how: "برد ۳ امتیاز، گرفتن جایزه ۵ تای دیگه", href: "/play/bounties" },
+  } as Record<string, { what: string; how: string; href: string }>,
+  boost: (what: string, mult: number) =>
+    mult % 100 === 0 ? `${what}: ${num(mult / 100)} برابر ماهی` : `${what}: ${num(mult - 100)}٪ ماهی بیشتر`,
+  state: { UPCOMING: "به زودی", RUNNING: "در جریان", ENDED: "تموم شد" } as Record<string, string>,
+  startsIn: (t: string) => `${t} دیگه شروع می‌شه`,
+  endsIn: (t: string) => `${t} دیگه تموم می‌شه`,
+  points: (p: number, goal: number) => `${num(p)} امتیاز (هدف: ${num(goal)})`,
+  rank: (r: number, n: number) => `نفر ${num(r)} از ${num(n)}`,
+  rewards: (goalFish: number, topN: number, topFish: number) =>
+    `به هدف برسی: قاب رویداد و ${num(goalFish)} ماهی. ${num(topN)} نفر اول: ${num(topFish)} ماهی بیشتر و اسم سرخ.`,
+  go: "برو",
+  claim: "جایزه‌م رو بده",
+  claimed: "گرفتی",
+  claimedToast: (fish: number) => `${num(fish)} ماهی و قاب رویداد گرفتی`,
+  top: "بهترین‌ها",
+  failed: "نشد. دوباره امتحان کن.",
 };
 
 export const heistText = {
@@ -1264,6 +1292,8 @@ export const todoText: Record<string, (n: number) => string> = {
   invite: () => "رفیق‌هایی که دعوت کردی جایزه‌ت رو آماده کردن",
   jobs: () => "انرژیت پره؛ برو یه کار خلاف بکن",
   heist: () => "باندت داره سرقت می‌چینه؛ یه جا برای خودت بگیر",
+  event: () => "یه رویداد در جریانه؛ ماهی بیشتر بگیر",
+  event_claim: () => "رویداد تموم شد؛ جایزه‌ت رو بگیر",
   bail: (n) => (n > 1 ? `${num(n)} نفر از باندت افتادن زندان` : "یکی از باندت افتاده زندان؛ وثیقه‌ش رو بده"),
 };
 

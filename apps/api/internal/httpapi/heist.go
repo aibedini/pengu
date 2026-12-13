@@ -147,6 +147,11 @@ func (s *Server) resolveHeists(ctx context.Context) {
 		return
 	}
 	now := time.Now()
+	mult := s.eventMult(ctx, EventHeistLoot)
+	var scored []struct {
+		uid string
+		pts int
+	}
 	for _, d := range list {
 		kind, _ := heistKindByKey(d.kind)
 		crewRows, err := tx.Query(ctx, `SELECT user_id::text FROM family_heist_crew WHERE heist_id = $1`, d.id)
@@ -164,9 +169,9 @@ func (s *Server) resolveHeists(ctx context.Context) {
 		success := rand.IntN(100) < d.chance
 		share := map[string]int64{}
 		if success && len(crew) > 0 {
-			share[hideout.Fish] = int64(kind.Fish / len(crew))
+			share[hideout.Fish] = int64(kind.Fish * mult / 100 / len(crew))
 			for k, v := range kind.Goods {
-				share[k] = v / int64(len(crew))
+				share[k] = v * int64(mult) / 100 / int64(len(crew))
 			}
 		}
 		loot, _ := json.Marshal(map[string]any{"each": share, "crew": len(crew)})
@@ -191,10 +196,22 @@ func (s *Server) resolveHeists(ctx context.Context) {
 			if err := saveCrime(ctx, tx, uid, c); err != nil {
 				return
 			}
+			pts := 3
+			if success {
+				pts = 10
+			}
+			scored = append(scored, struct {
+				uid string
+				pts int
+			}{uid, pts})
 			_ = social.Notify(ctx, tx, uid, "heist_done", map[string]any{"kind": d.kind, "success": success, "fish": share[hideout.Fish]})
 		}
 	}
-	_ = tx.Commit(ctx)
+	if tx.Commit(ctx) == nil {
+		for _, x := range scored {
+			s.addEventPoints(ctx, x.uid, EventHeistLoot, x.pts)
+		}
+	}
 }
 
 func (s *Server) loadHeist(ctx context.Context, familyID, userID string) (*heistDTO, error) {

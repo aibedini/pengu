@@ -58,6 +58,7 @@ import type {
   StreetBoard,
   StreetFightResult,
   BountiesResponse,
+  EventsResponse,
   HeistResponse,
   HeistRole,
   JobsResponse,
@@ -186,6 +187,20 @@ export function unfollow(username: string): Promise<void> {
 
 export function getPlayer(username: string): Promise<PlayerResponse> {
   return request<PlayerResponse>(`/players/${encodeURIComponent(username)}`);
+}
+
+// --- Timed events ---
+
+export function getEvents(): Promise<EventsResponse> {
+  return request<EventsResponse>("/events");
+}
+
+export function getEventTop(id: string): Promise<{ top: { username: string; points: number }[] }> {
+  return request(`/events/${encodeURIComponent(id)}/top`);
+}
+
+export function claimEvent(id: string): Promise<{ fish: number; cosmetics: string[]; rank: number }> {
+  return request(`/events/${encodeURIComponent(id)}/claim`, { method: "POST" });
 }
 
 // --- Family heists ---

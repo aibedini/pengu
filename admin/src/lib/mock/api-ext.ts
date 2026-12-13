@@ -1,4 +1,5 @@
 import type { AdminRole, SensitiveActionPayload } from "../types";
+import type { GameEventRow, NewGameEvent } from "../types-ext";
 import type { AdminAccount, AnalyticsOverview, CatalogItem, DepositRecord, EmergencySubsystem, FeatureFlag, FightDetail, FightListItem, FinanceDashboardStats, GameConfig, GrantRequest, InventoryItem, LedgerEntry, MarketRotation, Mission, MissionMetrics, NightControlState, PenguinInspection, ProvisionAdminRequest, RetentionReport, RiskFlag, RiskRelationship, RiskUserRow, RoleChangeRequest, SupportNote, SystemHealth, WithdrawalQueueItem, WithdrawalRejectReason } from "../types-ext";
 import { adminRequest, idempotencyKey, json, queryString } from "../admin-api";
 
@@ -16,6 +17,9 @@ export const saveCatalogItem = (item: CatalogItem, _a: AdminRef, payload: Sensit
 export const publishRotation = (id: string, _a: AdminRef, payload: SensitiveActionPayload) => mutate(`/admin/v1/market/rotations/${enc(id)}/publish`, "POST", payload);
 export const getMissions = () => get<Mission[]>("/admin/v1/missions");
 export const getMissionMetrics = () => get<MissionMetrics>("/admin/v1/missions/metrics");
+export const getGameEvents = () => get<GameEventRow[]>("/admin/v1/events");
+export const createGameEvent = (ev: NewGameEvent, _a: AdminRef, payload: SensitiveActionPayload) => mutate<{ id: string }>("/admin/v1/events", "POST", { ...ev, ...payload });
+export const cancelGameEvent = (id: string, _a: AdminRef, payload: SensitiveActionPayload) => mutate(`/admin/v1/events/${enc(id)}/cancel`, "POST", payload);
 export const saveMission = (mission: Mission, _a: AdminRef, payload: SensitiveActionPayload) => mutate(`/admin/v1/missions/${enc(mission.code)}`, "PUT", { ...mission, ...payload });
 
 export interface FightSearchParams { q?: string; configVersion?: string; riskOnly?: boolean }

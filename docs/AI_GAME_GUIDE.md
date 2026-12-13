@@ -688,6 +688,21 @@ it here and in `NotificationKind`.
   the crew: fish and goods only, **never coins**. Everyone gets +10 heat, +15 on failure.
 - Tab «سرقت» on `/play/family`; "what now?" key `heist` when a planned heist has a free seat.
 
+### Timed events («رویداد») and the admin scheduler
+
+- Admins with `tasks.manage` schedule events in the console (Events page; `POST /admin/v1/events`,
+  `POST /admin/v1/events/{id}/cancel`), with a reason, step-up and an audit row. An event has a
+  kind, a title (shown to players), a fish multiplier 100-300%, a goal in event points and a
+  window of at most 14 days.
+- Kinds: `street_fish` (street fight fish; win 3 / draw 2 / loss 1 points), `job_fish` (crime job
+  fish; points = energy of a won job), `heist_loot` (heist loot; 10 points on success, 3 on
+  failure), `bounty_hunt` (street fish of hunts; win 3, +5 when a bounty is taken). Fish only:
+  **events never multiply coins or change fight power.**
+- After the end, players at the goal claim `frame_event` + 200 fish; the top 10 also get
+  `color_rose` + 500 fish (`POST /events/{id}/claim`, within 14 days). Cancelled events pay nothing.
+- Screen `/play/events` (More → «رویدادها»); "what now?" keys `event` (one is running) and
+  `event_claim` (urgent).
+
 ## 9. API conventions
 
 - **Base:** `/api/v1` on the same origin. Next rewrites `/api/*` to the Go API in development, and

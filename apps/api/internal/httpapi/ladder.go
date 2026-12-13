@@ -238,6 +238,7 @@ func (s *Server) handleStreetFight(w http.ResponseWriter, r *http.Request) {
 	case fight.Draw:
 		fish, xp = streetFishDraw, streetXPDraw
 	}
+	fish = s.boosted(ctx, EventStreetFish, fish)
 
 	tx, err := s.store.BeginTx(ctx)
 	if err != nil {
@@ -263,6 +264,7 @@ func (s *Server) handleStreetFight(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.onGameEvent(ctx, user.ID, "street_fought")
+	s.addEventPoints(ctx, user.ID, EventStreetFish, streetEventPoints(o.Result))
 	writeJSON(w, http.StatusOK, streetFightResponse{
 		ID: id, Result: o.Result, Fish: fish, XP: xp, TicketsLeft: StreetTicketsPerDay - used,
 		Ghost: ghostDTO{Username: g.Username, Level: g.Level}, Exchanges: o.Exchanges, HPA: o.HPA, HPB: o.HPB,

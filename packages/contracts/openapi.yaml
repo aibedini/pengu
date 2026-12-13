@@ -17,6 +17,8 @@ tags:
   - name: hideout
   - name: turf
   - name: social
+  - name: events
+    description: Timed events (weekend boosts)
   - name: crime
     description: Crime jobs, heat, jail and bail
   - name: family
@@ -1126,6 +1128,30 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/events:
+    get:
+      tags: [events]
+      summary: 'Running, upcoming (7 days) and recently ended (14 days) timed events with your points, rank and whether you can claim; and the reward rules.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/events/{id}/top:
+    get:
+      tags: [events]
+      summary: 'The 20 best players of an event.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/events/{id}/claim:
+    post:
+      tags: [events]
+      summary: 'After the end, at or over the goal: frame_event and 200 fish; top 10 also color_rose and 500 fish. Once. 409 ALREADY_CLAIMED or REQUIREMENT_NOT_MET.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/families:
     get:
       tags: [family]
@@ -1551,6 +1577,11 @@ paths:
     get: { tags: [admin], security: [{ adminSession: [] }], x-permission: tasks.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
   /admin/v1/missions/{code}:
     put: { tags: [admin], security: [{ adminSession: [] }], x-permission: tasks.manage, x-step-up: true, parameters: [{ name: code, in: path, required: true, schema: { type: string } }], requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '204': { description: Saved } } }
+  /admin/v1/events:
+    get: { tags: [admin], summary: 'Timed events with players and claims', security: [{ adminSession: [] }], x-permission: tasks.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
+    post: { tags: [admin], summary: 'Schedule an event {kind street_fish|job_fish|heist_loot|bounty_hunt, title 3-80, multiplier 100-300, goal, startsAt, endsAt (at most 14 days), reason, reference}. Audited ADMIN_SCHEDULE_EVENT.', security: [{ adminSession: [] }], x-permission: tasks.manage, x-step-up: true, requestBody: { $ref: '#/components/requestBodies/AdminObject' }, responses: { '201': { $ref: '#/components/responses/AdminJSON' } } }
+  /admin/v1/events/{id}/cancel:
+    post: { tags: [admin], summary: 'Cancel a scheduled or running event; it stops boosting and pays no rewards. Audited ADMIN_CANCEL_EVENT.', security: [{ adminSession: [] }], x-permission: tasks.manage, x-step-up: true, parameters: [{ $ref: '#/components/parameters/AdminResourceID' }], requestBody: { $ref: '#/components/requestBodies/SensitiveAction' }, responses: { '204': { description: Cancelled } } }
   /admin/v1/fights:
     get: { tags: [admin], security: [{ adminSession: [] }], x-permission: fights.view, responses: { '200': { $ref: '#/components/responses/AdminJSON' } } }
   /admin/v1/fights/night-control:

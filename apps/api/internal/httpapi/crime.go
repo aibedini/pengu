@@ -377,6 +377,7 @@ func (s *Server) handleDoJob(w http.ResponseWriter, r *http.Request) {
 	if v, err := s.hideout.Get(ctx, user.ID); err == nil {
 		crew = v.Crew
 	}
+	mult := s.eventMult(ctx, EventJobFish)
 	now := time.Now()
 	tx, err := s.store.BeginTx(ctx)
 	if err != nil {
@@ -420,7 +421,7 @@ func (s *Server) handleDoJob(w http.ResponseWriter, r *http.Request) {
 		res.Outcome = "BUSTED"
 	} else if rand.IntN(100) < crimeChance(crew, job.Diff) {
 		res.Outcome = "SUCCESS"
-		res.Fish = job.FishMin + rand.IntN(job.FishMax-job.FishMin+1)
+		res.Fish = (job.FishMin + rand.IntN(job.FishMax-job.FishMin+1)) * mult / 100
 		for k, v := range job.Goods {
 			res.Goods[k] = v
 		}
@@ -512,6 +513,9 @@ func (s *Server) handleDoJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.onGameEvent(ctx, user.ID, "job_done")
+	if res.Outcome == "SUCCESS" {
+		s.addEventPoints(ctx, user.ID, EventJobFish, job.Energy)
+	}
 	res.Energy, res.Heat, res.JailUntil = c.Energy, c.Heat, c.JailUntil
 	writeJSON(w, http.StatusOK, res)
 }

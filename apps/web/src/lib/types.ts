@@ -1347,3 +1347,26 @@ export interface HeistResponse {
   nextStartAt: string | null;
   myPower: Record<HeistRole, number>;
 }
+
+// --- Timed events ---
+
+export interface GameEvent {
+  id: string;
+  kind: "street_fish" | "job_fish" | "heist_loot" | "bounty_hunt";
+  title: string;
+  multiplier: number;
+  goal: number;
+  startsAt: string;
+  endsAt: string;
+  state: "UPCOMING" | "RUNNING" | "ENDED";
+  points: number;
+  rank: number;
+  players: number;
+  claimedAt: string | null;
+  canClaim: boolean;
+}
+
+export interface EventsResponse {
+  events: GameEvent[];
+  rewards: { goalFish: number; goalCosmetic: string; topN: number; topFish: number; topCosmetic: string };
+}
