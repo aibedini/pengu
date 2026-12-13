@@ -572,11 +572,38 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 | mentor | key, title, fish, xp | "Mission done: …" → /home |
 | raided | from, hideout, lost (bool), loot, muscleLost | lost=true: "{from} raided {hideout}…"; false: "…your muscle threw them out" → /raids |
 | scout_caught | from | "Your lookouts caught a spy from {from}" → /raids |
+| family_request | from | "{from} wants to join your family" → /family |
+| family_joined | who, family | "{who} joined {family}" → /family |
+| family_kicked | — | "You were removed from your family" → /family |
+| family_help | from, seconds | "{from} helped; your build ends {seconds} sooner" → /hideout |
 
 Every `kind` must have a case in the client's switch. When a new kind is added on the server, add
 it here and in `NotificationKind`.
 
 ---
+
+### Families («باند» on screen)
+
+- A family here is a **player-made group** of up to 30 bosses in one district. On screen it is
+  always «باند», because «خانواده» already means one player's own family. Code, API and tables say
+  `family`.
+- Found one from level 3 (`POST /families`), name 3-24 characters, tag 2-4 letters or digits,
+  open (anyone joins) or closed (join requests that the boss or an underboss accepts). Roles: one
+  BOSS, up to 2 UNDERBOSS, MEMBER. A boss must hand over before leaving; a boss alone closes it.
+- Members must have their **home** hideout in the family's district. `POST /hideout/district`
+  answers 409 `LEAVE_FAMILY_FIRST` while the player is in a family.
+- **Chat:** `GET/POST /family/chat` (poll every 10 s while visible).
+- **Help:** a member asks help for their running build (`POST /family/help`); every other member can
+  help once (`POST /family/help/{id}`): 3% of the full build time, at least 60 s, at most
+  min(10, members−1) helps. The first 10 helps of a game day pay the helper 5 fish each. Help never
+  touches coins. Open help requests show on the "what now?" list (`family_help`).
+- **Week score** (Monday to Sunday, per member): night win 3, night draw 1, street win 1, raid won 2,
+  help given 1. `GET /families/top` ranks the city's families by the sum.
+- Notifications: `family_request` (to officers), `family_joined` (to everyone in the family),
+  `family_kicked`, `family_help` (`from`, `seconds`). All link to `/family`, help to `/hideout`.
+- Screen: `/play/family` (More → «باند»): not in a family → why, district list with join/ask, create
+  form or the level-3 note, the week's best; in a family → header with tag, rank and role, tabs
+  members / chat / help / requests (officers) / best (`?tab=`).
 
 ## 9. API conventions
 
@@ -981,6 +1008,7 @@ Open `/dev-login` and use any username and password. On `/activate`, paste `0x` 
 | Night and turf settlement | apps/api/internal/night/ |
 | Routes | apps/api/internal/httpapi/router.go |
 | Retention and funnel | apps/api/internal/httpapi/analytics.go |
+| Families | apps/api/internal/family/family.go, apps/api/internal/httpapi/family.go |
 | Web client and types | apps/web/src/lib/api.ts, apps/web/src/lib/types.ts |
 
 When you change a rule or number in the code, update this guide in the same pull request.

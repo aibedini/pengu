@@ -113,6 +113,13 @@ func (s *Server) handleMoveDistrict(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if in, err := s.family.InFamily(r.Context(), user.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
+		return
+	} else if in {
+		writeError(w, http.StatusConflict, CodeLeaveFamilyFirst, "leave your family before moving to another district")
+		return
+	}
 	if full, err := s.districtFull(r, req.DistrictID); err != nil {
 		writeError(w, http.StatusInternalServerError, CodeInternal, "internal server error")
 		return

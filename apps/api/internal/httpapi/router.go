@@ -15,6 +15,7 @@ import (
 
 	adminsvc "pengu/internal/admin"
 	"pengu/internal/config"
+	"pengu/internal/family"
 	"pengu/internal/hideout"
 	"pengu/internal/ledger"
 	"pengu/internal/progress"
@@ -44,6 +45,7 @@ type Server struct {
 	turfLiveCache        *ttlCache[turfLiveDTO]
 	social               *social.Service
 	progress             *progress.Service
+	family               *family.Service
 	messageLimiter       limiter // messages: 1 req/s per user, burst 5
 	activity             activityTracker
 	// todoSources add items to the "what now?" list (families, bounties...).
@@ -85,7 +87,8 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 		messageLimiter:       newLimiter(kv, "messages", 1, 5),
 	}
 	srv.progress = progress.New(st.Pool(), srv.hideout, srv.gameTimezone())
-	srv.todoSources = append(srv.todoSources, srv.tutorialTodo)
+	srv.family = family.New(st.Pool(), srv.hideout, srv.gameTimezone())
+	srv.todoSources = append(srv.todoSources, srv.tutorialTodo, srv.familyTodo)
 	return srv
 }
 
@@ -115,6 +118,7 @@ func (s *Server) Router() http.Handler {
 	s.mountAdminRoutes(r)
 
 	r.Route("/api/v1", func(r chi.Router) {
+		s.mountFamilyRoutes(r)
 		r.Route("/auth", func(r chi.Router) {
 			r.With(limitByIP(s.authLimiter)).Post("/signup", s.handleSignup)
 			r.With(limitByIP(s.authLimiter)).Post("/login", s.handleLogin)

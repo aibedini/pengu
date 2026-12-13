@@ -17,6 +17,7 @@ tags:
   - name: hideout
   - name: turf
   - name: social
+  - name: family
   - name: progress
   - name: ops
   - name: admin
@@ -838,6 +839,145 @@ paths:
       security: [{ session: [] }]
       responses:
         '200': { description: 'season, startsOn, endsOn, nightsLeft, me, placement, top[], ifEndedNow {fish, xp, badge} | null, fightsToQualify, rewardTable[] {league, fish, xp}, rewards[] {season, league, division, rank, points, fish, xp, badge, claimedAt}', content: { application/json: { schema: { type: object } } } }
+  /api/v1/family:
+    get:
+      tags: [family]
+      summary: 'My family (on screen «باند»): family | null, role, members[] {username, role, level, weekScore, joinedAt, me}, requests[] (officers), help[] {id, username, building, level, finishesAt, helps, maxHelps, mine, helped}, helpsToday, helpRewardsPerDay, helpRewardFish, rank, canFound, foundLevel, myRequests[]'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/leave:
+    post:
+      tags: [family]
+      summary: 'Leave the family. A boss with members gets 409 BOSS_MUST_HAND_OVER; a boss alone closes it.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/settings:
+    put:
+      tags: [family]
+      summary: 'Officers: {open, motto (<=120)}.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/requests/{username}/accept:
+    post:
+      tags: [family]
+      summary: 'Officers accept a join request (403 NOT_ALLOWED for members, 409 FAMILY_FULL).'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/requests/{username}/decline:
+    post:
+      tags: [family]
+      summary: 'Officers decline a join request.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/members/{username}/role:
+    post:
+      tags: [family]
+      summary: 'Boss sets {role: BOSS|UNDERBOSS|MEMBER}. BOSS hands the family over; at most 2 underbosses.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/members/{username}/kick:
+    post:
+      tags: [family]
+      summary: 'Boss kicks anyone, underbosses kick members.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/chat:
+    get:
+      tags: [family]
+      summary: 'Family chat messages after ?after=id (newest 50).'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [family]
+      summary: 'Post {body} (1-500 chars) to the family chat. Message rate limit.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/help:
+    post:
+      tags: [family]
+      summary: 'Ask the family to help your running build (409 NO_BUILD, ALREADY_ASKED). Max helps = min(10, members-1).'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/help/{id}:
+    post:
+      tags: [family]
+      summary: 'Help a request: cuts 3% of the build time (at least 60 s); the first 10 helps of a game day pay 5 fish each. Returns cutSeconds, rewardFish, helpsToday. 403 for your own, 409 ALREADY_HELPED.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/families:
+    get:
+      tags: [family]
+      summary: 'Families of your home district, best of the week first, ?q= name or tag.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [family]
+      summary: 'Found a family {name 3-24, tag 2-4 letters/digits, motto, open}. Needs level 3 (403 LEVEL_TOO_LOW), 409 NAME_TAKEN, ALREADY_IN_FAMILY.'
+      security: [{ session: [] }]
+      responses:
+        '201': { description: 'My family', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/families/top:
+    get:
+      tags: [family]
+      summary: 'The week''s best 50 families of the city. Week score per member: night win 3, night draw 1, street win 1, raid won 2, help given 1.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/families/{id}/join:
+    post:
+      tags: [family]
+      summary: 'Join an open family or ask to join a closed one: {joined, requested}. 409 WRONG_DISTRICT, FAMILY_FULL, ALREADY_IN_FAMILY.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [family]
+      summary: 'Withdraw your join request.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Withdrawn }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/tutorial:
     get:
       tags: [battle]

@@ -1,4 +1,7 @@
 import type {
+  FamilyChatMessage,
+  FamilySummary,
+  MyFamily,
   FightCard,
   TodoItem,
   TutorialFight,
@@ -153,6 +156,68 @@ export function answerRevenge(id: string, accept: boolean): Promise<Rivalry> {
 
 export function claimSeasonReward(season: number): Promise<SeasonReward> {
   return request<SeasonReward>(`/season/rewards/${season}/claim`, { method: "POST" });
+}
+
+// --- Families («باند») ---
+
+export function getMyFamily(): Promise<MyFamily> {
+  return request<MyFamily>("/family");
+}
+
+export function listFamilies(q = ""): Promise<{ families: FamilySummary[] }> {
+  return request<{ families: FamilySummary[] }>(`/families${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+}
+
+export function topFamilies(): Promise<{ families: FamilySummary[] }> {
+  return request<{ families: FamilySummary[] }>("/families/top");
+}
+
+export function createFamily(body: { name: string; tag: string; motto: string; open: boolean }): Promise<MyFamily> {
+  return request<MyFamily>("/families", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function joinFamily(id: string): Promise<{ joined: boolean; requested: boolean }> {
+  return request<{ joined: boolean; requested: boolean }>(`/families/${encodeURIComponent(id)}/join`, { method: "POST" });
+}
+
+export function cancelFamilyRequest(id: string): Promise<void> {
+  return request<void>(`/families/${encodeURIComponent(id)}/join`, { method: "DELETE" });
+}
+
+export function leaveFamily(): Promise<MyFamily> {
+  return request<MyFamily>("/family/leave", { method: "POST" });
+}
+
+export function familySettings(open: boolean, motto: string): Promise<MyFamily> {
+  return request<MyFamily>("/family/settings", { method: "PUT", body: JSON.stringify({ open, motto }) });
+}
+
+export function answerFamilyRequest(username: string, accept: boolean): Promise<MyFamily> {
+  return request<MyFamily>(`/family/requests/${encodeURIComponent(username)}/${accept ? "accept" : "decline"}`, { method: "POST" });
+}
+
+export function setFamilyRole(username: string, role: string): Promise<MyFamily> {
+  return request<MyFamily>(`/family/members/${encodeURIComponent(username)}/role`, { method: "POST", body: JSON.stringify({ role }) });
+}
+
+export function kickFromFamily(username: string): Promise<MyFamily> {
+  return request<MyFamily>(`/family/members/${encodeURIComponent(username)}/kick`, { method: "POST" });
+}
+
+export function getFamilyChat(after = 0): Promise<{ messages: FamilyChatMessage[] }> {
+  return request<{ messages: FamilyChatMessage[] }>(`/family/chat?after=${after}`);
+}
+
+export function postFamilyChat(body: string): Promise<FamilyChatMessage> {
+  return request<FamilyChatMessage>("/family/chat", { method: "POST", body: JSON.stringify({ body }) });
+}
+
+export function askFamilyHelp(): Promise<MyFamily> {
+  return request<MyFamily>("/family/help", { method: "POST" });
+}
+
+export function giveFamilyHelp(id: string): Promise<{ cutSeconds: number; rewardFish: number; helpsToday: number }> {
+  return request<{ cutSeconds: number; rewardFish: number; helpsToday: number }>(`/family/help/${encodeURIComponent(id)}`, { method: "POST" });
 }
 
 export function getTutorial(): Promise<TutorialState> {

@@ -13,6 +13,7 @@ const MAP: [string, string][] = [
   ["/battle", "/play/battle"],
   ["/street", "/play/street"],
   ["/tutorial", "/play/tutorial"],
+  ["/family", "/play/family"],
   ["/war", "/play/war"],
   ["/season", "/play/season"],
   ["/missions", "/play/missions"],

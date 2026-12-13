@@ -28,6 +28,7 @@ const icons: Record<string, LucideIcon> = {
   intelligence: Eye,
   hideouts: Warehouse,
   social: MessageCircle,
+  family: Users,
   notifications: Bell,
   missions: ListChecks,
   achievements: Medal,

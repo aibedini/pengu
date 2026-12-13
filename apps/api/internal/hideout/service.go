@@ -618,3 +618,31 @@ func (s *Service) processHideout(ctx context.Context, hideoutID string, now time
 	}
 	return true, tx.Commit(ctx)
 }
+
+// ErrNoBuild: there is no running build to speed up.
+var ErrNoBuild = errors.New("hideout: no running build")
+
+// SpeedUp cuts a running build's remaining time by cut, inside the
+// caller's transaction (family help, paid speed-ups). The build never ends
+// before now; when the cut reaches now, the worker or the next request
+// completes it. It returns the new finish time.
+func (s *Service) SpeedUp(ctx context.Context, tx pgx.Tx, queueID string, cut time.Duration) (time.Time, error) {
+	var finishes time.Time
+	err := tx.QueryRow(ctx,
+		`UPDATE build_queue
+		    SET finishes_at = GREATEST(finishes_at - make_interval(secs => $2), now(), started_at + interval '1 millisecond')
+		  WHERE id = $1 AND status = 'BUILDING'
+		  RETURNING finishes_at`, queueID, cut.Seconds()).Scan(&finishes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return time.Time{}, ErrNoBuild
+	}
+	if err != nil {
+		return time.Time{}, fmt.Errorf("hideout: speed up: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE scheduled_events SET due_at = $3 WHERE kind = $1 AND ref_id = $2 AND status = 'PENDING'`,
+		EventBuildComplete, queueID, finishes); err != nil {
+		return time.Time{}, fmt.Errorf("hideout: speed up event: %w", err)
+	}
+	return finishes, nil
+}

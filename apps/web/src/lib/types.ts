@@ -649,7 +649,11 @@ export type NotificationKind =
   | "opponent_ready"
   | "rivalry_request"
   | "rivalry_accepted"
-  | "season_reward";
+  | "season_reward"
+  | "family_request"
+  | "family_joined"
+  | "family_kicked"
+  | "family_help";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 
@@ -1021,4 +1025,65 @@ export interface TutorialFight {
   done: boolean;
   rewardFish: number;
   rewardXp: number;
+}
+
+/** Player-made families («باند» on screen). */
+export type FamilyRole = "BOSS" | "UNDERBOSS" | "MEMBER";
+
+export interface FamilySummary {
+  id: string;
+  name: string;
+  tag: string;
+  districtId: number;
+  districtName: string;
+  open: boolean;
+  motto: string;
+  members: number;
+  maxMembers: number;
+  weekScore: number;
+  requested: boolean;
+}
+
+export interface FamilyMember {
+  username: string;
+  role: FamilyRole;
+  level: number;
+  weekScore: number;
+  joinedAt: string;
+  me: boolean;
+}
+
+export interface FamilyHelpRequest {
+  id: string;
+  username: string;
+  building: string;
+  level: number;
+  finishesAt: string;
+  helps: number;
+  maxHelps: number;
+  mine: boolean;
+  helped: boolean;
+}
+
+export interface MyFamily {
+  family: FamilySummary | null;
+  role?: FamilyRole;
+  members: FamilyMember[];
+  requests: { username: string; level: number; createdAt: string }[];
+  help: FamilyHelpRequest[];
+  helpsToday: number;
+  helpRewardsPerDay: number;
+  helpRewardFish: number;
+  rank: number;
+  canFound: boolean;
+  foundLevel: number;
+  myRequests: string[];
+}
+
+export interface FamilyChatMessage {
+  id: number;
+  from: string;
+  body: string;
+  mine: boolean;
+  createdAt: string;
 }

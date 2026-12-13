@@ -31,7 +31,7 @@ import { LoadingState } from "@/components/game/loading-state";
 import { buildingLabel } from "@/components/game/goods";
 import type { BuildingKey, GoodKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ago, goodName, medalText, mentorName, mentorStep, num, signed } from "@/lib/fa";
+import { ago, duration, goodName, medalText, mentorName, mentorStep, num, signed } from "@/lib/fa";
 
 const POLL_MS = 5000;
 
@@ -207,6 +207,10 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   rivalry_request: Flame,
   rivalry_accepted: Flame,
   season_reward: Medal,
+  family_request: Users,
+  family_joined: Users,
+  family_kicked: Users,
+  family_help: Hammer,
 };
 
 export function describe(n: GameNotification): { text: string; href?: string } {
@@ -264,6 +268,14 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `${p.from} ازت حساب‌کشی می‌خواد. قبول می‌کنی؟`, href: "/war" };
     case "season_reward":
       return { text: `فصل ${num(Number(p.season))} تموم شد و جایزه‌ات آماده‌ست. بیا بگیرش`, href: "/season" };
+    case "family_request":
+      return { text: `${p.from} می‌خواد بیاد تو باندت`, href: "/family" };
+    case "family_joined":
+      return { text: `${p.who} اومد تو باند ${p.family}`, href: "/family" };
+    case "family_kicked":
+      return { text: "از باندت بیرونت کردن", href: "/family" };
+    case "family_help":
+      return { text: `${p.from} کمکت کرد؛ ساختت ${duration(Number(p.seconds))} زودتر تموم می‌شه`, href: "/hideout" };
     case "rivalry_accepted":
       return { text: `${p.from} حساب‌کشی رو قبول کرد. شب بعد روبه‌روی هم هستین`, href: "/war" };
     default:
