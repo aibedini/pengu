@@ -16,6 +16,7 @@ import { ReplayPlayer } from "@/components/game/replay-player";
 import { RevengeButton } from "@/components/game/revenge-button";
 import { Art } from "@/components/play/art";
 import { BackHeader } from "@/components/play/back-header";
+import { ShareButton } from "@/components/play/share-button";
 import { useShell } from "@/components/play/shell-data";
 
 const VERDICT = {
@@ -177,6 +178,8 @@ export default function PlayFightResult({ params }: { params: Promise<{ id: stri
       <FightAnalysisCard fightId={s.id} />
 
       {s.result === "LOSS" && foe && <RevengeButton fightId={s.id} />}
+
+      <ShareButton kind="night" id={s.id} className="h-11" />
 
       <Button asChild variant="gold" size="lg" className="h-12">
         <Link href="/play/battle/plan">{t.editPlan}</Link>

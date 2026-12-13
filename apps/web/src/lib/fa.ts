@@ -864,6 +864,8 @@ export const playMore: { title: string; items: { key: string; href: string; name
     items: [
       { key: "social", href: "/play/messages", name: "پیام‌ها و گپ محله", about: "با بقیه حرف بزن، با محله نقشه بکش." },
       { key: "friends", href: "/play/friends", name: "رفیق‌ها و دشمن‌ها", about: "رفیق‌هات، و کسایی که حسابی باهاشون درگیری." },
+      { key: "invite", href: "/play/invite", name: "دعوت رفیق", about: "رفیقت رو بیار؛ هر چی جلوتر بره، تو هم جایزه می‌گیری." },
+      { key: "style", href: "/play/style", name: "ظاهر من", about: "قاب عکس و رنگ اسمت. فقط قشنگیه، تو دعوا اثری نداره." },
       { key: "bounties", href: "/play/bounties", name: "جایزه روی سر", about: "رو سر رقیبت ماهی بذار، یا سر بقیه رو شکار کن." },
       { key: "family", href: "/play/family", name: "باند", about: "با چند تا رئیس دیگه هم‌دست شو، به هم کمک کنین." },
       { key: "notifications", href: "/play/notifications", name: "خبرها", about: "هر اتفاقی که برات افتاده." },
@@ -921,6 +923,75 @@ export const friendsText = {
   you: "این خودتی!",
   family: (name: string, tag: string) => `باند ${name} [${tag}]`,
   noFamily: "تو باندی نیست",
+  failed: "نشد. دوباره امتحان کن.",
+};
+
+export const shareText = {
+  share: "نشونش بده",
+  shareMe: "کارت من رو بفرست",
+  copied: "لینک کپی شد. بفرستش برای رفیقات",
+  failed: "نشد لینک بسازیم. دوباره امتحان کن.",
+  shareTitle: "پنگو؛ رئیس شهر یخی کیه؟",
+  // public card page
+  night: { WIN: "دیشب برد!", LOSS: "دیشب باخت، ولی کم نیاورد", DRAW: "دیشب مساوی کرد" } as Record<string, string>,
+  street: { WIN: "تو کوچه برد!", LOSS: "تو کوچه باخت", DRAW: "تو کوچه مساوی کرد" } as Record<string, string>,
+  vs: (n: string) => `در برابر ${n}`,
+  bounty: (fish: number) => `جایزه‌ی سر رو برد: ${num(fish)} ماهی`,
+  record: (w: number, f: number) => `${num(w)} برد از ${num(f)} دعوای شب`,
+  join: "تو هم بیا تو بازی",
+  joinNote: (name: string) => `با لینک ${name} بیای، هر دوتون جایزه می‌گیرین.`,
+  about: "پنگو یه بازی مافیایی با پنگوئن‌هاست. شب‌ها با نقشه دعوا می‌کنی، روزها مخفیگاهت رو می‌سازی.",
+  notFound: "این کارت پیدا نشد.",
+};
+
+export const inviteText = {
+  title: "دعوت رفیق",
+  sub: "رفیقت با لینک تو بیاد و سطح ۵ بشه، حساب می‌شه.",
+  code: "کد دعوت تو",
+  copy: "کپی لینک",
+  share: "فرستادن",
+  copied: "لینک دعوت کپی شد",
+  ladder: "نردبان دعوت",
+  tier: (n: number) => (n === 1 ? "اولین رفیق" : `${num(n)} رفیق`),
+  tierReward: (fish: number) => `${num(fish)} ماهی`,
+  reached: "رسیدی",
+  claimed: "گرفتی",
+  active: (n: number) => `${num(n)} رفیق فعال`,
+  perFriend: (l5: number, f5: number, l10: number, f10: number) =>
+    `هر رفیق: سطح ${num(l5)} شد ${num(f5)} ماهی، سطح ${num(l10)} شد ${num(f10)} ماهی دیگه.`,
+  claim: (fish: number) => (fish > 0 ? `${num(fish)} ماهی جایزه رو بگیر` : "جایزه‌ت رو بگیر"),
+  claimedToast: (fish: number) => `${num(fish)} ماهی گرفتی`,
+  friends: "کسایی که دعوت کردی",
+  none: "هنوز کسی با لینک تو نیومده.",
+  level: (n: number) => `سطح ${num(n)}`,
+  isActive: "فعال",
+  linked: "حساب نمی‌شه (یه نفرین)",
+  notYet: (n: number) => `سطح ${num(n)} که بشه حساب می‌شه`,
+  failed: "نشد. دوباره امتحان کن.",
+};
+
+export const styleText = {
+  title: "ظاهر من",
+  sub: "فقط قشنگیه. تو دعوا هیچ اثری نداره.",
+  frames: "قاب عکس",
+  colors: "رنگ اسم",
+  none: "هیچی",
+  wear: "بپوش",
+  wearing: "تنته",
+  saved: "ظاهرت عوض شد",
+  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", event: "با رویدادها باز می‌شه", vip: "با اشتراک ویژه باز می‌شه" } as Record<string, string>,
+  names: {
+    frame_ice: "قاب یخی",
+    frame_gold: "قاب طلایی",
+    frame_godfather: "قاب پدرخوانده",
+    frame_season: "قاب فصل",
+    frame_event: "قاب رویداد",
+    frame_vip: "قاب ویژه",
+    color_ice: "آبی یخی",
+    color_gold: "طلایی",
+    color_rose: "سرخ",
+    color_vip: "سکه‌ای",
+  } as Record<string, string>,
   failed: "نشد. دوباره امتحان کن.",
 };
 
@@ -1082,6 +1153,7 @@ export const todoText: Record<string, (n: number) => string> = {
   street: (n) => `${num(n)} بلیت دعوای کوچه برات مونده`,
   family_help: (n) => `${num(n)} نفر از باندت کمک خواستن`,
   bounty_board: (n) => `${num(n)} تا جایزه روی سر آدما گذاشتن`,
+  invite: () => "رفیق‌هایی که دعوت کردی جایزه‌ت رو آماده کردن",
 };
 
 export const todoTitle = "الان چی کار کنم؟";

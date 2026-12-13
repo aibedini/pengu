@@ -966,7 +966,7 @@ paths:
   /api/v1/players/{username}:
     get:
       tags: [family]
-      summary: 'Public player card: level, district, family tag, league, night wins, your head-to-head, whether you follow each other, bounty fish on their head and canBounty.'
+      summary: 'Public player card: level, district, family tag, league, night wins, your head-to-head, whether you follow each other, bounty fish on their head, canBounty and style (frame, nameColor).'
       security: [{ session: [] }]
       parameters:
         - { name: username, in: path, required: true, schema: { type: string } }
@@ -996,6 +996,56 @@ paths:
       security: [{ session: [] }]
       parameters:
         - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/share:
+    post:
+      tags: [family]
+      summary: 'Make a public result card: {kind: night|street|player, id}. night/street ids must be your own finished fights; player shares your record. The server writes the snapshot (never coins). Same thing shared again returns the same code. Returns code and path (/s/CODE).'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'Not your fight' }
+  /api/v1/share/{code}:
+    get:
+      tags: [family]
+      summary: 'Public, no login: a result card with the sharer''s username, style and invite code.'
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '404': { description: 'No such card' }
+  /api/v1/invite:
+    get:
+      tags: [family]
+      summary: 'Invite ladder: your code, invited friends (active at level 5, linked accounts never count), tiers 1/3/5/10 active friends with fish and a cosmetic, claimable fish.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/invite/claim:
+    post:
+      tags: [family]
+      summary: 'Pay every invite reward due and not yet paid (fish and cosmetics only). 409 ALREADY_CLAIMED when nothing is due.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/cosmetics:
+    get:
+      tags: [family]
+      summary: 'Every frame and name colour with owned flags, and what you wear. Looks only, never fight power.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/cosmetics/style:
+    put:
+      tags: [family]
+      summary: 'Wear {frame, nameColor} you own ("" for none). 409 NOT_ALLOWED if not owned.'
+      security: [{ session: [] }]
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }

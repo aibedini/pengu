@@ -39,6 +39,7 @@ const (
 	todoStreet      = "street"       // street tickets left today
 	todoFamilyHelp  = "family_help"  // family members asked for help
 	todoBountyBoard = "bounty_board" // open bounties to hunt
+	todoInvite      = "invite"       // invite rewards waiting
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped

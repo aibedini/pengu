@@ -1145,6 +1145,7 @@ export interface PlayerResponse {
   bounty: number;
   /** the viewer may put a bounty on this player */
   canBounty: boolean;
+  style: PlayerStyle;
 }
 
 // --- Bounties («جایزه روی سر») ---
@@ -1184,6 +1185,8 @@ export interface BountiesResponse {
 }
 
 export interface HuntResult {
+  /** the street fight, for sharing */
+  id: string;
   result: "WIN" | "LOSS" | "DRAW";
   /** bounty fish taken, after the cut */
   bounty: number;
@@ -1194,4 +1197,61 @@ export interface HuntResult {
   exchanges: number;
   events: FightEvent[];
   unlocked: ("FEINT" | "FINISHERS")[];
+}
+
+// --- Cosmetics, invite ladder and share cards ---
+
+/** What a player wears on their card. Looks only, never fight power. */
+export interface PlayerStyle {
+  frame: string | null;
+  nameColor: string | null;
+}
+
+export interface Cosmetic {
+  key: string;
+  kind: "FRAME" | "COLOR";
+  source: "invite" | "season" | "event" | "vip";
+  owned: boolean;
+}
+
+export interface CosmeticsResponse {
+  cosmetics: Cosmetic[];
+  style: PlayerStyle;
+}
+
+export interface InviteTier {
+  need: number;
+  fish: number;
+  cosmetic: string;
+  reached: boolean;
+  claimed: boolean;
+}
+
+export interface InvitedFriend {
+  username: string;
+  level: number;
+  joined: string;
+  active: boolean;
+  linked: boolean;
+}
+
+export interface InviteResponse {
+  code: string;
+  friends: InvitedFriend[];
+  active: number;
+  tiers: InviteTier[];
+  claimableFish: number;
+  canClaim: boolean;
+  rules: { activeLevel: number; starLevel: number; fishLevel5: number; fishLevel10: number };
+}
+
+export type ShareKind = "night" | "street" | "player";
+
+export interface ShareCard {
+  kind: ShareKind;
+  payload: Record<string, unknown>;
+  username: string;
+  referralCode: string;
+  createdAt: string;
+  style: PlayerStyle;
 }

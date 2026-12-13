@@ -29,6 +29,12 @@ export default function Welcome() {
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  // An invite link (/welcome?ref=CODE) is kept until signup, even across a reload.
+  React.useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref) localStorage.setItem("pengu.ref", ref.slice(0, 16));
+  }, []);
+
   React.useEffect(() => {
     let live = true;
     getMe().then(
@@ -51,7 +57,17 @@ export default function Welcome() {
     try {
       let fresh = true;
       try {
-        await signup(username.trim(), password);
+        const ref = localStorage.getItem("pengu.ref") ?? undefined;
+        try {
+          await signup(username.trim(), password, ref);
+        } catch (err) {
+          // A stale or mistyped invite code must not block signing up.
+          if (ref && err instanceof ApiError && err.code === "INVALID_REFERRAL") {
+            localStorage.removeItem("pengu.ref");
+            await signup(username.trim(), password);
+          } else throw err;
+        }
+        localStorage.removeItem("pengu.ref");
       } catch (err) {
         if (err instanceof ApiError && err.status === 409) {
           fresh = false;

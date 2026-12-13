@@ -58,6 +58,10 @@ import type {
   StreetBoard,
   StreetFightResult,
   BountiesResponse,
+  CosmeticsResponse,
+  InviteResponse,
+  PlayerStyle,
+  ShareKind,
   HuntResult,
   SandboxResult,
 } from "./types";
@@ -178,6 +182,28 @@ export function unfollow(username: string): Promise<void> {
 
 export function getPlayer(username: string): Promise<PlayerResponse> {
   return request<PlayerResponse>(`/players/${encodeURIComponent(username)}`);
+}
+
+// --- Share cards, invite ladder, cosmetics ---
+
+export function createShare(kind: ShareKind, id = ""): Promise<{ code: string; path: string }> {
+  return request("/share", { method: "POST", body: JSON.stringify({ kind, id }) });
+}
+
+export function getInvite(): Promise<InviteResponse> {
+  return request<InviteResponse>("/invite");
+}
+
+export function claimInvite(): Promise<{ fish: number; cosmetics: string[] }> {
+  return request("/invite/claim", { method: "POST" });
+}
+
+export function getCosmetics(): Promise<CosmeticsResponse> {
+  return request<CosmeticsResponse>("/cosmetics");
+}
+
+export function putStyle(frame: string, nameColor: string): Promise<PlayerStyle> {
+  return request<PlayerStyle>("/cosmetics/style", { method: "PUT", body: JSON.stringify({ frame, nameColor }) });
 }
 
 // --- Bounties («جایزه روی سر») ---

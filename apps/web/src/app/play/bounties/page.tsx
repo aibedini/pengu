@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { ReplayPlayer } from "@/components/game/replay-player";
 import { BackHeader } from "@/components/play/back-header";
 import { PlayerRow } from "@/components/play/player-row";
+import { ShareButton } from "@/components/play/share-button";
 import { useShell } from "@/components/play/shell-data";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : t.failed);
@@ -124,6 +125,7 @@ export default function BountiesPage() {
               </p>
               <p className="text-xs text-text-muted">{t.street(last.fish, last.xp)}</p>
               <ReplayPlayer events={last.events} result={last.result} />
+              {last.result === "WIN" && <ShareButton kind="street" id={last.id} />}
             </section>
           )}
           {data.board.length === 0 ? (

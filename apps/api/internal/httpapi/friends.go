@@ -267,6 +267,6 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"player": c, "h2h": h, "following": following, "followsMe": followsMe, "me": id == user.ID,
-		"nightWins": nightWins, "nightFights": nightFights, "bounty": bounty, "canBounty": canBounty,
+		"nightWins": nightWins, "nightFights": nightFights, "bounty": bounty, "canBounty": canBounty, "style": s.styleOf(ctx, id),
 	})
 }

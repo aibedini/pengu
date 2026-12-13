@@ -303,6 +303,7 @@ func (s *Server) handlePlaceBounty(w http.ResponseWriter, r *http.Request) {
 }
 
 type huntResponse struct {
+	ID          string        `json:"id"` // the street fight, for sharing
 	Result      string        `json:"result"`
 	Bounty      int           `json:"bounty"` // fish taken from the bounties, after the cut
 	Fish        int           `json:"fish"`   // the usual street fish
@@ -430,7 +431,7 @@ func (s *Server) handleHuntBounty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	targetID := target.ID
-	_, err = s.store.InsertStreetFight(ctx, tx, user.ID, &targetID, target.Username, day, o.Result, seed,
+	fightID, err := s.store.InsertStreetFight(ctx, tx, user.ID, &targetID, target.Username, day, o.Result, seed,
 		map[string]any{"player": me, "opponent": them, "bounty": true}, fish, xp)
 	if err == nil {
 		err = s.store.AddXP(ctx, tx, user.ID, xp)
@@ -487,7 +488,7 @@ func (s *Server) handleHuntBounty(w http.ResponseWriter, r *http.Request) {
 	}
 	s.onGameEvent(ctx, user.ID, "street_fought")
 	writeJSON(w, http.StatusOK, huntResponse{
-		Result: o.Result, Bounty: paid, Fish: fish, XP: xp, TicketsLeft: StreetTicketsPerDay - used,
+		ID: fightID, Result: o.Result, Bounty: paid, Fish: fish, XP: xp, TicketsLeft: StreetTicketsPerDay - used,
 		Target: ghostDTO{Username: target.Username, Level: targetLevel}, Exchanges: o.Exchanges, HPA: o.HPA, HPB: o.HPB,
 		Events: o.Events, Unlocked: append([]string{}, fight.Newly(before, after)...),
 	})

@@ -8,11 +8,14 @@ import { toast } from "sonner";
 
 import { ApiError, follow, getPlayer, unfollow } from "@/lib/api";
 import type { PlayerResponse } from "@/lib/types";
-import { bountyText, districtName, friendsText as t } from "@/lib/fa";
+import { bountyText, districtName, friendsText as t, shareText, styleText } from "@/lib/fa";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/game/error-state";
 import { Art } from "@/components/play/art";
 import { BackHeader } from "@/components/play/back-header";
+import { ShareButton } from "@/components/play/share-button";
+import { frameClass, nameClass } from "@/lib/style";
+import { cn } from "@/lib/utils";
 
 const rankArt = (level: number) => (level >= 20 ? "godfather" : level >= 15 ? "underboss" : level >= 6 ? "capo" : "associate");
 
@@ -58,9 +61,11 @@ export default function PlayerPage() {
     <div className="flex flex-col gap-4 px-4 py-4">
       <BackHeader href="/play/friends" back={t.title} title={t.playerTitle} />
       <section className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4">
-        <Art src={`characters/${rankArt(p.level)}`} size={88} />
+        <span className={cn("flex size-24 shrink-0 items-center justify-center rounded-full", frameClass(data.style.frame))}>
+          <Art src={`characters/${rankArt(p.level)}`} size={88} />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-bold"><bdi>{p.username}</bdi></p>
+          <p className={cn("truncate text-lg font-bold", nameClass(data.style.nameColor))}><bdi>{p.username}</bdi></p>
           <p className="text-xs text-text-muted">
             {t.level(p.level)} • {districtName(p.districtName)}
             {p.activeToday && <> • <span className="text-success">{t.activeToday}</span></>}
@@ -89,7 +94,15 @@ export default function PlayerPage() {
       )}
 
       {data.me ? (
-        <p className="text-center text-sm text-text-muted">{t.you}</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-center text-sm text-text-muted">{t.you}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <ShareButton kind="player" label={shareText.shareMe} />
+            <Button asChild variant="secondary" className="min-h-11">
+              <Link href="/play/style">{styleText.title}</Link>
+            </Button>
+          </div>
+        </div>
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <Button variant={data.following ? "secondary" : "gold"} className="min-h-11" disabled={busy} onClick={toggle}>

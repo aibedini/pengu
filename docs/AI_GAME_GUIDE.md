@@ -636,6 +636,24 @@ it here and in `NotificationKind`.
 - Screen `/play/bounties` (More → «جایزه روی سر»), tabs hunt / place / mine. The player card shows
   the fish on a head and a «جایزه بذار» button when allowed (`canBounty`).
 
+### Result cards, invite ladder and cosmetics
+
+- **Cards:** `POST /share {kind, id}` makes a public link `/s/CODE` for your own night fight
+  (`night`), street fight or bounty hunt (`street`), or your record (`player`). The server writes
+  the snapshot; cards never show coins. `GET /share/{code}` needs no login. The public page
+  `/s/[code]` shows the card, sets Open Graph tags for chat previews and links to
+  `/welcome?ref=CODE`. Share buttons: night result page, a won hunt, your own player card.
+- **Invite links:** `/welcome?ref=CODE` keeps the code in localStorage (`pengu.ref`) until signup
+  and sends it as `referralCode`; an unknown code (`INVALID_REFERRAL`) signs up without it.
+- **Invite ladder** (`GET /invite`, `POST /invite/claim`, More → «دعوت رفیق»): an invited friend
+  counts when they reach level 5 and are not a linked account. Each friend pays 50 fish at level 5
+  and 100 more at level 10. Tiers at 1/3/5/10 active friends pay 150/400/800/2000 fish and
+  frame_ice / color_ice / frame_gold / frame_godfather. Never coins. Unclaimed rewards show on the
+  "what now?" list (`invite`). The older 50-voucher reward on a friend's activation is unchanged.
+- **Cosmetics** (`GET /cosmetics`, `PUT /cosmetics/style`, More → «ظاهر من»): profile frames and
+  name colours, looks only. Sources: invite, season pass, events, VIP. The player card returns
+  `style`; `lib/style.ts` maps keys to classes and `styleText.names` to words.
+
 ## 9. API conventions
 
 - **Base:** `/api/v1` on the same origin. Next rewrites `/api/*` to the Go API in development, and
