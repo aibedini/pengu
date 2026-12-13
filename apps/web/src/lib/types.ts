@@ -1370,3 +1370,50 @@ export interface EventsResponse {
   events: GameEvent[];
   rewards: { goalFish: number; goalCosmetic: string; topN: number; topFish: number; topCosmetic: string };
 }
+
+// --- Season pass, speed-ups and VIP (coins buy looks and time only) ---
+export interface PassReward {
+  fish?: number;
+  goods?: Partial<Record<"fish" | "ice" | "pearls" | "contraband", number>>;
+  cosmetic?: string;
+}
+
+export interface PassTier {
+  tier: number;
+  free: PassReward;
+  premium?: PassReward;
+}
+
+export interface PassResponse {
+  season: number;
+  endsOn: string;
+  points: number;
+  tier: number;
+  perTier: number;
+  maxTier: number;
+  premium: boolean;
+  price: number;
+  claimedFree: number;
+  claimedPremium: number;
+  todayPoints: number;
+  dailyCap: number;
+  nightPoints: number;
+  earn: Record<string, number>;
+  tiers: PassTier[];
+}
+
+export interface SpeedupQuote {
+  build: { id: string; building: string; targetLevel: number; finishesAt: string } | null;
+  secondsLeft?: number;
+  price: number;
+  vip: boolean;
+}
+
+export interface VipResponse {
+  active: boolean;
+  until: string | null;
+  price: number;
+  days: number;
+  speedupPercent: number;
+  cosmetics: string[];
+}

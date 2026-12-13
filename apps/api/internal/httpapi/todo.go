@@ -45,6 +45,7 @@ const (
 	todoHeist       = "heist"        // the family plans a heist with a free seat
 	todoEvent       = "event"        // a timed event is running
 	todoEventClaim  = "event_claim"  // an event reward is waiting
+	todoPass        = "pass"         // season pass tiers to claim
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped

@@ -88,7 +88,7 @@ func NewServer(cfg config.Config, st *store.Store) *Server {
 	}
 	srv.progress = progress.New(st.Pool(), srv.hideout, srv.gameTimezone())
 	srv.family = family.New(st.Pool(), srv.hideout, srv.gameTimezone())
-	srv.todoSources = append(srv.todoSources, srv.tutorialTodo, srv.familyTodo, srv.bountyTodo, srv.inviteTodo, srv.crimeTodo, srv.heistTodo, srv.eventTodo)
+	srv.todoSources = append(srv.todoSources, srv.tutorialTodo, srv.familyTodo, srv.bountyTodo, srv.inviteTodo, srv.crimeTodo, srv.heistTodo, srv.eventTodo, srv.passTodo)
 	return srv
 }
 
@@ -124,6 +124,8 @@ func (s *Server) Router() http.Handler {
 		s.mountCrimeRoutes(r)
 		s.mountHeistRoutes(r)
 		s.mountEventRoutes(r)
+		s.mountPassRoutes(r)
+		s.mountShopRoutes(r)
 		r.Route("/auth", func(r chi.Router) {
 			r.With(limitByIP(s.authLimiter)).Post("/signup", s.handleSignup)
 			r.With(limitByIP(s.authLimiter)).Post("/login", s.handleLogin)

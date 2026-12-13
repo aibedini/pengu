@@ -1,9 +1,13 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Hammer, PartyPopper } from "lucide-react";
+import { ArrowRight, FastForward, Hammer, PartyPopper } from "lucide-react";
+import { toast } from "sonner";
 
-import { buildingName, clockFa, duration, safehouseText as t } from "@/lib/fa";
+import { ApiError, buySpeedup, getSpeedupQuote } from "@/lib/api";
+import type { Currency, SpeedupQuote } from "@/lib/types";
+import { buildingName, clockFa, duration, safehouseText as t, speedupText as st } from "@/lib/fa";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/game/error-state";
 import { Art } from "@/components/play/art";
@@ -91,6 +95,7 @@ export default function QueuePage() {
                   <dd className="font-semibold tabular-nums">{clockFa(q.finishesAt)}</dd>
                 </div>
               </dl>
+              {!done && <SpeedupBox finishesAt={q.finishesAt} onDone={refetch} />}
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-text-muted">{t.paid}</span>
                 <CostLine cost={q.cost} stock={() => Infinity} />
@@ -100,6 +105,46 @@ export default function QueuePage() {
         })()
       )}
       <p className="text-xs text-text-muted">{t.queueRule}</p>
+    </div>
+  );
+}
+
+/** Pay coins to finish the running build now. Time only, never power. */
+function SpeedupBox({ finishesAt, onDone }: { finishesAt: string; onDone: () => void }) {
+  const [quote, setQuote] = React.useState<SpeedupQuote | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => {
+    getSpeedupQuote().then(setQuote, () => undefined);
+  }, [finishesAt]);
+  if (!quote?.build) return null;
+  const buy = async (currency: Currency) => {
+    setBusy(true);
+    try {
+      await buySpeedup(currency, quote.price);
+      toast.success(st.done);
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : st.failed);
+      getSpeedupQuote().then(setQuote, () => undefined);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-cash-coin/40 bg-cash-coin/5 p-3">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <FastForward className="size-4 text-cash-coin" aria-hidden /> {st.title}
+        {quote.vip && <span className="rounded-full bg-cash-coin/20 px-2 py-0.5 text-xs">{st.vip}</span>}
+      </p>
+      <p className="text-xs text-text-muted">{st.about(quote.price)}</p>
+      <div className="flex gap-2">
+        <Button variant="gold" className="min-h-11 flex-1" disabled={busy} onClick={() => buy("CASH_COINS")}>
+          {st.coins}
+        </Button>
+        <Button variant="secondary" className="min-h-11 flex-1" disabled={busy} onClick={() => buy("VOUCHER_COINS")}>
+          {st.vouchers}
+        </Button>
+      </div>
     </div>
   );
 }

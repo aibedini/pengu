@@ -545,6 +545,7 @@ const errors: Record<string, string> = {
   WAITLIST_ONLY: "فعلاً فقط با دعوت‌نامه می‌شه اومد. تو صف انتظاری.",
   // money
   INSUFFICIENT_FUNDS: "سکه‌ت کافی نیست.",
+  PRICE_CHANGED: "قیمت عوض شد. یه بار دیگه نگاه کن.",
   INVALID_ADDRESS: "این آدرس کیف پول درست نیست. دوباره نگاهش کن.",
   INVALID_DEPOSIT: "این واریز پیدا نشد یا درست نیست.",
   DEPOSIT_ALREADY_CREDITED: "این واریز قبلاً به حسابت اومده.",
@@ -875,6 +876,8 @@ export const playMore: { title: string; items: { key: string; href: string; name
       { key: "friends", href: "/play/friends", name: "رفیق‌ها و دشمن‌ها", about: "رفیق‌هات، و کسایی که حسابی باهاشون درگیری." },
       { key: "invite", href: "/play/invite", name: "دعوت رفیق", about: "رفیقت رو بیار؛ هر چی جلوتر بره، تو هم جایزه می‌گیری." },
       { key: "style", href: "/play/style", name: "ظاهر من", about: "قاب عکس و رنگ اسمت. فقط قشنگیه، تو دعوا اثری نداره." },
+      { key: "pass", href: "/play/pass", name: "پاس فصل", about: "بازی کن، امتیاز جمع کن، پله به پله جایزه بگیر." },
+      { key: "vip", href: "/play/vip", name: "ویژه", about: "قاب و رنگ اسم ویژه، تند کردن ارزون‌تر. تو دعوا اثری نداره." },
       { key: "events", href: "/play/events", name: "رویدادها", about: "آخر هفته‌ها ماهی بیشتر، امتیاز رویداد و قاب مخصوص." },
       { key: "jobs", href: "/play/jobs", name: "کار خلاف", about: "با انرژی کار کن، ماهی و جنس بگیر، داستان شهر رو جلو ببر." },
       { key: "bounties", href: "/play/bounties", name: "جایزه روی سر", about: "رو سر رقیبت ماهی بذار، یا سر بقیه رو شکار کن." },
@@ -1029,6 +1032,78 @@ export const eventText = {
   failed: "نشد. دوباره امتحان کن.",
 };
 
+export const passText = {
+  title: "پاس فصل",
+  sub: "هر کاری تو بازی بکنی امتیاز پاس می‌ده. هر ۱۰۰ امتیاز یه پله، هر پله یه جایزه.",
+  progress: (points: number, tier: number, max: number) => `${num(points)} امتیاز • پله‌ی ${num(tier)} از ${num(max)}`,
+  today: (p: number, cap: number) => `امروز: ${num(p)} از ${num(cap)} امتیاز`,
+  ends: (date: string) => `فصل ${date} تموم می‌شه`,
+  claim: "جایزه‌هام رو بده",
+  claimed: (fish: number, looks: number) =>
+    [fish > 0 ? `${num(fish)} ماهی` : "", looks > 0 ? `${num(looks)} ظاهر تازه` : ""].filter(Boolean).join(" و ") + " گرفتی",
+  free: "رایگان",
+  gold: "طلایی",
+  goldAbout: (price: number) =>
+    `پاس طلایی ${num(price)} سکه‌ست، یه بار برای کل فصل. فقط قاب و رنگ اسم قشنگ می‌ده؛ ماهی، جنس و زور اضافه نمی‌ده.`,
+  buyCoins: (price: number) => `با ${num(price)} سکه`,
+  buyVouchers: (price: number) => `با ${num(price)} ژتون`,
+  bought: "پاس طلایی مال تو شد",
+  haveGold: "پاس طلایی داری",
+  fish: (n: number) => `${num(n)} ماهی`,
+  goods: { fish: "ماهی", ice: "یخ", pearls: "مروارید", contraband: "قاچاق" } as Record<string, string>,
+  earnTitle: "امتیاز از کجا میاد؟",
+  night: (n: number) => `هر دعوای شبانه: ${num(n)} امتیاز`,
+  earn: {
+    street_fought: "دعوای کوچه",
+    job_done: "کار خلاف",
+    raided: "دستبرد",
+    scouted: "خبرچینی",
+    build_started: "شروع ساختن",
+    researched: "تحقیق",
+    traded: "معامله",
+    mission_claimed: "جایزه‌ی مأموریت",
+    streak_claimed: "جایزه‌ی سر زدن روزانه",
+    family_helped: "کمک به باند",
+    bounty_placed: "گذاشتن جایزه روی سر",
+    shared: "نشون دادن کارت نتیجه",
+    tutorial_done: "تموم کردن آموزش",
+    mentor_claimed: "کار عمو یخی",
+  } as Record<string, string>,
+  locked: "هنوز نرسیدی",
+  got: "گرفتی",
+  ready: "آماده",
+  failed: "نشد. دوباره امتحان کن.",
+};
+
+export const vipText = {
+  title: "ویژه",
+  sub: "اشتراک ماهانه با سکه. فقط ظاهر و راحتی؛ تو دعوا هیچ اثری نداره.",
+  perks: (pct: number) => [
+    "قاب عکس ویژه و اسم سکه‌ای، تا وقتی ویژه‌ای",
+    `تند کردن ساخت ${num(100 - pct)}٪ ارزون‌تر`,
+  ],
+  never: "چیزهایی که ویژه نمی‌ده: صف ساخت دوم، انرژی، زور تو دعوا. اینجا پول برنده نمی‌کنه.",
+  price: (price: number, days: number) => `${num(price)} سکه برای ${num(days)} روز`,
+  active: (until: string) => `ویژه‌ای تا ${until}`,
+  inactive: "الان ویژه نیستی",
+  buyCoins: "با سکه بخر",
+  buyVouchers: "با ژتون بخر",
+  extend: "تمدیدش کن",
+  bought: "ویژه شدی! برو قاب و رنگ اسمت رو از «ظاهر من» بپوش",
+  style: "برو به ظاهر من",
+  failed: "نشد. دوباره امتحان کن.",
+};
+
+export const speedupText = {
+  title: "زودتر تمومش کن",
+  about: (price: number) => `با ${num(price)} سکه همین الان تموم می‌شه. فقط وقت می‌خری؛ تو دعوا اثری نداره.`,
+  vip: "قیمت ویژه",
+  coins: "با سکه",
+  vouchers: "با ژتون",
+  done: "ساختمون تموم شد",
+  failed: "نشد. دوباره امتحان کن.",
+};
+
 export const heistText = {
   intro: "رئیس یا معاون یه سرقت می‌چینه، هر کی یه نقش می‌گیره. وقتی همه‌ی جاها پر شد، شروع می‌شه و چند ساعت بعد نتیجه معلومه. غنیمت بین همه نصف می‌شه.",
   pick: "کدوم سرقت؟",
@@ -1115,7 +1190,7 @@ export const styleText = {
   wear: "بپوش",
   wearing: "تنته",
   saved: "ظاهرت عوض شد",
-  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", event: "با رویدادها باز می‌شه", vip: "با اشتراک ویژه باز می‌شه" } as Record<string, string>,
+  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", pass: "با پاس طلایی باز می‌شه", event: "با رویدادها باز می‌شه", vip: "تا وقتی ویژه‌ای، مال توئه" } as Record<string, string>,
   names: {
     frame_ice: "قاب یخی",
     frame_gold: "قاب طلایی",
@@ -1123,10 +1198,14 @@ export const styleText = {
     frame_season: "قاب فصل",
     frame_event: "قاب رویداد",
     frame_vip: "قاب ویژه",
+    frame_pass: "قاب پاس",
+    frame_pass_gold: "قاب پاس طلایی",
     color_ice: "آبی یخی",
     color_gold: "طلایی",
     color_rose: "سرخ",
     color_vip: "سکه‌ای",
+    color_pass: "بنفش پاس",
+    color_pass_gold: "طلای پاس",
   } as Record<string, string>,
   failed: "نشد. دوباره امتحان کن.",
 };
@@ -1294,6 +1373,7 @@ export const todoText: Record<string, (n: number) => string> = {
   heist: () => "باندت داره سرقت می‌چینه؛ یه جا برای خودت بگیر",
   event: () => "یه رویداد در جریانه؛ ماهی بیشتر بگیر",
   event_claim: () => "رویداد تموم شد؛ جایزه‌ت رو بگیر",
+  pass: (n) => (n > 1 ? `${num(n)} پله از پاس فصل آماده‌ی جایزه‌ست` : "یه پله از پاس فصل آماده‌ی جایزه‌ست"),
   bail: (n) => (n > 1 ? `${num(n)} نفر از باندت افتادن زندان` : "یکی از باندت افتاده زندان؛ وثیقه‌ش رو بده"),
 };
 

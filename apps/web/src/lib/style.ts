@@ -6,6 +6,8 @@ const frames: Record<string, string> = {
   frame_season: "ring-2 ring-legendary",
   frame_event: "ring-2 ring-epic",
   frame_vip: "ring-4 ring-cash-coin ring-offset-2 ring-offset-background",
+  frame_pass: "ring-2 ring-rare",
+  frame_pass_gold: "ring-4 ring-legendary ring-offset-2 ring-offset-background",
 };
 
 const colors: Record<string, string> = {
@@ -13,6 +15,8 @@ const colors: Record<string, string> = {
   color_gold: "text-gold",
   color_rose: "text-combat",
   color_vip: "text-cash-coin",
+  color_pass: "text-epic",
+  color_pass_gold: "text-legendary",
 };
 
 export const frameClass = (key?: string | null) => (key ? frames[key] ?? "" : "");

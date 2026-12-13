@@ -29,10 +29,14 @@ var cosmeticCatalog = []cosmetic{
 	{"frame_season", "FRAME", "season"},
 	{"frame_event", "FRAME", "event"},
 	{"frame_vip", "FRAME", "vip"},
+	{"frame_pass", "FRAME", "pass"},
+	{"frame_pass_gold", "FRAME", "pass"},
 	{"color_ice", "COLOR", "invite"},
 	{"color_gold", "COLOR", "season"},
 	{"color_rose", "COLOR", "event"},
 	{"color_vip", "COLOR", "vip"},
+	{"color_pass", "COLOR", "pass"},
+	{"color_pass_gold", "COLOR", "pass"},
 }
 
 func cosmeticKind(key string) string {
@@ -63,6 +67,17 @@ type playerStyle struct {
 func (s *Server) styleOf(ctx context.Context, userID string) playerStyle {
 	var st playerStyle
 	_ = s.store.Pool().QueryRow(ctx, `SELECT frame, name_color FROM player_style WHERE user_id = $1`, userID).Scan(&st.Frame, &st.NameColor)
+	// VIP looks are worn only while VIP lasts.
+	if (st.Frame != nil && vipCosmetics[*st.Frame]) || (st.NameColor != nil && vipCosmetics[*st.NameColor]) {
+		if s.vipUntil(ctx, s.store.Pool(), userID) == nil {
+			if st.Frame != nil && vipCosmetics[*st.Frame] {
+				st.Frame = nil
+			}
+			if st.NameColor != nil && vipCosmetics[*st.NameColor] {
+				st.NameColor = nil
+			}
+		}
+	}
 	return st
 }
 
@@ -82,6 +97,11 @@ func (s *Server) handleCosmetics(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
+	if s.vipUntil(r.Context(), s.store.Pool(), user.ID) != nil {
+		for k := range vipCosmetics {
+			owned[k] = true
+		}
+	}
 	type row struct {
 		cosmetic
 		Owned bool `json:"owned"`
@@ -115,6 +135,9 @@ func (s *Server) handlePutStyle(w http.ResponseWriter, r *http.Request) {
 		}
 		if cosmeticKind(key) != kind {
 			return false
+		}
+		if vipCosmetics[key] {
+			return s.vipUntil(r.Context(), s.store.Pool(), user.ID) != nil
 		}
 		var ok bool
 		_ = s.store.Pool().QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM player_cosmetics WHERE user_id = $1 AND key = $2)`, user.ID, key).Scan(&ok)

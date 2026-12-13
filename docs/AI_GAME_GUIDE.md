@@ -20,9 +20,12 @@ the ten rules below.
    rewards and rankings come from the API. The client only sends *intent* ("build this", "raid that")
    and *displays* what the server returns. Never compute a result locally and show it as real.
 2. **Coins are real money.** 1 coin = 1,000 toman (`coinValueToman` in `/wallet` and `/turf`). Coins
-   only move in the night fight, the turf war, activation, deposits and withdrawals. No building,
-   research, crew, raid, trade, favour, mission or achievement ever gives, takes or converts coins.
-   Never write UI copy that suggests otherwise (no "buy coins with fish", no "win coins in a raid").
+   only move in the night fight, the turf war, activation, deposits and withdrawals, and players
+   may *spend* them (always through the ledger) on looks and time only: cosmetic items, the gold
+   season pass, VIP and build speed-ups. No building, research, crew, raid, trade, favour, mission
+   or achievement ever gives, takes or converts coins, and nothing coins buy changes fight power
+   (no second build queue, no energy, no stats). Never write UI copy that suggests otherwise (no
+   "buy coins with fish", no "win coins in a raid", no "VIP hits harder").
 3. **Buildings and research never change fight power.** They affect goods only. Do not show "+5%
    attack" or anything like it on a building.
 4. **Only call endpoints that exist** in `packages/contracts/openapi.yaml`. If a screen needs data
@@ -703,7 +706,29 @@ it here and in `NotificationKind`.
 - Screen `/play/events` (More → «رویدادها»); "what now?" keys `event` (one is running) and
   `event_claim` (urgent).
 
-## 9. API conventions
+### Season pass («پاس فصل»)
+
+- Every season has 30 tiers of 100 pass points. Points come from playing (`earn` in `GET /pass`:
+  street fight 4, crime job 2, raid 5, build or research started 5, mission or streak claimed 10,
+  family help 3 and so on), at most 300 a day, plus 15 for every night fight of the season.
+- Free track: 40+10×tier fish each tier, goods at tiers 5, 15 and 25, `color_gold` at 10,
+  `frame_season` at 20, 1,000 fish at 30. `POST /pass/claim` takes every reached tier at once.
+- Gold track («پاس طلایی»): 300 coins once a season (`POST /pass/premium`, Idempotency-Key, ledger).
+  It pays **cosmetics only** (`color_pass`, `frame_pass`, `color_pass_gold`, `frame_pass_gold`):
+  no fish, no goods, no power.
+- Screen `/play/pass` (More → «پاس فصل»); "what now?" key `pass`.
+
+### Build speed-ups and VIP («ویژه»)
+
+- Speed-up: `GET /hideout/speedup` quotes the price to finish the running build now (1 coin per
+  started 5 minutes, at least 1; VIP 20% less). `POST /hideout/speedup {currency, maxPrice}`
+  pays through the ledger and finishes it; 409 `PRICE_CHANGED` if the price went above what the
+  player saw. Shown on the build queue screen (`/play/queue`).
+- VIP: `POST /vip {currency}` buys or extends 30 days for 500 coins. While active: `frame_vip`
+  and `color_vip` can be worn (they come off when it ends) and speed-ups are cheaper. VIP never
+  gives a second build queue, energy, fish or fight power. Screen `/play/vip` (More → «ویژه»).
+- Both say on screen that they buy looks or time only.
+
 
 - **Base:** `/api/v1` on the same origin. Next rewrites `/api/*` to the Go API in development, and
   Caddy does it in production.

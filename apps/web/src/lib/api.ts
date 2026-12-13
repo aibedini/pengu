@@ -1,4 +1,5 @@
 import type {
+  Currency,
   FriendsResponse,
   PlayerResponse,
   FamilyChatMessage,
@@ -59,6 +60,9 @@ import type {
   StreetFightResult,
   BountiesResponse,
   EventsResponse,
+  PassResponse,
+  SpeedupQuote,
+  VipResponse,
   HeistResponse,
   HeistRole,
   JobsResponse,
@@ -699,4 +703,34 @@ export function devRunFight(): Promise<{
   unmatched: number;
 }> {
   return request("/dev/run-fight", { method: "POST" });
+}
+
+// --- Season pass, speed-ups and VIP ---
+
+export function getPass(): Promise<PassResponse> {
+  return request<PassResponse>("/pass");
+}
+
+export function claimPass(): Promise<{ goods: Record<string, number>; cosmetics: string[]; tier: number }> {
+  return request("/pass/claim", { method: "POST" });
+}
+
+export function buyPassPremium(currency: Currency, key: string = idempotencyKey()): Promise<{ season: number; premium: boolean }> {
+  return request("/pass/premium", { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ currency }) });
+}
+
+export function getSpeedupQuote(): Promise<SpeedupQuote> {
+  return request<SpeedupQuote>("/hideout/speedup");
+}
+
+export function buySpeedup(currency: Currency, maxPrice: number, key: string = idempotencyKey()): Promise<{ price: number; finishesAt: string }> {
+  return request("/hideout/speedup", { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ currency, maxPrice }) });
+}
+
+export function getVip(): Promise<VipResponse> {
+  return request<VipResponse>("/vip");
+}
+
+export function buyVip(currency: Currency, key: string = idempotencyKey()): Promise<{ active: boolean; until: string }> {
+  return request("/vip", { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ currency }) });
 }

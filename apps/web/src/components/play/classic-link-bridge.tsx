@@ -18,6 +18,8 @@ const MAP: [string, string][] = [
   ["/bounties", "/play/bounties"],
   ["/jobs", "/play/jobs"],
   ["/events", "/play/events"],
+  ["/pass", "/play/pass"],
+  ["/vip", "/play/vip"],
   ["/invite", "/play/invite"],
   ["/style", "/play/style"],
   ["/players", "/play/player"],

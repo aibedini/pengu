@@ -19,6 +19,10 @@ tags:
   - name: social
   - name: events
     description: Timed events (weekend boosts)
+  - name: pass
+    description: Season pass (free and gold tracks)
+  - name: shop
+    description: Coin conveniences (build speed-ups, VIP). Looks and time only, never power
   - name: crime
     description: Crime jobs, heat, jail and bail
   - name: family
@@ -1149,6 +1153,66 @@ paths:
       tags: [events]
       summary: 'After the end, at or over the goal: frame_event and 200 fish; top 10 also color_rose and 500 fish. Once. 409 ALREADY_CLAIMED or REQUIREMENT_NOT_MET.'
       security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/pass:
+    get:
+      tags: [pass]
+      summary: 'Season pass: points (capped 300 a day, plus 15 per night fight), tier (100 points each, 30 tiers), both tracks, what earns points.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/pass/claim:
+    post:
+      tags: [pass]
+      summary: 'Claim every reached tier not yet claimed, free track (fish, goods, cosmetics) and, if bought, gold track (cosmetics only). 409 ALREADY_CLAIMED when nothing is waiting.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/pass/premium:
+    post:
+      tags: [pass]
+      summary: 'Buy this season''s gold track for 300 coins {currency: CASH_COINS|VOUCHER_COINS} through the ledger. Cosmetics only. 402 INSUFFICIENT_FUNDS, 409 ALREADY_OWNED.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/hideout/speedup:
+    get:
+      tags: [shop]
+      summary: 'Price in coins to finish the running build now: 1 per started 5 minutes left, at least 1, VIP 20% less. build is null when nothing is being built.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [shop]
+      summary: 'Pay coins {currency, maxPrice} to finish the running build now (ledger). 409 PRICE_CHANGED when the price is above maxPrice, NO_BUILD when nothing is being built, 402 INSUFFICIENT_FUNDS. Time only, never fight power.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/vip:
+    get:
+      tags: [shop]
+      summary: 'VIP state: active, until, price (500 coins), days (30), speed-up discount.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [shop]
+      summary: 'Buy or extend 30 days of VIP {currency} through the ledger. Gives frame_vip and color_vip while active and cheaper speed-ups. Never a second build queue, energy or power. 402 INSUFFICIENT_FUNDS.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
