@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS bails;
+DROP TABLE IF EXISTS player_chapters;
+DROP TABLE IF EXISTS player_jobs;
+DROP TABLE IF EXISTS player_crime;

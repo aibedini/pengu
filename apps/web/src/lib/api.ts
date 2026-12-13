@@ -58,6 +58,8 @@ import type {
   StreetBoard,
   StreetFightResult,
   BountiesResponse,
+  JobsResponse,
+  JobResult,
   CosmeticsResponse,
   InviteResponse,
   PlayerStyle,
@@ -182,6 +184,20 @@ export function unfollow(username: string): Promise<void> {
 
 export function getPlayer(username: string): Promise<PlayerResponse> {
   return request<PlayerResponse>(`/players/${encodeURIComponent(username)}`);
+}
+
+// --- Crime jobs, jail and bail ---
+
+export function getJobs(): Promise<JobsResponse> {
+  return request<JobsResponse>("/jobs");
+}
+
+export function doJob(key: string): Promise<JobResult> {
+  return request<JobResult>(`/jobs/${encodeURIComponent(key)}`, { method: "POST" });
+}
+
+export function payBail(username: string): Promise<{ fish: number }> {
+  return request(`/jail/${encodeURIComponent(username)}/bail`, { method: "POST" });
 }
 
 // --- Share cards, invite ladder, cosmetics ---

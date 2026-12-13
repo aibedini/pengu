@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeftRight,
   Eye,
   GraduationCap,
-  ShieldAlert, Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox, Crosshair } from "lucide-react";
+  ShieldAlert, Bell, Hammer, Medal, MessageCircle, Flame, Swords, Flag, Users, Inbox, Crosshair, Siren } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -217,6 +217,8 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   bounty_paid: Crosshair,
   bounty_expired: Crosshair,
   bounty_defended: Crosshair,
+  family_jailed: Siren,
+  bailed: Siren,
 };
 
 export function describe(n: GameNotification): { text: string; href?: string } {
@@ -286,6 +288,10 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `کسی ${p.target} رو شکار نکرد. ${num(Number(p.fish))} ماهی‌ات برگشت`, href: "/bounties?tab=mine" };
     case "bounty_defended":
       return { text: `${p.hunter} اومد جایزه‌ی سرت رو ببره، ولی تو بردی`, href: "/bounties" };
+    case "family_jailed":
+      return { text: `پلیس ${p.who} رو گرفت. اگه بخوای می‌تونی وثیقه‌ش رو بدی`, href: "/jobs" };
+    case "bailed":
+      return { text: `${p.from} ${num(Number(p.fish))} ماهی وثیقه داد و آزادت کرد`, href: "/jobs" };
     case "family_request":
       return { text: `${p.from} می‌خواد بیاد تو باندت`, href: "/family" };
     case "family_joined":

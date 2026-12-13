@@ -582,6 +582,8 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 | bounty_paid | hunter, target | "{hunter} beat {target} and took your bounty" → /bounties?tab=mine |
 | bounty_expired | target, fish | "Nobody got {target}; your {fish} fish came back" → /bounties?tab=mine |
 | bounty_defended | hunter | "{hunter} came for the bounty on your head and lost" → /bounties |
+| family_jailed | who | "Police caught {who}; you can pay their bail" → /jobs |
+| bailed | from, fish | "{from} paid {fish} fish bail and got you out" → /jobs |
 
 Every `kind` must have a case in the client's switch. When a new kind is added on the server, add
 it here and in `NotificationKind`.
@@ -653,6 +655,23 @@ it here and in `NotificationKind`.
 - **Cosmetics** (`GET /cosmetics`, `PUT /cosmetics/style`, More → «ظاهر من»): profile frames and
   name colours, looks only. Sources: invite, season pass, events, VIP. The player card returns
   `style`; `lib/style.ts` maps keys to classes and `styleText.names` to words.
+
+### Crime jobs, heat, police and bail («کار خلاف»، «داغی»، «وثیقه»)
+
+- **Energy:** 10 at most, +1 every 30 minutes, worked out on read. Never sold, never given for coins.
+- **Jobs** (`GET /jobs`, `POST /jobs/{key}`): 5 story chapters of 4 jobs (keys in `crime.go`, words
+  and story in `jobsText`). A job costs 1-5 energy and pays fish, sometimes goods, and XP; never
+  coins. Success chance = 55 + 5 × (crew score − difficulty), 20-95%, crew score =
+  (muscle + lookouts) / 3 + runners / 6. Five wins master a job; mastering all four finishes the
+  chapter, pays its reward once and opens the next (chapters also need level 1/3/6/10/15).
+- **Heat** 0-100: a won job adds its heat, a failed one half, a raid 10; it falls 1 every 30 minutes.
+  From heat 30, each job has a bust chance of heat/3 − lookouts/2 (at most 35%). Busted: 1-5 hours
+  of jail, heat back to 20, the family gets `family_jailed`.
+- **Jail:** no jobs and no raids (`409 JAILED`). **Night fights never look at heat or jail.**
+- **Bail** (`POST /jail/{username}/bail`): 60 fish per started hour left, paid by the player or
+  anyone in their family (`bailed` notification). "What now?" keys: `jobs` (energy full), `bail`.
+- Screen `/play/jobs` (More → «کار خلاف»): energy and heat meters, jail card with bail, family
+  members in jail, chapters with the story intro/outro.
 
 ## 9. API conventions
 

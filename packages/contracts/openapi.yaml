@@ -17,6 +17,8 @@ tags:
   - name: hideout
   - name: turf
   - name: social
+  - name: crime
+    description: Crime jobs, heat, jail and bail
   - name: family
   - name: progress
   - name: ops
@@ -1046,6 +1048,34 @@ paths:
       tags: [family]
       summary: 'Wear {frame, nameColor} you own ("" for none). 409 NOT_ALLOWED if not owned.'
       security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/jobs:
+    get:
+      tags: [crime]
+      summary: 'Crime jobs: energy (max 10, +1 every 30 min, never sold), heat 0-100 (falls 1 per 30 min) and bust percent, jail time and bail, 5 story chapters with jobs (chance from crew, wins toward mastery 5), family members in jail.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/jobs/{key}:
+    post:
+      tags: [crime]
+      summary: 'Do a job: spends energy; outcome SUCCESS (fish, goods, XP, heat), FAIL (half heat) or BUSTED (1-5 h jail, heat to 20, family told). Mastering every job of a chapter pays its reward once. 409 JAILED, NO_ENERGY, LOCKED.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/jail/{username}/bail:
+    post:
+      tags: [crime]
+      summary: 'Pay bail (60 fish per started hour left) for yourself or a member of your family. 403 otherwise, 409 NOT_IN_JAIL or INSUFFICIENT_STOCK.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }

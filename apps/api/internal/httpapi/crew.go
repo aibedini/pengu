@@ -157,11 +157,16 @@ func (s *Server) handleRaid(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, CodeRaidTarget, "no such rival hideout")
 		return
 	}
+	if s.jailedUntil(r.Context(), user.ID) != nil {
+		writeError(w, http.StatusConflict, CodeJailed, "you are in jail")
+		return
+	}
 	res, err := s.hideout.Raid(r.Context(), user.ID, id)
 	if err != nil {
 		writeRaidError(w, err)
 		return
 	}
+	s.addRaidHeat(r.Context(), user.ID)
 	s.onGameEvent(r.Context(), user.ID, eventRaided)
 	writeJSON(w, http.StatusOK, res)
 }

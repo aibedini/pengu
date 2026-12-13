@@ -659,7 +659,9 @@ export type NotificationKind =
   | "bounty_claimed"
   | "bounty_paid"
   | "bounty_expired"
-  | "bounty_defended";
+  | "bounty_defended"
+  | "family_jailed"
+  | "bailed";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 
@@ -1254,4 +1256,58 @@ export interface ShareCard {
   referralCode: string;
   createdAt: string;
   style: PlayerStyle;
+}
+
+// --- Crime jobs, heat and jail ---
+
+export interface CrimeJob {
+  key: string;
+  chapter: number;
+  energy: number;
+  fishMin: number;
+  fishMax: number;
+  goods: Record<string, number> | null;
+  xp: number;
+  heat: number;
+  chance: number;
+  wins: number;
+  mastered: boolean;
+}
+
+export interface CrimeChapter {
+  n: number;
+  minLevel: number;
+  rewardFish: number;
+  rewardGoods: Record<string, number>;
+  unlocked: boolean;
+  done: boolean;
+  jobs: CrimeJob[];
+}
+
+export interface JobsResponse {
+  energy: number;
+  maxEnergy: number;
+  nextEnergyAt: string | null;
+  heat: number;
+  bustPct: number;
+  jailUntil: string | null;
+  bail: number;
+  chapters: CrimeChapter[];
+  familyJailed: { username: string; jailUntil: string; bail: number }[];
+  mastery: number;
+}
+
+export interface JobResult {
+  outcome: "SUCCESS" | "FAIL" | "BUSTED";
+  fish: number;
+  goods: Record<string, number>;
+  xp: number;
+  energy: number;
+  heat: number;
+  jailUntil: string | null;
+  wins: number;
+  mastered: boolean;
+  chapterDone: number;
+  chapterFish: number;
+  chapterGoods: Record<string, number>;
 }
