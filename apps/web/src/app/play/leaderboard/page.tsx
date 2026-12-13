@@ -35,7 +35,9 @@ function Row({ e, period, tie }: { e: LeaderboardEntry; period: LeaderboardPerio
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 truncate text-sm font-semibold">
-          <bdi className="truncate">{e.username}</bdi>
+          <Link href={`/play/player/${encodeURIComponent(e.username)}`} className="truncate hover:underline">
+            <bdi>{e.username}</bdi>
+          </Link>
           {e.isCurrentUser && <span className="rounded-full border border-ice/50 px-2 text-[10px] text-ice">{t.you}</span>}
           {tie && <span className="rounded-full border border-border px-2 text-[10px] text-text-muted">{t.tie}</span>}
         </p>

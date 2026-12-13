@@ -340,5 +340,9 @@ func (s *Server) mountFamilyRoutes(r chi.Router) {
 		r.Post("/families", s.handleCreateFamily)
 		r.Post("/families/{id}/join", s.handleJoinFamily)
 		r.Delete("/families/{id}/join", s.handleCancelFamilyRequest)
+		r.Get("/friends", s.handleFriends)
+		r.Put("/friends/{username}", s.handleFollow)
+		r.Delete("/friends/{username}", s.handleUnfollow)
+		r.Get("/players/{username}", s.handlePlayer)
 	})
 }

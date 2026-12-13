@@ -1,4 +1,6 @@
 import type {
+  FriendsResponse,
+  PlayerResponse,
   FamilyChatMessage,
   FamilySummary,
   MyFamily,
@@ -156,6 +158,24 @@ export function answerRevenge(id: string, accept: boolean): Promise<Rivalry> {
 
 export function claimSeasonReward(season: number): Promise<SeasonReward> {
   return request<SeasonReward>(`/season/rewards/${season}/claim`, { method: "POST" });
+}
+
+// --- Friends and rivals ---
+
+export function getFriends(): Promise<FriendsResponse> {
+  return request<FriendsResponse>("/friends");
+}
+
+export function follow(username: string): Promise<void> {
+  return request<void>(`/friends/${encodeURIComponent(username)}`, { method: "PUT" });
+}
+
+export function unfollow(username: string): Promise<void> {
+  return request<void>(`/friends/${encodeURIComponent(username)}`, { method: "DELETE" });
+}
+
+export function getPlayer(username: string): Promise<PlayerResponse> {
+  return request<PlayerResponse>(`/players/${encodeURIComponent(username)}`);
 }
 
 // --- Families («باند») ---

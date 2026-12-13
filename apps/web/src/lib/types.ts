@@ -653,7 +653,8 @@ export type NotificationKind =
   | "family_request"
   | "family_joined"
   | "family_kicked"
-  | "family_help";
+  | "family_help"
+  | "friend_followed";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 
@@ -1086,4 +1087,53 @@ export interface FamilyChatMessage {
   body: string;
   mine: boolean;
   createdAt: string;
+}
+
+/** A player's public card (friends, rivals, /players/{username}). */
+export interface PlayerCard {
+  username: string;
+  level: number;
+  districtId: number;
+  districtName: string;
+  familyTag: string | null;
+  familyName: string | null;
+  seasonPoints: number;
+  league: string;
+  division: number;
+  activeToday: boolean;
+}
+
+export interface HeadToHead {
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface FriendRow extends PlayerCard {
+  mutual: boolean;
+  since: string;
+  h2h: HeadToHead;
+}
+
+export interface RivalRow extends PlayerCard {
+  h2h: HeadToHead;
+  lastNight: string;
+  following: boolean;
+}
+
+export interface FriendsResponse {
+  friends: FriendRow[];
+  rivals: RivalRow[];
+  followers: number;
+  max: number;
+}
+
+export interface PlayerResponse {
+  player: PlayerCard;
+  h2h: HeadToHead;
+  following: boolean;
+  followsMe: boolean;
+  me: boolean;
+  nightWins: number;
+  nightFights: number;
 }

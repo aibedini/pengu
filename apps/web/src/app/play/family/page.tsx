@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Crown, Hammer, HandHelping, LogOut, MessageCircle, Search, Trophy, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -345,7 +346,10 @@ function Members({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFam
               {m.role === "BOSS" ? <Crown className="size-5 shrink-0 text-gold" aria-hidden /> : <Users className="size-5 shrink-0 text-text-muted" aria-hidden />}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">
-                  <bdi>{m.username}</bdi> {m.me && <span className="text-xs text-text-muted">({t.you})</span>}
+                  <Link href={`/play/player/${encodeURIComponent(m.username)}`} className="hover:underline">
+                    <bdi>{m.username}</bdi>
+                  </Link>{" "}
+                  {m.me && <span className="text-xs text-text-muted">({t.you})</span>}
                 </p>
                 <p className="text-xs text-text-muted">
                   {t.role[m.role]} • {t.levelOf(m.level)} • {t.week(m.weekScore)}

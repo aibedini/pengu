@@ -576,6 +576,7 @@ that moved in the last 48 hours fights without a team, so a move counts from the
 | family_joined | who, family | "{who} joined {family}" → /family |
 | family_kicked | — | "You were removed from your family" → /family |
 | family_help | from, seconds | "{from} helped; your build ends {seconds} sooner" → /hideout |
+| friend_followed | from | "{from} added you as a friend" → /player/{from} |
 
 Every `kind` must have a case in the client's switch. When a new kind is added on the server, add
 it here and in `NotificationKind`.
@@ -604,6 +605,17 @@ it here and in `NotificationKind`.
 - Screen: `/play/family` (More → «باند»): not in a family → why, district list with join/ask, create
   form or the level-3 note, the week's best; in a family → header with tag, rank and role, tabs
   members / chat / help / requests (officers) / best (`?tab=`).
+
+### Friends and blood rivals («رفیق‌ها و دشمن‌های خونی»)
+
+- Friends are one-way follows (`PUT/DELETE /friends/{username}`), at most 200 (409 `TOO_MANY`).
+  The followed player gets `friend_followed`. No money moves, ever.
+- A **blood rival** is anyone you met at least twice in night fights in the last 60 days; the list
+  shows the head-to-head (your wins, their wins, draws). It is computed, never stored.
+- `GET /players/{username}` is the public card: level, district, family tag, league, today's
+  activity, night record and head-to-head with you. Screen `/play/player/[username]`; family member
+  names and leaderboard rows link to it.
+- Screen: `/play/friends` (More → «رفیق‌ها و دشمن‌ها»), tabs friends / blood rivals.
 
 ## 9. API conventions
 

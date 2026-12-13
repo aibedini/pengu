@@ -936,6 +936,44 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/friends:
+    get:
+      tags: [family]
+      summary: 'Your friends (players you follow, max 200), blood rivals (players met at least twice in night fights in 60 days, with head-to-head) and followers.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/friends/{username}:
+    put:
+      tags: [family]
+      summary: 'Follow a player (409 TOO_MANY past 200). The player gets a friend_followed notification.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [family]
+      summary: 'Stop following a player.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/players/{username}:
+    get:
+      tags: [family]
+      summary: 'Public player card: level, district, family tag, league, night wins, your head-to-head and whether you follow each other.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'No such player' }
   /api/v1/families:
     get:
       tags: [family]

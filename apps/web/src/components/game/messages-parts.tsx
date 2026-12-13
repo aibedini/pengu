@@ -211,6 +211,7 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   family_joined: Users,
   family_kicked: Users,
   family_help: Hammer,
+  friend_followed: Users,
 };
 
 export function describe(n: GameNotification): { text: string; href?: string } {
@@ -268,6 +269,8 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `${p.from} ازت حساب‌کشی می‌خواد. قبول می‌کنی؟`, href: "/war" };
     case "season_reward":
       return { text: `فصل ${num(Number(p.season))} تموم شد و جایزه‌ات آماده‌ست. بیا بگیرش`, href: "/season" };
+    case "friend_followed":
+      return { text: `${p.from} رفیقت شد`, href: `/players/${encodeURIComponent(String(p.from))}` };
     case "family_request":
       return { text: `${p.from} می‌خواد بیاد تو باندت`, href: "/family" };
     case "family_joined":

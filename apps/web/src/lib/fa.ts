@@ -575,6 +575,7 @@ const errors: Record<string, string> = {
   NO_BUILD: "الان چیزی نمی‌سازی.",
   ALREADY_ASKED: "برای همین ساخت قبلاً کمک خواستی.",
   ALREADY_HELPED: "به این یکی قبلاً کمک کردی.",
+  TOO_MANY: "رفیق‌هات به ۲۰۰ تا رسیده. اول یکی رو بردار.",
   LEAVE_FAMILY_FIRST: "تا وقتی تو باندی، نمی‌تونی محله عوض کنی. اول از باند بیا بیرون.",
   DISTRICT_FULL: "این محله دیگه جا نداره. نزدیک نصف دعواکن‌های شهر مال همین‌جان. یه محله‌ی دیگه رو انتخاب کن.",
   RIVALRY_NOT_ALLOWED: "فقط برای دعوای شبی که باختی می‌تونی حساب‌کشی بخوای.",
@@ -856,6 +857,7 @@ export const playMore: { title: string; items: { key: string; href: string; name
     title: "رفیق‌ها",
     items: [
       { key: "social", href: "/play/messages", name: "پیام‌ها و گپ محله", about: "با بقیه حرف بزن، با محله نقشه بکش." },
+      { key: "friends", href: "/play/friends", name: "رفیق‌ها و دشمن‌ها", about: "رفیق‌هات، و کسایی که حسابی باهاشون درگیری." },
       { key: "family", href: "/play/family", name: "باند", about: "با چند تا رئیس دیگه هم‌دست شو، به هم کمک کنین." },
       { key: "notifications", href: "/play/notifications", name: "خبرها", about: "هر اتفاقی که برات افتاده." },
     ],
@@ -880,6 +882,40 @@ export const playMore: { title: string; items: { key: string; href: string; name
 ];
 
 /** Safehouse screens under /play (handoff pages 02-04). */
+/** Friends («رفیق») and blood rivals («دشمن خونی»). */
+export const friendsText = {
+  title: "رفیق‌ها",
+  sub: "رفیق‌هات و کسایی که زیاد باهاشون دعوا داشتی.",
+  tabs: { friends: "رفیق‌ها", rivals: "دشمن‌های خونی" },
+  add: "اسم کاربری یه نفر رو بنویس",
+  addBtn: "رفیقش شو",
+  added: (n: string) => `حالا با ${n} رفیقی`,
+  removed: (n: string) => `${n} از رفیق‌هات رفت`,
+  none: "هنوز رفیقی نداری. اسم یکی رو بنویس یا از جدول بهترین‌ها پیداش کن.",
+  noRivals: "هنوز با کسی چند بار دعوا نداشتی. بعد از چند شب، اینجا پر می‌شه.",
+  rivalsNote: "کسایی که تو ۶۰ شب اخیر دست‌کم دو بار شب باهاشون دعوا کردی.",
+  mutual: "رفیق دوطرفه",
+  activeToday: "امروز اومده",
+  followers: (n: number) => `${num(n)} نفر رفیقت شدن`,
+  h2h: (w: number, l: number, d: number) => `${num(w)} برد • ${num(l)} باخت${d ? ` • ${num(d)} مساوی` : ""}`,
+  lastNight: (iso: string) => `آخرین دعوا: ${iso}`,
+  message: "پیام",
+  profile: "پروفایل",
+  follow: "رفیقش شو",
+  unfollow: "دیگه رفیق نیستیم",
+  level: (n: number) => `سطح ${num(n)}`,
+  league: (l: string, d: number) => `${leagueName[l] ?? l}${d ? ` ${num(d)}` : ""}`,
+  points: (n: number) => `${num(n)} امتیاز فصل`,
+  playerTitle: "پروفایل بازیکن",
+  vsYou: "دعواهای شب با تو",
+  nightRecord: (w: number, f: number) => `${num(w)} برد از ${num(f)} دعوای شب`,
+  followsYou: "رفیقته",
+  you: "این خودتی!",
+  family: (name: string, tag: string) => `باند ${name} [${tag}]`,
+  noFamily: "تو باندی نیست",
+  failed: "نشد. دوباره امتحان کن.",
+};
+
 /** Player-made families. On screen they are «باند», because «خانواده» is one player's own family. */
 export const familyText = {
   title: "باند",
