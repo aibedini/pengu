@@ -36,7 +36,7 @@ func (s *Server) writeCrewResult(w http.ResponseWriter, r *http.Request, userID 
 		writeError(w, http.StatusBadRequest, CodeInvalidRequest, err.Error())
 	case errors.Is(err, hideout.ErrCrewHousing):
 		writeError(w, http.StatusConflict, CodeCrewHousing, "not enough housing: raise your headquarters")
-	case errors.Is(err, hideout.ErrCrewTooSmall):
+	case errors.Is(err, hideout.ErrCrewTooSmall), errors.Is(err, hideout.ErrUnitCap):
 		writeError(w, http.StatusConflict, CodeRequirementNotMet, err.Error())
 	case errors.Is(err, hideout.ErrInsufficientStock):
 		writeError(w, http.StatusConflict, CodeInsufficientStock, "not enough fish")
@@ -166,7 +166,7 @@ func (s *Server) handleRaid(w http.ResponseWriter, r *http.Request) {
 		writeRaidError(w, err)
 		return
 	}
-	s.addRaidHeat(r.Context(), user.ID)
+	s.addRaidHeat(r.Context(), user.ID, res.LawyerCutPct)
 	s.onGameEvent(r.Context(), user.ID, eventRaided)
 	writeJSON(w, http.StatusOK, res)
 }

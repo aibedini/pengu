@@ -303,8 +303,9 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
   pauses until it drops below. Show the amount as is and do not clamp a stored value.
 
 ### 6.2 Lots and the build queue
-- There are 12 lots. Slot 0 is Headquarters (HQ). Slots 1–11 hold any other building, one of each
-  type.
+- There are 22 lots. Slot 0 is Headquarters (HQ). Slots 1–21 hold any other building, one of each
+  type. The home screen shows slots 0–11 as the «حیاط جلو» (front yard) tab and 12–21 as the
+  «حیاط پشتی» (back yard) tab.
 - **One construction at a time per hideout** (409 `BUILD_QUEUE_BUSY`).
 - No building can be above the HQ level (`needsHeadquarters`). The maximum level is 30. The longest
   build is 24 hours.
@@ -319,7 +320,7 @@ Activation: `POST /activation` with a deposit tx hash. In fake-money mode any `0
 - Upgrade: `POST /hideout/buildings/{slot}/upgrade` with `{ "building": "<key>" }` for an empty slot,
   or an empty body to upgrade what is there.
 
-### 6.3 Building catalog (v hideout-v1.3.0)
+### 6.3 Building catalog (v hideout-v1.4.0)
 Cost of level L = round(fishBase × growth^(L−1)) fish. From `racketFrom` on, it also costs
 round(racketBase × growth^(L−racketFrom)) of the **active hideout's district good**. Time =
 timeBase × timeGrowth^(L−1). The exact table for all 30 levels is at `GET /hideout/catalog`.
@@ -337,12 +338,25 @@ timeBase × timeGrowth^(L−1). The exact table for all 30 levels is at `GET /hi
 | smuggler_dock | Smuggler's dock | 450 (+good from L1) | −1% district-good build cost (max −50%) | Night boats, HQ 4, Racket 2 |
 | night_crew | Night crew | 600 (+good from L1) | −2% build time (max −40%) | Off the books, HQ 5, Fixer's office 2 |
 | cold_storage | Cold storage | 700 (+good from L1) | +5,000 storage per good | Refrigeration, HQ 6, Stash house 5 |
+| gym | Gym | 350 | +1% attack and defence (max +30%) | Street training, HQ 3 |
+| garage | Garage | 400 (+good from L2) | +5 driver places | Getaway cars, HQ 3 |
+| armory | Armory | 500 (+good from L1) | +5 shooter places | Gunsmith, HQ 4, Gym 2 |
+| bunker | Bunker | 500 (+good from L1) | +5 bodyguard places; +5% defence (max +50%) | Fortify, HQ 4 |
+| law_office | Law office | 700 (+good from L1) | +2 lawyer places | Legal team, HQ 5, Fixer's office 2 |
+| watchtower | Watchtower | 250 | +2 spy power (counts as 2 lookouts) | Watch posts, HQ 2 |
+| pawn_shop | Pawn shop | 300 | +5% raid loot (max +50%) | Fence, HQ 3 |
+| print_shop | Print shop | 450 | +15 know-how/h | Printing press, HQ 4, Counting room 4 |
+| radio_room | Radio room | 600 (+good from L1) | +1 spy power; +2% damage to the district boss (max +40%) | Wiretap, HQ 5, Watchtower 3 |
+| clinic | Clinic | 550 (+good from L2) | Brings back 5% of crew lost in fights (max 50%) | Street doctor, HQ 4 |
+
+Build time is cut by research `timeCutPct` (customs contacts, max −30% from research) on top of
+the night crew.
 
 Storage cap per good = (2,000 + 3,000 × stash + 5,000 × cold) × (100 + research storage %) / 100.
 
 ### 6.4 Research (know-how)
-Research is instant. You pay know-how and the effect applies from that moment. There are 13 techs
-in 3 branches (`POST /hideout/research/{tech}`):
+Research is instant. You pay know-how and the effect applies from that moment. There are 30 techs
+in 4 branches (`POST /hideout/research/{tech}`):
 
 | Branch | key | Name | Cost | Requires | Effect |
 |---|---|---|---|---|---|
@@ -359,6 +373,23 @@ in 3 branches (`POST /hideout/research/{tech}`):
 | docks | night_boats | Night boats | 150 | loose_floorboards | Unlocks smuggler's dock |
 | docks | refrigeration | Refrigeration | 300 | night_boats | Unlocks cold storage |
 | docks | bulk_deals | Bulk deals | 500 | refrigeration | −5% build cost |
+| streets | fence | Fence | 250 | protection_money | Unlocks pawn shop |
+| streets | black_market | Black market | 1200 | cooked_books, fence | +15% fish and district good |
+| brains | printing_press | Printing press | 450 | ledgers | Unlocks print shop |
+| brains | empire | Empire | 1500 | franchise | Allows a third hideout |
+| brains | mastermind_plan | Mastermind plan | 2000 | think_tank | +25% know-how |
+| brains | dynasty | Dynasty | 3000 | empire | Allows a fourth hideout |
+| docks | watch_posts | Watch posts | 120 | loose_floorboards | Unlocks watchtower |
+| docks | deep_vaults | Deep vaults | 800 | bulk_deals | +20% storage; +500 raid-protected per good |
+| docks | customs_contacts | Customs contacts | 1200 | deep_vaults | −10% build time |
+| muscle | street_training | Street training | 60 | — | +10% attack; unlocks gym |
+| muscle | getaway_cars | Getaway cars | 150 | street_training | Unlocks garage (drivers) |
+| muscle | fortify | Fortify | 200 | street_training | +10% defence; unlocks bunker (bodyguards) |
+| muscle | gunsmith | Gunsmith | 250 | street_training | Unlocks armory (shooters) |
+| muscle | wiretap | Wiretap | 300 | watch_posts | Unlocks radio room |
+| muscle | street_doctor | Street doctor | 350 | fortify | Unlocks clinic |
+| muscle | legal_team | Legal team | 400 | gunsmith, bribery | Unlocks law office (lawyers) |
+| muscle | iron_discipline | Iron discipline | 900 | legal_team, street_doctor | +15% attack and +15% defence |
 
 Research is stored **per hideout**. A second hideout starts with none.
 
@@ -366,15 +397,26 @@ Research is stored **per hideout**. A second hideout starts with none.
 - **Housing (cap)** = 10 + 10 × HQ level.
 - **Hire:** 25 fish each, 1–500 per call, up to the cap (409 `CREW_HOUSING_FULL`).
 - **Dismiss:** idle crew only, with no refund.
-- **Jobs** (`PUT /hideout/crew` with all five counts at once; the sum must be ≤ total):
+- **Jobs** (`PUT /hideout/crew` with all nine counts at once; the sum must be ≤ total). Shooters,
+  bodyguards, drivers and lawyers are capped by their building (`crew.unitCaps`); going over gives
+  409 `REQUIREMENT_NOT_MET`:
 
 | job | Output per penguin per hour at 100% morale |
 |---|---|
 | fishers | +3 fish |
 | runners | +2 of the hideout's district good |
 | accountants | +1 know-how |
-| muscle | none. Raids: attack 10 each; defence 12 each |
+| muscle | none. Fighter: attack 10, defence 12, carries 25 |
 | lookouts | none. Scouting and catching spies |
+| shooters | none. Fighter: attack 22, defence 6, carries 10. 5 places per armory level |
+| bodyguards | none. Fighter: attack 2, defence 25, carries 5. 5 places per bunker level |
+| drivers | none. Fighter: attack 3, defence 2, carries 80. 5 places per garage level |
+| lawyers | none. Each cuts fight losses by 3% (max 60%) and raid heat. 2 places per law office level |
+
+Counters, in plain words for players: shooters hit hard but fall to bodyguards; bodyguards hold the
+door but carry almost nothing; drivers bring the loot home but cannot fight; muscle is the
+all-rounder. `crew.units`, `crew.attackPower`, `crew.defensePower` and `crew.carry` come from the
+server; show them, do not recompute.
 
 - Crew output is added to the building base before the percent bonuses, so speakeasy and union hall
   boost it too.
@@ -412,12 +454,17 @@ Research is stored **per hideout**. A second hideout starts with none.
   amount, muscle, lookouts, defence and shield. On failure you lose 1 lookout and the target gets a
   `scout_caught` alert.
 - **Raid** (`POST /raids/{hideoutId}/attack`) needs ≥ 1 muscle.
-  - Attack = 10 × muscle. Defence = 12 × muscle + 10 × HQ. Win chance = attack ÷ (attack + defence).
-  - Win: carry = 25 × muscle goods. Loot is taken from what is above the target's **protected**
-    amount (300 + 300 × stash house level, per good), split in proportion. The attacker loses 10% of
-    their muscle and the defender loses 20%.
-  - Loss: the attacker loses 30% of their muscle and the defender loses 10%.
-  - Losses are rounded down.
+  - Attack = Σ(unit count × unit attack) × (100 + attack %) / 100, where attack % = research +
+    gym level (max 30). Defence = (10 × HQ + Σ(unit count × unit defence)) × (100 + defence %) / 100,
+    where defence % = research + gym + 5 × bunker (max 50). Win chance = attack ÷ (attack + defence).
+  - Win: carry = Σ(unit count × unit carry) × (100 + 5 × pawn shop, max 50) / 100 goods. Loot is
+    taken from what is above the target's **protected** amount (300 + 300 × stash house level +
+    research, per good), split in proportion. The attacker loses 10% of each fighting unit and the
+    defender loses 20%.
+  - Loss: the attacker loses 30% and the defender loses 10%.
+  - Lawyers shrink the loss percent first (3% each, max 60%), then the clinic brings back 5% per level
+    (max 50%) of those lost. Losses are rounded down. Lawyers never die.
+  - Scouting uses spy power = lookouts + 2 × watchtower + radio room on the attacker's side.
   - Cooldown: one raid per hideout every **30 minutes** (409 `RAID_COOLDOWN` with `until`). The
     target gets a **3-hour shield** (409 `TARGET_SHIELDED`).
   - The defender gets a `raided` alert.
@@ -427,8 +474,9 @@ Research is stored **per hideout**. A second hideout starts with none.
 - The UI must never show a guaranteed outcome. Showing "chance ≈ attack/(attack+defence)" from a
   scout report is fine; label it an estimate.
 
-### 6.9 Second hideout (Ikariam's palace/colonies, re-themed)
-- At most **2 hideouts**, one per district.
+### 6.9 More hideouts (Ikariam's palace/colonies, re-themed)
+- At most **2 hideouts**, one per district; the *empire* research on the home hideout allows a third
+  and *dynasty* a fourth. The price below is multiplied by the number of hideouts you already own.
 - Requirements are checked on the **home** hideout: HQ ≥ 6 and the *franchise* research. The price
   is paid from the **active** hideout: 4,000 fish + 1,000 of its district good.
 - The new hideout starts with HQ 1 and 500 fish and becomes active.
@@ -453,6 +501,28 @@ Research is stored **per hideout**. A second hideout starts with none.
 the district of your other hideout (400 `INVALID_REQUEST`), nor into a district holding 40% of the
 city's fighters (409 `DISTRICT_FULL`, see §4). Tonight's team is already frozen at lock, and a family
 that moved in the last 48 hours fights without a team, so a move counts from the second night on.
+
+### 6.12 Street gangs («باندهای خیابونی», PvE)
+- A ladder of 30 computer gangs per player (`GET /gangs`, `POST /gangs/attack`). Nobody real loses
+  anything.
+- Gang L defence = round(30 × 1.32^(L−1)) + 10 × L. Win chance = attack ÷ (attack + defence), from the
+  same attack power as raids. Loot = fish 80 + 60 × L × 1.08^(L−1), plus 10 × L district good and
+  4 × L of a rare good, times the pawn shop bonus. XP 4 + L on a win.
+- Losses: 8% on a win, 25% on a loss (lawyers and clinic apply). After every attack the crew rests
+  40 minutes (409 `CREW_RESTING`). After gang 30: 409 `ALL_GANGS_BEATEN`. No fighters: 409
+  `CREW_REQUIRED`.
+- Screen `/play/gangs` (More → «باندهای خیابونی»). The win chance is shown as an estimate.
+
+### 6.13 District boss («غول محله», weekly co-op PvE)
+- Every ISO week each district gets one boss (walrus king, seal twins, orca don or polar bear).
+  HP = 4,000 + 1,500 × clamp(families in the district, 5, 300). Players of the district get a
+  `boss_spawned` alert.
+- `POST /boss/hit`: 3 hits per game day, 30 fish each (409 `NO_HITS_LEFT`). Damage =
+  max(attack × (100 + radio room bonus) / 100, 50 + 10 × player level) × random 0.8–1.2. The crew
+  does not die. After the kill: 409 `BOSS_DEFEATED`.
+- On the kill the pot (half of max HP, in fish) is split by damage share, +100 fish to every hitter
+  and +50 XP to the top 3; everyone gets a `boss_defeated` alert. Fish only, never coins.
+- `GET /boss` returns the boss, the damage board, the pot and my hits left. Screen `/play/boss`.
 
 ---
 
@@ -741,6 +811,23 @@ it here and in `NotificationKind`.
   no fish, no goods, no power.
 - Screen `/play/pass` (More → «پاس فصل»); "what now?" key `pass`.
 
+### Alerts outside the game (Telegram, Bale, browser push)
+
+- `GET /notify` returns links, push state, `muted` and `quiet` (no alerts 23:30–08:00 game time,
+  except `raided` and `lock_soon`). `PUT /notify {muted, quiet}` saves them.
+- `POST /notify/link/{telegram|bale}` returns a one-time bot link (`t.me/<bot>?start=<code>` or
+  `ble.ir/<bot>?start=<code>`, valid 30 minutes). The worker reads the bot's messages; `/stop` in
+  the bot unlinks. `DELETE /notify/link/{channel}` unlinks from the game.
+- Browser push: `public/sw.js` + VAPID keys (`go run ./apps/api/cmd/vapid`). The page sends the
+  subscription to `POST /notify/push`.
+- Every in-game alert is also sent outside (only if under 30 minutes old). Reminders, at most once a
+  day each: `lock_soon` (10 minutes before lock, for players who fought this week), `energy_full`,
+  `streak_risk` (after 19:00, streak ≥ 3) and `storage_full`.
+- Server env: `PUBLIC_APP_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_NAME`, `BALE_BOT_TOKEN`,
+  `BALE_BOT_NAME`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Without them that channel
+  is simply hidden.
+- Settings card on `/play/notifications`.
+
 ### Build speed-ups and VIP («ویژه»)
 
 - Speed-up: `GET /hideout/speedup` quotes the price to finish the running build now (1 coin per
@@ -760,7 +847,8 @@ it here and in `NotificationKind`.
 - **Errors:** `{ code, message }`. Common codes: INVALID_REQUEST, NOT_FOUND, RATE_LIMITED,
   INSUFFICIENT_RESOURCES, REQUIREMENT_NOT_MET, BUILD_QUEUE_BUSY, ALREADY_CLAIMED, CREW_HOUSING_FULL,
   INVALID_TARGET, TARGET_SHIELDED, RAID_COOLDOWN, CREW_REQUIRED, MAX_HIDEOUTS, DISTRICT_TAKEN,
-  NOT_GODFATHER, NOT_READY, TOO_MANY_OFFERS, OFFER_GONE and WORKS_MAXED.
+  NOT_GODFATHER, NOT_READY, TOO_MANY_OFFERS, OFFER_GONE, WORKS_MAXED, CREW_RESTING, ALL_GANGS_BEATEN,
+  BOSS_DEFEATED and NO_HITS_LEFT.
 - **Rate limits:** hideout-type actions allow 2/s per user with a burst of 5, messages 1/s with a
   burst of 5, and auth 10/min per IP. A 429 should show a calm toast ("Slow down") with no retry
   loop.
@@ -786,6 +874,8 @@ it here and in `NotificationKind`.
 | Crew | PUT /hideout/crew, POST /hideout/crew/hire, POST /hideout/crew/dismiss |
 | Hideouts | GET /hideouts, POST /hideouts, POST /hideouts/{id}/select, POST /hideouts/transfer |
 | Raids | GET /raids, POST /raids/{hideoutId}/scout, POST /raids/{hideoutId}/attack |
+| PvE | GET /gangs, POST /gangs/attack, GET /boss, POST /boss/hit |
+| Outside alerts | GET/PUT /notify, POST/DELETE /notify/link/{channel}, POST/DELETE /notify/push |
 | War | GET /turf/live, GET /rivalries, POST /rivalries, POST /rivalries/{id}/accept, POST /rivalries/{id}/decline |
 | City | GET /turf, GET /district/works, POST /district/works/donate, GET /godfather, POST /godfather/claim |
 | Trade | GET /trade?good=, POST /trade/offers, POST /trade/offers/{id}/buy, POST /trade/offers/{id}/cancel |

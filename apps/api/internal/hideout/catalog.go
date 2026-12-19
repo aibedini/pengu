@@ -10,7 +10,7 @@ import (
 
 // CatalogVersion identifies the balance numbers below. Bump it whenever a
 // formula or constant changes so stored data can be interpreted.
-const CatalogVersion = "hideout-v1.3.0"
+const CatalogVersion = "hideout-v1.4.0"
 
 // Goods. Fish is the street currency every hideout earns; each district
 // controls one racket good.
@@ -38,13 +38,23 @@ const (
 	NightCrew    = "night_crew"
 	ColdStorage  = "cold_storage"
 	CountingRoom = "counting_room"
+	Armory       = "armory"
+	Garage       = "garage"
+	Bunker       = "bunker"
+	LawOffice    = "law_office"
+	Watchtower   = "watchtower"
+	PawnShop     = "pawn_shop"
+	Gym          = "gym"
+	PrintShop    = "print_shop"
+	RadioRoom    = "radio_room"
+	Clinic       = "clinic"
 )
 
 // Slot layout: slot 0 always holds the headquarters; slots 1..MaxSlot-1
 // take any other building, one of each type.
 const (
 	HeadquartersSlot = 0
-	MaxSlot          = 12
+	MaxSlot          = 22
 	MaxLevel         = 30
 
 	// Milli is the storage unit: 1 good = 1000 milli.
@@ -125,6 +135,56 @@ var Catalog = []BuildingSpec{
 		Requires:    []Requirement{{Headquarters, 6}, {StashHouse, 5}},
 		Description: "A big freezer by the docks. Big, but not hidden.",
 		Effect:      "+5,000 storage for every good per level."},
+	{Key: Gym, Name: "Gym", FishBase: 350, FishGrowth: 1.5, TimeBase: 600 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechStreetTraining,
+		Requires:    []Requirement{{Headquarters, 3}},
+		Description: "Punching bags, a boxing ring and a coach who never smiles.",
+		Effect:      "+1% attack and defence of the crew per level, up to +30%."},
+	{Key: Garage, Name: "Garage", FishBase: 400, FishGrowth: 1.5, RacketFrom: 2, RacketBase: 60, TimeBase: 720 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechGetawayCars,
+		Requires:    []Requirement{{Headquarters, 3}},
+		Description: "Fast cars with fake plates.",
+		Effect:      "Room for 5 drivers per level. Drivers carry a lot of loot home."},
+	{Key: Armory, Name: "Armory", FishBase: 500, FishGrowth: 1.5, RacketFrom: 1, RacketBase: 80, TimeBase: 900 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechGunsmith,
+		Requires:    []Requirement{{Headquarters, 4}, {Gym, 2}},
+		Description: "A locked room full of things nobody talks about.",
+		Effect:      "Room for 5 shooters per level. Shooters hit hard but defend badly."},
+	{Key: Bunker, Name: "Bunker", FishBase: 500, FishGrowth: 1.5, RacketFrom: 1, RacketBase: 80, TimeBase: 900 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechFortify,
+		Requires:    []Requirement{{Headquarters, 4}},
+		Description: "Steel doors, sandbags and a back way out.",
+		Effect:      "Room for 5 bodyguards per level and +5% defence per level, up to +50%."},
+	{Key: LawOffice, Name: "Law office", FishBase: 700, FishGrowth: 1.5, RacketFrom: 1, RacketBase: 120, TimeBase: 1200 * time.Second, TimeGrowth: 1.4,
+		Tech:        TechLegalTeam,
+		Requires:    []Requirement{{Headquarters, 5}, {FixerOffice, 2}},
+		Description: "Lawyers in good suits who get your penguins out of trouble.",
+		Effect:      "Room for 2 lawyers per level. Lawyers cut losses in fights and heat from raids."},
+	{Key: Watchtower, Name: "Watchtower", FishBase: 250, FishGrowth: 1.45, TimeBase: 400 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechWatchPosts,
+		Requires:    []Requirement{{Headquarters, 2}},
+		Description: "A rooftop with a good view of every street.",
+		Effect:      "Counts as 2 more lookouts per level when spying and catching spies."},
+	{Key: PawnShop, Name: "Pawn shop", FishBase: 300, FishGrowth: 1.45, TimeBase: 500 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechFence,
+		Requires:    []Requirement{{Headquarters, 3}},
+		Description: "Buys anything, asks nothing.",
+		Effect:      "+5% loot from raids and street gangs per level, up to +50%."},
+	{Key: PrintShop, Name: "Print shop", FishBase: 450, FishGrowth: 1.45, TimeBase: 900 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechPrintingPress,
+		Requires:    []Requirement{{Headquarters, 4}, {CountingRoom, 4}},
+		Description: "Pamphlets, posters and the occasional fake document.",
+		Effect:      "+15 know-how per hour per level."},
+	{Key: RadioRoom, Name: "Radio room", FishBase: 600, FishGrowth: 1.5, RacketFrom: 1, RacketBase: 100, TimeBase: 1200 * time.Second, TimeGrowth: 1.4,
+		Tech:        TechWiretap,
+		Requires:    []Requirement{{Headquarters, 5}, {Watchtower, 3}},
+		Description: "Headphones, a police scanner and a lot of coffee.",
+		Effect:      "Opens harder spy missions; +2% damage to the district boss per level, up to +40%."},
+	{Key: Clinic, Name: "Clinic", FishBase: 550, FishGrowth: 1.5, RacketFrom: 2, RacketBase: 80, TimeBase: 1000 * time.Second, TimeGrowth: 1.35,
+		Tech:        TechStreetDoctor,
+		Requires:    []Requirement{{Headquarters, 4}},
+		Description: "A doctor who patches penguins up and never calls the police.",
+		Effect:      "Brings back 5% of the crew lost in a fight per level, up to 50%."},
 }
 
 // Spec returns the building spec for key.
@@ -173,7 +233,7 @@ func ProductionPerHour(levels Levels, racket string) map[string]int64 {
 	out[Fish] = boosted(30+40*int64(levels[FishMarket])+crewFish, levels[Speakeasy], 3, 90) * int64(100+b.FishPct) / 100
 	out[racket] += boosted(25*int64(levels[Racket])+crewGood, levels[UnionHall], 3, 90) *
 		int64(100+b.RacketPct+WorksPctPerLevel*levels[worksLevelKey]) / 100
-	out[Knowhow] = (10*int64(levels[CountingRoom]) + crewKnowhow) * int64(100+b.KnowhowPct) / 100
+	out[Knowhow] = (10*int64(levels[CountingRoom]) + 15*int64(levels[PrintShop]) + crewKnowhow) * int64(100+b.KnowhowPct) / 100
 	return out
 }
 
@@ -208,7 +268,11 @@ func ConstructionCost(spec BuildingSpec, level int, racket string, levels Levels
 func ConstructionTime(spec BuildingSpec, level int, levels Levels) time.Duration {
 	d := UpgradeTime(spec, level)
 	keep := 100 - min(levels[NightCrew]*2, 40)
-	return (d * time.Duration(keep) / 100).Round(time.Second)
+	d = d * time.Duration(keep) / 100
+	if cut := bonuses(levels).TimeCutPct; cut > 0 {
+		d = d * time.Duration(100-min(cut, 30)) / 100
+	}
+	return d.Round(time.Second)
 }
 
 // MissingRequirements returns the requirements of spec that levels does not

@@ -1,5 +1,14 @@
 import {
+  BadgeDollarSign,
   Briefcase,
+  Car,
+  Dumbbell,
+  Printer,
+  Radio,
+  Scale,
+  Shield,
+  Stethoscope,
+  TowerControl,
   Calculator,
   Crosshair,
   Fish,
@@ -44,6 +53,16 @@ export const buildingIcon: Record<BuildingKey, LucideIcon> = {
   night_crew: Moon,
   cold_storage: Refrigerator,
   counting_room: Calculator,
+  gym: Dumbbell,
+  garage: Car,
+  armory: Crosshair,
+  bunker: Shield,
+  law_office: Scale,
+  watchtower: TowerControl,
+  pawn_shop: BadgeDollarSign,
+  print_shop: Printer,
+  radio_room: Radio,
+  clinic: Stethoscope,
 };
 
 /** Whole units, short, Persian digits: 1250 -> ۱٫۳ هزار. */

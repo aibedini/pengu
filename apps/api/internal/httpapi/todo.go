@@ -46,6 +46,8 @@ const (
 	todoEvent       = "event"        // a timed event is running
 	todoEventClaim  = "event_claim"  // an event reward is waiting
 	todoPass        = "pass"         // season pass tiers to claim
+	todoGang        = "gang"         // the next street gang can be fought
+	todoBoss        = "boss"         // district boss hits left today
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped

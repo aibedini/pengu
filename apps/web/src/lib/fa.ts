@@ -142,6 +142,16 @@ export const buildingName: Record<BuildingKey, string> = {
   night_crew: "بنّاهای شب‌کار",
   cold_storage: "سردخونه",
   counting_room: "اتاق حساب‌وکتاب",
+  gym: "باشگاه",
+  garage: "گاراژ",
+  armory: "اسلحه‌خونه",
+  bunker: "پناهگاه",
+  law_office: "دفتر وکیل",
+  watchtower: "برج دیده‌بانی",
+  pawn_shop: "سمساری",
+  print_shop: "چاپخونه",
+  radio_room: "اتاق بی‌سیم",
+  clinic: "درمونگاه",
 };
 
 /** What the building is, in one easy line. */
@@ -157,6 +167,16 @@ export const buildingAbout: Record<BuildingKey, string> = {
   night_crew: "بنّاهایی که شب کار می‌کنن و سؤال نمی‌پرسن.",
   cold_storage: "یه فریزر بزرگ کنار اسکله. جاش زیاده ولی قایم نیست.",
   counting_room: "حسابدارهای پنگوئن که می‌دونن هر ماهی کجا رفته.",
+  gym: "کیسه‌بوکس، رینگ و یه مربی که هیچ‌وقت نمی‌خنده.",
+  garage: "ماشین‌های تندرو با پلاک تقلبی.",
+  armory: "یه اتاق قفل‌شده که هیچ‌کس ازش حرف نمی‌زنه.",
+  bunker: "در آهنی، کیسه‌شن و یه راه فرار از پشت.",
+  law_office: "وکیل‌های کت‌وشلواری که نیروهات رو از دردسر درمیارن.",
+  watchtower: "یه پشت‌بوم که همه‌ی کوچه‌ها ازش پیداست.",
+  pawn_shop: "هرچی بیاری می‌خره، هیچی نمی‌پرسه.",
+  print_shop: "اعلامیه، پوستر و گاهی هم یه مدرک جعلی.",
+  radio_room: "هدفون، بی‌سیم پلیس و کلی چایی.",
+  clinic: "دکتری که زخم‌ها رو می‌دوزه و هیچ‌وقت به پلیس زنگ نمی‌زنه.",
 };
 
 /** What one level gives you. Keep in sync with apps/api/internal/hideout/catalog.go. */
@@ -172,6 +192,16 @@ export const buildingEffect: Record<BuildingKey, string> = {
   night_crew: "هر سطح: ساختن ۲٪ زودتر تموم می‌شه، تا ۴۰٪.",
   cold_storage: "هر سطح: جای ۵٬۰۰۰ تا بیشتر برای هر جنس.",
   counting_room: "هر سطح: ساعتی ۱۰ فوت‌وفن بیشتر. با فوت‌وفن ترفند یاد می‌گیری.",
+  gym: "هر سطح: حمله و دفاع نیروهات ۱٪ بیشتر، تا ۳۰٪.",
+  garage: "هر سطح: جا برای ۵ راننده. راننده‌ها کلی جنس با خودشون برمی‌گردونن.",
+  armory: "هر سطح: جا برای ۵ تیرانداز. تیرانداز محکم می‌زنه ولی دفاعش ضعیفه.",
+  bunker: "هر سطح: جا برای ۵ محافظ و ۵٪ دفاع بیشتر، تا ۵۰٪.",
+  law_office: "هر سطح: جا برای ۲ وکیل. وکیل‌ها تلفات دعوا و داغی دستبرد رو کم می‌کنن.",
+  watchtower: "هر سطح: موقع جاسوسی و گرفتن جاسوس، مثل ۲ دیده‌بان بیشتر حساب می‌شه.",
+  pawn_shop: "هر سطح: ۵٪ جنس بیشتر از دستبرد و باندهای خیابونی، تا ۵۰٪.",
+  print_shop: "هر سطح: ساعتی ۱۵ فوت‌وفن بیشتر.",
+  radio_room: "مأموریت‌های سخت‌تر جاسوسی رو باز می‌کنه. هر سطح: ۲٪ ضربه‌ی بیشتر به رئیس محله، تا ۴۰٪.",
+  clinic: "هر سطح: ۵٪ از نیروهایی که تو دعوا از دست می‌دی برمی‌گردن، تا ۵۰٪.",
 };
 
 // ---------- Tricks (research) ----------
@@ -180,6 +210,7 @@ export const branchName: Record<TechBranch, string> = {
   streets: "کار خیابونی",
   brains: "زرنگی",
   docks: "اسکله",
+  muscle: "زور و بازو",
 };
 
 interface TechText {
@@ -255,6 +286,23 @@ const techs: Record<string, TechText> = {
     about: "کل کامیون رو بخر، نه یه جعبه.",
     effect: "ساختن ۵٪ ارزون‌تر می‌شه.",
   },
+  fence: { name: "مال‌خر", about: "یه رفیق که جنس داغ رو به ماهی سرد تبدیل می‌کنه.", effect: "سمساری باز می‌شه." },
+  black_market: { name: "بازار سیاه", about: "یه بازار کامل که رو هیچ نقشه‌ای نیست.", effect: "ماهی و جنس محله ۱۵٪ بیشتر میاد." },
+  printing_press: { name: "دستگاه چاپ", about: "هرچی بشه چاپش کرد، می‌شه فروختش.", effect: "چاپخونه باز می‌شه." },
+  empire: { name: "امپراتوری", about: "یه محله یعنی خانواده. سه تا محله یعنی امپراتوری.", effect: "می‌تونی مخفیگاه سوم بزنی." },
+  mastermind_plan: { name: "نقشه‌ی بی‌نقص", about: "نقشه‌ای که نقشه‌ی دوم و سوم و چهارم هم داره.", effect: "فوت‌وفن ۲۵٪ بیشتر میاد." },
+  dynasty: { name: "خاندان", about: "اسم خانواده از همه‌ی آدم‌هاش بیشتر عمر می‌کنه.", effect: "می‌تونی مخفیگاه چهارم بزنی." },
+  watch_posts: { name: "پست نگهبانی", about: "سر هر کوچه یه بچه با سوت.", effect: "برج دیده‌بانی باز می‌شه." },
+  deep_vaults: { name: "گاوصندوق عمیق", about: "بکن پایین. بازم بکن.", effect: "انبار ۲۰٪ بزرگ‌تر و ۵۰۰ تا از هر جنس از دستبرد در امان." },
+  customs_contacts: { name: "آشنا تو گمرک", about: "مأمور بندر حالا پسرخاله‌ست.", effect: "ساختن ۱۰٪ زودتر تموم می‌شه." },
+  street_training: { name: "تمرین خیابونی", about: "به نیروها یاد بده درست مشت بزنن.", effect: "حمله ۱۰٪ بیشتر. باشگاه باز می‌شه." },
+  getaway_cars: { name: "ماشین فرار", about: "هیچ‌کس پنگوئنِ تو ماشین تندرو رو نمی‌گیره.", effect: "گاراژ و راننده‌ها باز می‌شن." },
+  fortify: { name: "سنگربندی", about: "کیسه‌شن، در آهنی، یه سگ که هیچ‌وقت نمی‌خوابه.", effect: "دفاع ۱۰٪ بیشتر. پناهگاه و محافظ‌ها باز می‌شن." },
+  gunsmith: { name: "اسلحه‌ساز", about: "یه پنگوئن پیر که هرچی شلیک کنه رو درست می‌کنه.", effect: "اسلحه‌خونه و تیراندازها باز می‌شن." },
+  wiretap: { name: "شنود", about: "هر تلفن محله یه شنونده‌ی دوم داره.", effect: "اتاق بی‌سیم باز می‌شه." },
+  street_doctor: { name: "دکتر محله", about: "بخیه بدون سؤال.", effect: "درمونگاه باز می‌شه." },
+  legal_team: { name: "تیم وکلا", about: "سه تا وکیل و شماره‌ی یه قاضی.", effect: "دفتر وکیل و وکیل‌ها باز می‌شن." },
+  iron_discipline: { name: "انضباط آهنی", about: "هیچ‌کس فرار نمی‌کنه. هیچ‌کس لو نمی‌ده.", effect: "حمله و دفاع ۱۵٪ بیشتر." },
 };
 
 export function techText(t: { key: string; name: string; description: string; effect: string }): TechText {
@@ -273,6 +321,20 @@ export const jobName: Record<CrewJob, string> = {
   accountants: "حسابدارها",
   muscle: "قلدرها",
   lookouts: "دیده‌بان‌ها",
+  shooters: "تیراندازها",
+  bodyguards: "محافظ‌ها",
+  drivers: "راننده‌ها",
+  lawyers: "وکیل‌ها",
+};
+
+/** One line on what each fighting job is good at. */
+export const jobAbout: Partial<Record<CrewJob, string>> = {
+  muscle: "همه‌کاره: هم حمله، هم دفاع، هم یه کم جنس میاره.",
+  shooters: "حمله‌ی خیلی قوی، دفاع ضعیف. اسلحه‌خونه لازمه.",
+  bodyguards: "دفاع خیلی قوی، به درد حمله نمی‌خوره. پناهگاه لازمه.",
+  drivers: "تو دعوا کاری نمی‌کنن ولی کلی جنس با خودشون برمی‌گردونن. گاراژ لازمه.",
+  lawyers: "هر وکیل ۳٪ تلفات دعوا رو کم می‌کنه (تا ۶۰٪) و داغی دستبرد رو هم. دفتر وکیل لازمه.",
+  lookouts: "برای جاسوسی و گرفتن جاسوس.",
 };
 
 // ---------- Godfather ----------
@@ -604,6 +666,10 @@ const errors: Record<string, string> = {
   // crew and raids
   CREW_HOUSING_FULL: "جا نداری. ساختمان اصلی رو بزرگ‌تر کن تا جای نیروی بیشتر باز بشه.",
   CREW_REQUIRED: "برای این کار نیرو لازم داری. اول تو صفحه‌ی نیروها بهشون کار بده.",
+  CREW_RESTING: "نیروهات دارن نفس می‌گیرن. یه کم دیگه بیا.",
+  ALL_GANGS_BEATEN: "همه‌ی باندهای خیابونی رو زدی!",
+  BOSS_DEFEATED: "رئیس این هفته زمین خورده.",
+  NO_HITS_LEFT: "ضربه‌های امروزت تموم شد. فردا دوباره بیا.",
   RAID_COOLDOWN: "نیروهات هنوز خسته‌ن. یه کم صبر کن بعد دوباره دستبرد بزن.",
   TARGET_SHIELDED: "این مخفیگاه فعلاً در امانه. بعداً سر بزن.",
   INVALID_TARGET: "به این مخفیگاه نمی‌شه دستبرد زد.",
@@ -868,7 +934,9 @@ export const playMore: { title: string; items: { key: string; href: string; name
       { key: "crew", href: "/play/crew", name: "نیروها", about: "نیرو بگیر و بهشون کار بده." },
       { key: "operations", href: "/play/raids", name: "عملیات", about: "دستبرد بزن، جنس بیار." },
       { key: "intelligence", href: "/play/raids?tab=intel", name: "خبرچین‌ها", about: "قبل از دستبرد، خبر بیار." },
-      { key: "hideouts", href: "/play/hideouts", name: "مخفیگاه دوم", about: "یه پاتوق تو محله‌ی دیگه." },
+      { key: "hideouts", href: "/play/hideouts", name: "مخفیگاه‌های دیگه", about: "پاتوق تو محله‌های دیگه؛ تا چهار تا." },
+      { key: "gangs", href: "/play/gangs", name: "باندهای خیابونی", about: "۳۰ تا باند بی‌صاحب. بزنشون، جنس بیار، برو بعدی." },
+      { key: "boss", href: "/play/boss", name: "رئیس محله", about: "هر هفته یه غول میاد. با هم‌محله‌ای‌ها بزنیدش." },
     ],
   },
   {
@@ -1377,11 +1445,16 @@ export const todoText: Record<string, (n: number) => string> = {
   event_claim: () => "رویداد تموم شد؛ جایزه‌ت رو بگیر",
   pass: (n) => (n > 1 ? `${num(n)} پله از پاس فصل آماده‌ی جایزه‌ست` : "یه پله از پاس فصل آماده‌ی جایزه‌ست"),
   bail: (n) => (n > 1 ? `${num(n)} نفر از باندت افتادن زندان` : "یکی از باندت افتاده زندان؛ وثیقه‌ش رو بده"),
+  gang: (n) => `باند خیابونی شماره‌ی ${num(n)} منتظرته`,
+  boss: (n) => `${num(n)} ضربه‌ی امروز به رئیس محله مونده`,
 };
 
 export const todoTitle = "الان چی کار کنم؟";
 
 export const safehouseText = {
+  yards: "حیاط‌ها",
+  frontYard: "حیاط جلو",
+  backYard: "حیاط پشت",
   title: "مخفیگاه من",
   hqLevel: (n: number) => `ساختمان اصلی سطح ${num(n)}`,
   tasks: "کارهای امروز",
@@ -1585,6 +1658,14 @@ export const researchText = {
 
 /** Crew under /play (handoff page 11). */
 export const crewText = {
+  strength: "زور نیروها",
+  attack: "حمله",
+  defense: "دفاع",
+  carry: "جنس‌کشی",
+  strengthNote: "حمله برای دستبرد و باندهای خیابونیه، دفاع جلوی دزدها رو می‌گیره، جنس‌کشی یعنی بعد از برد چقدر جنس برمی‌گردونی.",
+  unitStats: (a: string, d: string, c: string) => `هر نفر: حمله ${a} • دفاع ${d} • جنس‌کشی ${c}`,
+  needsBuilding: (b: string) => `اول ${b} بساز.`,
+  capOf: (n: string, b: string) => `${b} الان جا برای ${n} نفر داره.`,
   title: "نیروها",
   sub: "پنگوئن بگیر و بهشون کار بده. هرچی روحیه بالاتر، کار بیشتر.",
   housing: (n: string, cap: string) => `${n} از ${cap} جا پره`,
@@ -2151,5 +2232,59 @@ export const notifyText = {
   quietNote: "از ۲۳:۳۰ تا ۸ صبح پیامی نمی‌فرستیم، جز یادآوری قفل نبرد و دستبرد.",
   muted: "فعلاً هیچی نفرست",
   none: "فعلاً هیچ راهی برای خبر دادن روشن نیست.",
+  failed: "نشد. دوباره امتحان کن.",
+};
+
+/** /play/gangs: the 30 street gangs every player climbs alone. */
+export const gangsText = {
+  title: "باندهای خیابونی",
+  sub: "۳۰ تا باند بی‌صاحب تو کوچه‌پس‌کوچه‌ها. هر کدوم رو بزنی، جنس‌هاش مال تو می‌شه و نوبت بعدی می‌رسه. به هیچ آدم واقعی دست نمی‌زنی.",
+  gang: (n: number) => `باند شماره‌ی ${num(n)}`,
+  of: (n: number, all: number) => `${num(n)} از ${num(all)}`,
+  names: ["بچه‌محل‌های شر", "دار و دسته‌ی کوچه‌ی بن‌بست", "قاچاقچی‌های اسکله", "باند کلاه‌قرمزها", "یخ‌دزدها", "برادرهای سیبیلو"],
+  yourAttack: "حمله‌ی تو",
+  theirDefense: "دفاع اونا",
+  chance: (p: number) => `شانس برد: حدود ${num(Math.round(p * 100))}٪`,
+  loot: "اگه ببری",
+  lootNote: (pct: number) => (pct > 0 ? `سمساری‌ت ${num(pct)}٪ بیشترش می‌کنه. جنس‌کشی نیروهات سقفشه.` : "جنس‌کشی نیروهات سقفشه."),
+  losses: (w: number, l: number) => `هر دعوا یه کم نیرو می‌گیره: اگه ببری حدود ${num(w)}٪، اگه ببازی حدود ${num(l)}٪ (وکیل و درمونگاه کمش می‌کنن).`,
+  attack: "حمله کن",
+  resting: (t: string) => `نیروهات دارن نفس می‌گیرن. ${t} دیگه آماده‌ان.`,
+  noFighters: "اول به چند تا از نیروها کار دعوایی بده (قلدر، تیرانداز، …).",
+  toCrew: "برو به نیروها",
+  won: (loot: string) => `بردی! ${loot} گرفتی. باند بعدی باز شد.`,
+  lost: "این بار نشد. نیروهات رو بیشتر کن و دوباره بیا.",
+  lostCrew: (n: number) => `${num(n)} نفر از نیروهات زخمی شدن و رفتن.`,
+  cleared: "همه‌ی باندهای خیابونی رو زدی! تو حالا صاحب کوچه‌هایی.",
+  record: (w: number, f: number) => `${num(w)} برد از ${num(f)} دعوا`,
+  failed: "نشد. دوباره امتحان کن.",
+};
+
+/** /play/boss: the weekly district boss. */
+export const bossText = {
+  title: "رئیس محله",
+  sub: "هر هفته یه غول به محله‌ت حمله می‌کنه. همه‌ی هم‌محله‌ای‌ها با هم می‌زننش. وقتی بیفته، همه به اندازه‌ی ضربه‌شون جایزه می‌گیرن.",
+  names: {
+    walrus_king: "شاه شیرماهی",
+    seal_twins: "دوقلوهای فک",
+    orca_don: "دون نهنگ قاتل",
+    polar_bear: "خرس قطبی",
+  } as Record<string, string>,
+  hp: "جون",
+  endsIn: (t: string) => `${t} تا آخر هفته وقت دارین`,
+  hit: "بزن!",
+  hitsLeft: (n: number, all: number) => `امروز ${num(n)} از ${num(all)} ضربه‌ت مونده`,
+  noHits: "ضربه‌های امروزت تموم شد. فردا دوباره بیا.",
+  hitNote: (fish: number) => `هر ضربه ${num(fish)} ماهی هم بهت می‌ده. زورش از حمله‌ی نیروهاته.`,
+  yourAttack: (n: number, pct: number) => (pct > 0 ? `حمله‌ی تو: ${num(n)} (+${num(pct)}٪ با اتاق بی‌سیم)` : `حمله‌ی تو: ${num(n)}`),
+  pot: (n: number) => `جایزه‌ی کل: ${num(n)} ماهی، بین همه به اندازه‌ی ضربه‌شون. سه نفر اول ۵۰ تجربه هم می‌گیرن.`,
+  damage: (n: number) => `${num(n)} ضربه زدی!`,
+  killed: "رئیس افتاد! جایزه‌ها پخش شد.",
+  defeated: "رئیس این هفته زمین خورده. هفته‌ی بعد یکی دیگه میاد.",
+  board: "بیشترین ضربه‌ها",
+  you: "تو",
+  yourDamage: (n: number) => `ضربه‌ی تو تا حالا: ${num(n)}`,
+  reward: (n: number) => `${num(n)} ماهی`,
+  empty: "هنوز کسی نزده. اولیش تو باش!",
   failed: "نشد. دوباره امتحان کن.",
 };

@@ -67,6 +67,13 @@ type crewDTO struct {
 	// (fishers: fish, runners: the district good, accountants: know-how).
 	// Real output is scaled by morale.
 	BaseYield map[string]int `json:"baseYield"`
+	// UnitCaps: how many a building lets you give each fighting job
+	// (absent = no limit). Units: attack, defence and carry per penguin.
+	UnitCaps    map[string]int `json:"unitCaps"`
+	Units       []hideout.Unit `json:"units"`
+	AttackPower int            `json:"attackPower"`
+	DefensePower int           `json:"defensePower"`
+	Carry       int64          `json:"carry"`
 }
 
 type knowhowDTO struct {
@@ -186,6 +193,15 @@ func toHideoutDTO(v hideout.View) hideoutDTO {
 	for _, j := range hideout.Jobs {
 		out.Crew.Jobs[j] = v.Crew.Job(j)
 	}
+	out.Crew.UnitCaps, out.Crew.Units = map[string]int{}, hideout.Units
+	for _, u := range hideout.Units {
+		if c := hideout.UnitCap(u.Job, v.Levels); c >= 0 {
+			out.Crew.UnitCaps[u.Job] = c
+		}
+	}
+	out.Crew.AttackPower = hideout.AttackPower(v.Crew, v.Levels)
+	out.Crew.DefensePower = hideout.DefensePower(v.Crew, v.Levels)
+	out.Crew.Carry = hideout.Carry(v.Crew, v.Levels)
 	if v.ShieldUntil != nil && v.ShieldUntil.After(v.At) {
 		t := v.ShieldUntil.UTC()
 		out.ShieldUntil = &t

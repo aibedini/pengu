@@ -4,7 +4,7 @@ import type { BuildingKey, BuildingRequirement, GoodKey, Hideout, HideoutOption 
 import { buildingName, num, techName as faTechName } from "@/lib/fa";
 
 /** Lots in a hideout; lot 0 is always the headquarters. Matches hideout.MaxSlot. */
-export const SLOTS = 12;
+export const SLOTS = 22;
 
 /** Art file per building (public/play/buildings). */
 export const buildingArt: Record<BuildingKey, string> = {
@@ -19,6 +19,17 @@ export const buildingArt: Record<BuildingKey, string> = {
   night_crew: "buildings/night_crew",
   cold_storage: "buildings/cold_storage",
   counting_room: "buildings/counting_room",
+  // Stand-in art until the new buildings are drawn.
+  gym: "buildings/union_hall",
+  garage: "buildings/district_workshop",
+  armory: "buildings/racket",
+  bunker: "buildings/stash_house",
+  law_office: "buildings/fixers_office",
+  watchtower: "buildings/night_crew",
+  pawn_shop: "buildings/fish_market",
+  print_shop: "buildings/counting_room",
+  radio_room: "buildings/speakeasy",
+  clinic: "buildings/cold_storage",
 };
 
 /** Ticking client clock (ms). */

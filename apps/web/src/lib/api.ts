@@ -760,3 +760,21 @@ export function savePushSubscription(sub: PushSubscriptionJSON): Promise<void> {
 export function deletePushSubscription(endpoint: string): Promise<void> {
   return request("/notify/push", { method: "DELETE", body: JSON.stringify({ endpoint }) });
 }
+
+// --- Street gangs and the district boss ---
+
+export function getGangs(): Promise<import("./types").GangsResponse> {
+  return request("/gangs");
+}
+
+export function attackGang(): Promise<{ result: import("./types").NPCResult; level: number; xp: number }> {
+  return request("/gangs/attack", { method: "POST" });
+}
+
+export function getBoss(): Promise<import("./types").BossResponse> {
+  return request("/boss");
+}
+
+export function hitBoss(): Promise<{ damage: number; hp: number; killed: boolean; fish: number }> {
+  return request("/boss/hit", { method: "POST" });
+}

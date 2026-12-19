@@ -67,6 +67,9 @@ type View struct {
 	Morale       int
 	ShieldUntil  *time.Time
 	LastRaidAt   *time.Time
+	// Levels holds building levels, researched techs and crew, for the
+	// combat formulas (AttackPower, DefensePower, Carry...).
+	Levels Levels
 }
 
 // Option is one catalog building as this hideout sees it: what the next
@@ -208,6 +211,7 @@ func (c *hideoutRow) levels() Levels {
 const hideoutColumns = `h.id, h.user_id, h.is_home, h.name, h.district_id, d.name, d.racket,
 	h.fish_milli, h.ice_milli, h.pearls_milli, h.contraband_milli, h.arms_milli, h.knowhow_milli, h.resources_at, d.works_level,
 	h.crew_total, h.crew_fishers, h.crew_runners, h.crew_accountants, h.crew_muscle, h.crew_lookouts,
+	h.crew_shooters, h.crew_bodyguards, h.crew_drivers, h.crew_lawyers,
 	h.last_raid_at, h.shield_until`
 
 func scanHideout(row pgx.Row) (*hideoutRow, error) {
@@ -216,6 +220,7 @@ func scanHideout(row pgx.Row) (*hideoutRow, error) {
 	if err := row.Scan(&c.id, &c.userID, &c.isHome, &c.name, &c.districtID, &c.districtName, &c.racket,
 		&fish, &ice, &pearls, &contraband, &arms, &knowhow, &c.resourcesAt, &c.worksLevel,
 		&c.crew.Total, &c.crew.Fishers, &c.crew.Runners, &c.crew.Accountants, &c.crew.Muscle, &c.crew.Lookouts,
+		&c.crew.Shooters, &c.crew.Bodyguards, &c.crew.Drivers, &c.crew.Lawyers,
 		&c.lastRaidAt, &c.shieldUntil); err != nil {
 		return nil, err
 	}
@@ -398,6 +403,7 @@ func (s *Service) view(ctx context.Context, tx pgx.Tx, c *hideoutRow, at time.Ti
 	return View{
 		ID: c.id, Name: c.name, IsHome: c.isHome, DistrictID: c.districtID, DistrictName: c.districtName, Racket: c.racket,
 		At:          at,
+		Levels:      levels,
 		Stock:       Accrue(c.stock, perHour, capUnits*Milli, c.resourcesAt, at),
 		PerHour:     perHour,
 		Cap:         capUnits,

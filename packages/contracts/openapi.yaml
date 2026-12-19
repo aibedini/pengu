@@ -2042,6 +2042,38 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/gangs:
+    get:
+      tags: [pve]
+      summary: 'Street gang ladder: current gang, its defense, your attack power, loot preview and rest timer'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/gangs/attack:
+    post:
+      tags: [pve]
+      summary: 'Attack the next street gang with your crew (server decides the result; crew rests 40 minutes)'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/boss:
+    get:
+      tags: [pve]
+      summary: 'This week''s district boss: health, damage board, prize pot and your hits left today'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/boss/hit:
+    post:
+      tags: [pve]
+      summary: 'Hit the district boss (3 hits a day, costs fish; the kill pays everyone by damage share)'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }

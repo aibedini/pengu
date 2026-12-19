@@ -49,15 +49,7 @@ func (e RaidCooldownError) Unwrap() error { return ErrRaidCooldown }
 
 // Protected is how much of each good a hideout keeps safe from raids.
 func Protected(levels Levels) int64 {
-	return ProtectedBase + ProtectedPerStash*int64(levels[StashHouse])
-}
-
-// AttackPower is the strength of a raid party.
-func AttackPower(c Crew) int { return c.Muscle * AttackPerMuscle }
-
-// DefensePower is the strength of a hideout against raids.
-func DefensePower(c Crew, levels Levels) int {
-	return c.Muscle*DefensePerMuscle + levels[Headquarters]*DefensePerHQ
+	return ProtectedBase + ProtectedPerStash*int64(levels[StashHouse]) + int64(bonuses(levels).Protected)
 }
 
 // WinChance is the attacker's chance to win, in [0, 1].
@@ -108,20 +100,22 @@ type Target struct {
 
 // RaidStatus is what the raid screen shows about the player's own side.
 type RaidStatus struct {
-	Headquarters int        `json:"headquarters"`
-	Muscle       int        `json:"muscle"`
-	Lookouts     int        `json:"lookouts"`
-	AttackPower  int        `json:"attackPower"`
-	DefensePower int        `json:"defensePower"`
-	Protected    int64      `json:"protected"`
-	NextRaidAt   *time.Time `json:"nextRaidAt"`
-	ShieldUntil  *time.Time `json:"shieldUntil"`
-	CanRaid      bool       `json:"canRaid"`
-	MinHQ        int        `json:"minHeadquarters"`
-	ScoutFish    int64      `json:"scoutFish"`
-	Targets      []Target   `json:"targets"`
-	Raids        []RaidLog  `json:"raids"`
-	ScoutReports []Scout    `json:"scoutReports"`
+	Headquarters int            `json:"headquarters"`
+	Muscle       int            `json:"muscle"`
+	Lookouts     int            `json:"lookouts"`
+	Units        map[string]int `json:"units"`
+	Carry        int64          `json:"carry"`
+	AttackPower  int            `json:"attackPower"`
+	DefensePower int            `json:"defensePower"`
+	Protected    int64          `json:"protected"`
+	NextRaidAt   *time.Time     `json:"nextRaidAt"`
+	ShieldUntil  *time.Time     `json:"shieldUntil"`
+	CanRaid      bool           `json:"canRaid"`
+	MinHQ        int            `json:"minHeadquarters"`
+	ScoutFish    int64          `json:"scoutFish"`
+	Targets      []Target       `json:"targets"`
+	Raids        []RaidLog      `json:"raids"`
+	ScoutReports []Scout        `json:"scoutReports"`
 }
 
 // RaidLog is one raid as one side sees it.
@@ -157,6 +151,7 @@ type ScoutReport struct {
 	Protected    int64            `json:"protected"`
 	Muscle       int              `json:"muscle"`
 	Lookouts     int              `json:"lookouts"`
+	Units        map[string]int   `json:"units"`
 	DefensePower int              `json:"defensePower"`
 	ShieldUntil  *time.Time       `json:"shieldUntil"`
 }
@@ -170,6 +165,16 @@ type RaidResult struct {
 	Loot         map[string]int64 `json:"loot"`
 	MuscleLost   int              `json:"muscleLost"`
 	DefenderLost int              `json:"defenderLost"`
+	// Heat the raid added (fewer with lawyers); filled by the API layer.
+	LawyerCutPct int `json:"lawyerCutPct"`
+}
+
+func unitCounts(c Crew) map[string]int {
+	out := map[string]int{}
+	for _, u := range Units {
+		out[u.Job] = c.Job(u.Job)
+	}
+	return out
 }
 
 func (s *Service) lockHideoutByID(ctx context.Context, tx pgx.Tx, id string) (*hideoutRow, error) {
@@ -252,7 +257,7 @@ func scoutReport(them *hideoutRow, owner string) ScoutReport {
 	}
 	return ScoutReport{
 		Name: them.name, Owner: owner, DistrictName: them.districtName, Headquarters: levels[Headquarters],
-		Goods: goods, Protected: Protected(levels), Muscle: them.crew.Muscle, Lookouts: them.crew.Lookouts,
+		Goods: goods, Protected: Protected(levels), Muscle: them.crew.Muscle, Lookouts: them.crew.Lookouts, Units: unitCounts(them.crew),
 		DefensePower: DefensePower(them.crew, levels), ShieldUntil: them.shieldUntil,
 	}
 }
@@ -288,7 +293,8 @@ func (s *Service) Scout(ctx context.Context, userID, targetID string) (Scout, er
 		return Scout{}, ErrInsufficientStock
 	}
 	me.stock = Pay(me.stock, cost)
-	chance := float64(me.crew.Lookouts+1) / float64(me.crew.Lookouts+1+them.crew.Lookouts)
+	mine, theirs := SpyPower(me.crew, me.levels()), SpyPower(them.crew, them.levels())
+	chance := float64(mine+1) / float64(mine+1+theirs)
 	out := Scout{HideoutID: them.id, CreatedAt: now, Success: s.roll() < chance}
 	if out.Success {
 		owner, err := username(ctx, tx, them.userID)
@@ -345,7 +351,8 @@ func (s *Service) Raid(ctx context.Context, userID, targetID string) (RaidResult
 	if err := targetRule(me, them); err != nil {
 		return RaidResult{}, err
 	}
-	if me.crew.Muscle < 1 {
+	ml := me.levels()
+	if AttackPower(me.crew, ml) < 1 {
 		return RaidResult{}, ErrNoMuscle
 	}
 	if me.lastRaidAt != nil && now.Before(me.lastRaidAt.Add(RaidCooldown)) {
@@ -355,26 +362,23 @@ func (s *Service) Raid(ctx context.Context, userID, targetID string) (RaidResult
 		return RaidResult{}, ErrRaidShielded
 	}
 	tl := them.levels()
-	res := RaidResult{AttackPower: AttackPower(me.crew), DefensePower: DefensePower(them.crew, tl), Loot: map[string]int64{}}
+	res := RaidResult{AttackPower: AttackPower(me.crew, ml), DefensePower: DefensePower(them.crew, tl), Loot: map[string]int64{},
+		LawyerCutPct: LawyerCutPct(me.crew)}
 	res.Chance = WinChance(res.AttackPower, res.DefensePower)
 	res.Won = s.roll() < res.Chance
 	if res.Won {
-		loot := Loot(them.stock, Protected(tl), int64(me.crew.Muscle)*CarryPerMuscle)
+		loot := Loot(them.stock, Protected(tl), Carry(me.crew, ml))
 		for r, v := range loot {
 			them.stock[r] -= v * Milli
 			me.stock[r] += v * Milli
 			res.Loot[r] = v
 		}
-		res.MuscleLost = pctOf(me.crew.Muscle, raidWinnerLossPct)
-		res.DefenderLost = pctOf(them.crew.Muscle, raidDefendLossPct)
+		res.MuscleLost = Losses(&me.crew, ml, raidWinnerLossPct)
+		res.DefenderLost = Losses(&them.crew, tl, raidDefendLossPct)
 	} else {
-		res.MuscleLost = pctOf(me.crew.Muscle, raidAttackLossPct)
-		res.DefenderLost = pctOf(them.crew.Muscle, raidWinnerLossPct)
+		res.MuscleLost = Losses(&me.crew, ml, raidAttackLossPct)
+		res.DefenderLost = Losses(&them.crew, tl, raidWinnerLossPct)
 	}
-	me.crew.Muscle -= res.MuscleLost
-	me.crew.Total -= res.MuscleLost
-	them.crew.Muscle -= res.DefenderLost
-	them.crew.Total -= res.DefenderLost
 	shield := now.Add(RaidShield)
 	if them.shieldUntil == nil || them.shieldUntil.Before(shield) {
 		them.shieldUntil = &shield
@@ -429,16 +433,10 @@ func (s *Service) RaidBoard(ctx context.Context, userID string) (RaidStatus, err
 			hq = b.Level
 		}
 	}
-	stash := 0
-	for _, b := range v.Buildings {
-		if b.Key == StashHouse {
-			stash = b.Level
-		}
-	}
-	levels := Levels{Headquarters: hq, StashHouse: stash}
+	levels := v.Levels
 	st := RaidStatus{
-		Headquarters: hq, Muscle: v.Crew.Muscle, Lookouts: v.Crew.Lookouts,
-		AttackPower: AttackPower(v.Crew), DefensePower: DefensePower(v.Crew, levels),
+		Headquarters: hq, Muscle: v.Crew.Muscle, Lookouts: v.Crew.Lookouts, Units: unitCounts(v.Crew), Carry: Carry(v.Crew, levels),
+		AttackPower: AttackPower(v.Crew, levels), DefensePower: DefensePower(v.Crew, levels),
 		Protected: Protected(levels), ShieldUntil: v.ShieldUntil, MinHQ: RaidMinHQ, ScoutFish: ScoutFish,
 		Targets: []Target{}, Raids: []RaidLog{}, ScoutReports: []Scout{},
 	}
@@ -448,7 +446,7 @@ func (s *Service) RaidBoard(ctx context.Context, userID string) (RaidStatus, err
 			st.NextRaidAt = &next
 		}
 	}
-	st.CanRaid = hq >= RaidMinHQ && v.Crew.Muscle > 0 && st.NextRaidAt == nil
+	st.CanRaid = hq >= RaidMinHQ && st.AttackPower > 0 && st.NextRaidAt == nil
 	if hq >= RaidMinHQ {
 		rows, err := s.pool.Query(ctx, `
 			SELECT h.id, h.name, u.username, d.id, d.name, hb.level

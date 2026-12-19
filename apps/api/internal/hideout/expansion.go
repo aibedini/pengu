@@ -64,9 +64,10 @@ func (s *Service) Hideouts(ctx context.Context, userID string) (Expansion, error
 	rows, err := s.pool.Query(ctx, `
 		SELECT h.id, h.name, d.id, d.name, d.racket, h.is_home, h.selected_at,
 		       COALESCE((SELECT level FROM hideout_buildings WHERE hideout_id = h.id AND building = 'headquarters'), 0),
-		       EXISTS (SELECT 1 FROM hideout_research r WHERE r.hideout_id = h.id AND r.tech = $2)
+		       EXISTS (SELECT 1 FROM hideout_research r WHERE r.hideout_id = h.id AND r.tech = $2),
+		       (SELECT count(*) FROM hideout_research r WHERE r.hideout_id = h.id AND r.tech IN ($3, $4))
 		  FROM hideouts h JOIN districts d ON d.id = h.district_id
-		 WHERE h.user_id = $1 ORDER BY h.selected_at DESC, h.is_home DESC`, userID, TechFranchise)
+		 WHERE h.user_id = $1 ORDER BY h.selected_at DESC, h.is_home DESC`, userID, TechFranchise, TechEmpire, TechDynasty)
 	if err != nil {
 		return Expansion{}, fmt.Errorf("hideout: list: %w", err)
 	}
@@ -77,9 +78,13 @@ func (s *Service) Hideouts(ctx context.Context, userID string) (Expansion, error
 	for rows.Next() {
 		var h Summary
 		var franchise bool
+		var extra int
 		if err := rows.Scan(&h.ID, &h.Name, &h.DistrictID, &h.DistrictName, &h.Racket, &h.IsHome, &h.SelectedAt,
-			&h.Headquarters, &franchise); err != nil {
+			&h.Headquarters, &franchise, &extra); err != nil {
 			return Expansion{}, err
+		}
+		if h.IsHome {
+			e.Max = MaxHideouts + extra
 		}
 		h.Active = len(e.Hideouts) == 0
 		if h.IsHome && h.Headquarters >= ExpansionMinHQ && franchise {
@@ -87,7 +92,11 @@ func (s *Service) Hideouts(ctx context.Context, userID string) (Expansion, error
 		}
 		e.Hideouts = append(e.Hideouts, h)
 	}
-	e.CanFound = homeReady && len(e.Hideouts) < MaxHideouts
+	e.CanFound = homeReady && len(e.Hideouts) < e.Max
+	// Each new hideout costs more than the last.
+	if n := int64(len(e.Hideouts)); n > 1 {
+		e.Cost = Cost{Fish: ExpansionFish * n, "racket": ExpansionGood * n}
+	}
 	return e, rows.Err()
 }
 
@@ -123,10 +132,10 @@ func (s *Service) Found(ctx context.Context, userID string, districtID int, name
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM hideouts WHERE user_id = $1`, userID).Scan(&count); err != nil {
 		return View{}, err
 	}
-	if count >= MaxHideouts {
+	hl := home.levels()
+	if count >= MaxHideouts+bonuses(hl).Hideouts {
 		return View{}, ErrMaxHideouts
 	}
-	hl := home.levels()
 	if hl[Headquarters] < ExpansionMinHQ || !Researched(hl, TechFranchise) {
 		return View{}, ErrExpansionLocked
 	}
@@ -147,7 +156,8 @@ func (s *Service) Found(ctx context.Context, userID string, districtID int, name
 	if err := s.syncStock(ctx, tx, active, now); err != nil {
 		return View{}, err
 	}
-	cost := Cost{Fish: ExpansionFish, active.racket: ExpansionGood}
+	mult := int64(max(1, count))
+	cost := Cost{Fish: ExpansionFish * mult, active.racket: ExpansionGood * mult}
 	if !CanAfford(active.stock, cost) {
 		return View{}, ErrInsufficientStock
 	}

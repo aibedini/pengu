@@ -18,6 +18,7 @@ const (
 	BranchStreets = "streets" // money and production
 	BranchBrains  = "brains"  // know-how and paperwork
 	BranchDocks   = "docks"   // storage and smuggling
+	BranchMuscle  = "muscle"  // crew, fighting and spying
 )
 
 // Tech is one node of the research tree. Researching it is instant: the
@@ -36,6 +37,11 @@ type Tech struct {
 	KnowhowPct int // know-how production bonus
 	StoragePct int // storage cap bonus
 	CostCutPct int // construction cost reduction, every good
+	AttackPct  int // crew attack bonus
+	DefensePct int // crew defence bonus
+	TimeCutPct int // construction time reduction
+	Protected  int // extra raid-protected goods per kind
+	Hideouts   int // more hideouts allowed
 }
 
 // Tech keys.
@@ -53,6 +59,23 @@ const (
 	TechRefrigeration    = "refrigeration"
 	TechBulkDeals        = "bulk_deals"
 	TechFranchise        = "franchise"
+	TechFence            = "fence"
+	TechBlackMarket      = "black_market"
+	TechPrintingPress    = "printing_press"
+	TechMastermind       = "mastermind_plan"
+	TechEmpire           = "empire"
+	TechDynasty          = "dynasty"
+	TechWatchPosts       = "watch_posts"
+	TechDeepVaults       = "deep_vaults"
+	TechCustomsContacts  = "customs_contacts"
+	TechStreetTraining   = "street_training"
+	TechGetawayCars      = "getaway_cars"
+	TechGunsmith         = "gunsmith"
+	TechFortify          = "fortify"
+	TechWiretap          = "wiretap"
+	TechStreetDoctor     = "street_doctor"
+	TechLegalTeam        = "legal_team"
+	TechIronDiscipline   = "iron_discipline"
 )
 
 // Techs is the research tree in display order (by branch, then depth).
@@ -86,6 +109,44 @@ var Techs = []Tech{
 		Description: "Fish keeps longer on ice. So does everything else.", Effect: "Unlocks cold storage."},
 	{Key: TechBulkDeals, Name: "Bulk deals", Branch: BranchDocks, Cost: 500, Requires: []string{TechRefrigeration},
 		Description: "Buy the whole truck, not the crate.", Effect: "-5% construction cost.", CostCutPct: 5},
+
+	{Key: TechFence, Name: "Fence", Branch: BranchStreets, Cost: 250, Requires: []string{TechProtectionMoney},
+		Description: "A friend who turns hot goods into cold fish.", Effect: "Unlocks the pawn shop."},
+	{Key: TechBlackMarket, Name: "Black market", Branch: BranchStreets, Cost: 1200, Requires: []string{TechCookedBooks, TechFence},
+		Description: "A whole market that does not exist on any map.", Effect: "+15% fish and district-good production.",
+		FishPct: 15, RacketPct: 15},
+	{Key: TechPrintingPress, Name: "Printing press", Branch: BranchBrains, Cost: 450, Requires: []string{TechLedgers},
+		Description: "If you can print it, you can sell it.", Effect: "Unlocks the print shop."},
+	{Key: TechEmpire, Name: "Empire", Branch: BranchBrains, Cost: 1500, Requires: []string{TechFranchise},
+		Description: "One district is a family. Three is an empire.", Effect: "Allows a third hideout.", Hideouts: 1},
+	{Key: TechMastermind, Name: "Mastermind plan", Branch: BranchBrains, Cost: 2000, Requires: []string{TechThinkTank},
+		Description: "A plan so good it has a plan B, C and D.", Effect: "+25% know-how.", KnowhowPct: 25},
+	{Key: TechDynasty, Name: "Dynasty", Branch: BranchBrains, Cost: 3000, Requires: []string{TechEmpire},
+		Description: "The family name outlives everyone in it.", Effect: "Allows a fourth hideout.", Hideouts: 1},
+	{Key: TechWatchPosts, Name: "Watch posts", Branch: BranchDocks, Cost: 120, Requires: []string{TechLooseFloorboards},
+		Description: "A kid on every corner with a whistle.", Effect: "Unlocks the watchtower."},
+	{Key: TechDeepVaults, Name: "Deep vaults", Branch: BranchDocks, Cost: 800, Requires: []string{TechBulkDeals},
+		Description: "Dig down. Then dig some more.", Effect: "+20% storage and +500 raid-protected goods of each kind.",
+		StoragePct: 20, Protected: 500},
+	{Key: TechCustomsContacts, Name: "Customs contacts", Branch: BranchDocks, Cost: 1200, Requires: []string{TechDeepVaults},
+		Description: "The harbour inspector is a cousin now.", Effect: "-10% construction time.", TimeCutPct: 10},
+
+	{Key: TechStreetTraining, Name: "Street training", Branch: BranchMuscle, Cost: 60,
+		Description: "Teach the crew to throw a proper punch.", Effect: "+10% attack. Unlocks the gym.", AttackPct: 10},
+	{Key: TechGetawayCars, Name: "Getaway cars", Branch: BranchMuscle, Cost: 150, Requires: []string{TechStreetTraining},
+		Description: "Nobody catches a penguin in a fast car.", Effect: "Unlocks the garage and drivers."},
+	{Key: TechFortify, Name: "Fortify", Branch: BranchMuscle, Cost: 200, Requires: []string{TechStreetTraining},
+		Description: "Sandbags, steel doors, a dog that never sleeps.", Effect: "+10% defence. Unlocks the bunker and bodyguards.", DefensePct: 10},
+	{Key: TechGunsmith, Name: "Gunsmith", Branch: BranchMuscle, Cost: 250, Requires: []string{TechStreetTraining},
+		Description: "An old penguin who can fix anything that shoots.", Effect: "Unlocks the armory and shooters."},
+	{Key: TechWiretap, Name: "Wiretap", Branch: BranchMuscle, Cost: 300, Requires: []string{TechWatchPosts},
+		Description: "Every phone in the district has a second listener.", Effect: "Unlocks the radio room."},
+	{Key: TechStreetDoctor, Name: "Street doctor", Branch: BranchMuscle, Cost: 350, Requires: []string{TechFortify},
+		Description: "Stitches with no questions.", Effect: "Unlocks the clinic."},
+	{Key: TechLegalTeam, Name: "Legal team", Branch: BranchMuscle, Cost: 400, Requires: []string{TechGunsmith, TechBribery},
+		Description: "Three lawyers, one judge's phone number.", Effect: "Unlocks the law office and lawyers."},
+	{Key: TechIronDiscipline, Name: "Iron discipline", Branch: BranchMuscle, Cost: 900, Requires: []string{TechLegalTeam, TechStreetDoctor},
+		Description: "Nobody runs. Nobody talks.", Effect: "+15% attack and +15% defence.", AttackPct: 15, DefensePct: 15},
 }
 
 // TechSpec returns the tech for key.
@@ -114,6 +175,11 @@ func bonuses(levels Levels) Tech {
 			b.KnowhowPct += t.KnowhowPct
 			b.StoragePct += t.StoragePct
 			b.CostCutPct += t.CostCutPct
+			b.AttackPct += t.AttackPct
+			b.DefensePct += t.DefensePct
+			b.TimeCutPct += t.TimeCutPct
+			b.Protected += t.Protected
+			b.Hideouts += t.Hideouts
 		}
 	}
 	return b

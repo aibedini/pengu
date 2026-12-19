@@ -327,7 +327,17 @@ export type BuildingKey =
   | "smuggler_dock"
   | "night_crew"
   | "cold_storage"
-  | "counting_room";
+  | "counting_room"
+  | "gym"
+  | "garage"
+  | "armory"
+  | "bunker"
+  | "law_office"
+  | "watchtower"
+  | "pawn_shop"
+  | "print_shop"
+  | "radio_room"
+  | "clinic";
 
 export interface BuildingRequirement {
   building: BuildingKey;
@@ -356,7 +366,7 @@ export interface HideoutOption {
   gain: Record<string, number>;
 }
 
-export type TechBranch = "streets" | "brains" | "docks";
+export type TechBranch = "streets" | "brains" | "docks" | "muscle";
 
 export interface Tech {
   key: string;
@@ -411,7 +421,17 @@ export interface Hideout {
   crew: Crew;
 }
 
-export type CrewJob = "fishers" | "runners" | "accountants" | "muscle" | "lookouts";
+export type CrewJob = "fishers" | "runners" | "accountants" | "muscle" | "lookouts" | "shooters" | "bodyguards" | "drivers" | "lawyers";
+
+/** Fighting profile of one crew job (per penguin). */
+export interface CrewUnit {
+  job: CrewJob;
+  attack: number;
+  defense: number;
+  carry: number;
+  building?: BuildingKey;
+  perLevel?: number;
+}
 
 export interface Crew {
   total: number;
@@ -424,6 +444,12 @@ export interface Crew {
   jobs: Record<CrewJob, number>;
   /** Per worker per hour at 100% morale (fishers, runners, accountants). */
   baseYield: Partial<Record<CrewJob, number>>;
+  /** How many a building lets you give each fighting job (absent = no limit). */
+  unitCaps: Partial<Record<CrewJob, number>>;
+  units: CrewUnit[];
+  attackPower: number;
+  defensePower: number;
+  carry: number;
 }
 
 export interface RaidTarget {
@@ -1442,4 +1468,45 @@ export interface NotifySettings {
   push: { available: boolean; publicKey: string; devices: number };
   muted: boolean;
   quiet: boolean;
+}
+
+// --- Computer enemies: street gangs and the weekly district boss ---
+
+export interface NPCResult {
+  won: boolean;
+  chance: number;
+  attackPower: number;
+  defensePower: number;
+  loot: Partial<Record<GoodKey, number>>;
+  crewLost: number;
+}
+
+export interface GangsResponse {
+  level: number;
+  maxLevel: number;
+  wins: number;
+  fights: number;
+  attackPower: number;
+  carry: number;
+  lootPct: number;
+  cleared: boolean;
+  nextAt: string | null;
+  restMinutes: number;
+  winLossPct: number;
+  loseLossPct: number;
+  defensePower?: number;
+  chance?: number;
+  loot?: Partial<Record<GoodKey, number>>;
+}
+
+export interface BossResponse {
+  boss: { id: number; kind: string; districtId: number; week: string; endsAt: string; maxHp: number; hp: number; defeatedAt: string | null };
+  board: { username: string; damage: number; hits: number; reward: number | null }[];
+  me: { damage: number; hits: number; reward: number | null };
+  hitsLeft: number;
+  hitsPerDay: number;
+  hitFish: number;
+  attackPower: number;
+  bossPct: number;
+  pot: number;
 }

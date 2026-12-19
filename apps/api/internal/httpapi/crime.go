@@ -214,8 +214,8 @@ func (s *Server) jailedUntil(ctx context.Context, userID string) *time.Time {
 	return s.readCrime(ctx, userID).JailUntil
 }
 
-// addRaidHeat warms a raider up; best effort.
-func (s *Server) addRaidHeat(ctx context.Context, userID string) {
+// addRaidHeat warms a raider up (less with lawyers); best effort.
+func (s *Server) addRaidHeat(ctx context.Context, userID string, cutPct int) {
 	tx, err := s.store.BeginTx(ctx)
 	if err != nil {
 		return
@@ -226,7 +226,7 @@ func (s *Server) addRaidHeat(ctx context.Context, userID string) {
 	if err != nil {
 		return
 	}
-	c.addHeat(crimeRaidHeat, now)
+	c.addHeat(crimeRaidHeat*(100-cutPct)/100, now)
 	if saveCrime(ctx, tx, userID, c) == nil {
 		_ = tx.Commit(ctx)
 	}

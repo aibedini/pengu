@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Calculator, Eye, Fish, Shield, Smile, Truck, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Calculator, Car, Crosshair, Eye, Fish, Scale, Shield, ShieldCheck, Smile, Swords, Truck, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ApiError, assignCrew, dismissCrew, hireCrew } from "@/lib/api";
 import type { CrewJob, Hideout } from "@/lib/types";
-import { crewText as t, goodName, jobName, num } from "@/lib/fa";
+import { buildingName, crewText as t, goodName, jobAbout, jobName, num } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/game/error-state";
@@ -22,6 +22,10 @@ const JOBS: { key: CrewJob; icon: LucideIcon }[] = [
   { key: "accountants", icon: Calculator },
   { key: "muscle", icon: Shield },
   { key: "lookouts", icon: Eye },
+  { key: "shooters", icon: Crosshair },
+  { key: "bodyguards", icon: ShieldCheck },
+  { key: "drivers", icon: Car },
+  { key: "lawyers", icon: Scale },
 ];
 
 /** Handoff page 11: crew housing, morale, hiring and jobs, with the output they make. */
@@ -42,13 +46,18 @@ export default function CrewPage() {
 function CrewEditor({ hideout, onChanged }: { hideout: Hideout; onChanged: () => Promise<void> }) {
   const shell = useShell();
   const crew = hideout.crew;
-  const [draft, setDraft] = React.useState<Record<CrewJob, number>>({ ...crew.jobs });
+  const [draft, setDraft] = React.useState<Record<CrewJob, number>>(() => {
+    const d = { ...crew.jobs };
+    for (const j of JOBS) d[j.key] = d[j.key] ?? 0;
+    return d;
+  });
   const [hireN, setHireN] = React.useState(Math.min(5, Math.max(0, crew.cap - crew.total)));
   const [pending, setPending] = React.useState(false);
 
   const assigned = Object.values(draft).reduce((a, b) => a + b, 0);
   const idle = crew.total - assigned;
-  const changed = JOBS.some((j) => draft[j.key] !== crew.jobs[j.key]);
+  const changed = JOBS.some((j) => draft[j.key] !== (crew.jobs[j.key] ?? 0));
+  const unit = (job: CrewJob) => crew.units?.find((u) => u.job === job);
   const room = Math.max(0, crew.cap - crew.total);
   const fish = hideout.goods.find((g) => g.key === "fish")?.amount ?? 0;
   const racket = hideout.district.racket;
@@ -139,6 +148,22 @@ function CrewEditor({ hideout, onChanged }: { hideout: Hideout; onChanged: () =>
         )}
       </section>
 
+      {/* Fighting strength */}
+      <section className="grid grid-cols-3 gap-2 text-center" aria-label={t.strength}>
+        {[
+          { icon: Swords, label: t.attack, v: crew.attackPower },
+          { icon: Shield, label: t.defense, v: crew.defensePower },
+          { icon: Truck, label: t.carry, v: crew.carry },
+        ].map(({ icon: I, label, v }) => (
+          <div key={label} className="rounded-xl border border-border bg-surface p-2">
+            <I className="mx-auto size-4 text-gold" aria-hidden />
+            <p className="text-[11px] text-text-muted">{label}</p>
+            <p className="font-bold tabular-nums"><bdi>{num(v ?? 0)}</bdi></p>
+          </div>
+        ))}
+      </section>
+      <p className="text-xs text-text-muted">{t.strengthNote}</p>
+
       {/* Jobs */}
       <section className="flex flex-col gap-2" aria-labelledby="jobs">
         <h2 id="jobs" className="text-sm font-semibold">
@@ -147,7 +172,10 @@ function CrewEditor({ hideout, onChanged }: { hideout: Hideout; onChanged: () =>
         {crew.total === 0 && <p className="text-xs text-text-muted">{t.noCrew}</p>}
         {JOBS.map(({ key, icon: Icon }) => {
           const y = yieldOf(key);
-          const n = draft[key];
+          const n = draft[key] ?? 0;
+          const u = unit(key);
+          const cap = crew.unitCaps?.[key];
+          const locked = cap !== undefined && cap === 0 && (crew.jobs[key] ?? 0) === 0;
           const makes = y ? Math.floor((n * y.n * crew.morale) / 100) : 0;
           return (
             <div
@@ -163,8 +191,16 @@ function CrewEditor({ hideout, onChanged }: { hideout: Hideout; onChanged: () =>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{jobName[key]}</p>
                 <p className="text-xs text-text-muted">
-                  {y ? t.each(num(y.n), y.what) : key === "muscle" ? t.muscle : t.lookouts}
+                  {y ? t.each(num(y.n), y.what) : (jobAbout[key] ?? (key === "muscle" ? t.muscle : t.lookouts))}
                 </p>
+                {u && (u.attack > 0 || u.defense > 0) && (
+                  <p className="text-[11px] text-text-muted">{t.unitStats(num(u.attack), num(u.defense), num(u.carry))}</p>
+                )}
+                {cap !== undefined && u?.building && (
+                  <p className={cn("text-[11px]", locked ? "text-danger" : "text-text-muted")}>
+                    {locked ? t.needsBuilding(buildingName[u.building]) : t.capOf(num(cap), buildingName[u.building])}
+                  </p>
+                )}
                 {y && n > 0 && (
                   <p className="mt-0.5 flex items-center gap-1 text-xs text-success">
                     <Art src={y.art} size={14} /> {t.nowMakes}: <bdi className="tabular-nums">{num(makes)}</bdi>
@@ -176,7 +212,7 @@ function CrewEditor({ hideout, onChanged }: { hideout: Hideout; onChanged: () =>
                 label={jobName[key]}
                 value={n}
                 min={0}
-                max={n + Math.max(0, idle)}
+                max={Math.min(cap ?? Infinity, n + Math.max(0, idle))}
                 onChange={(v) => setDraft({ ...draft, [key]: v })}
               />
             </div>
@@ -191,7 +227,7 @@ function CrewEditor({ hideout, onChanged }: { hideout: Hideout; onChanged: () =>
         >
           <span className={cn("ps-2 text-xs", changed ? "text-gold" : "text-text-muted")}>{changed ? t.unsaved : ""}</span>
           <div className="flex gap-2">
-            <Button variant="ghost" className="min-h-11" disabled={!changed || pending} onClick={() => setDraft({ ...crew.jobs })}>
+            <Button variant="ghost" className="min-h-11" disabled={!changed || pending} onClick={() => setDraft({ ...draft, ...crew.jobs })}>
               {t.reset}
             </Button>
             <Button

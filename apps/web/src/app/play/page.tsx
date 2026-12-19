@@ -31,6 +31,14 @@ const LOTS: [number, number][] = [
   [50, 90],
 ];
 
+/** The back yard: lots 12-21, opened by the newer buildings. */
+const BACK_LOTS: [number, number][] = [
+  [22, 20], [78, 20],
+  [13, 36], [50, 33], [87, 36],
+  [30, 53], [70, 53],
+  [13, 71], [50, 70], [87, 71],
+];
+
 const DECOR: { src: string; x: number; y: number; w: number }[] = [
   { src: "environment/pine_large", x: 6, y: 18, w: 9 },
   { src: "environment/pine_small", x: 92, y: 16, w: 7 },
@@ -47,6 +55,7 @@ export default function SafehousePage() {
   const clientNow = useNow();
   const now = clientNow + offset; // server time
   const [selected, setSelected] = React.useState<number | null>(null);
+  const [yard, setYard] = React.useState<0 | 1>(0);
   const [missions, setMissions] = React.useState<MissionBoard | null>(null);
 
   React.useEffect(() => {
@@ -140,6 +149,22 @@ export default function SafehousePage() {
         <ChevronLeft className="size-4 shrink-0 text-text-muted" aria-hidden />
       </Link>
 
+      {/* Front yard (lots 0-11) and back yard (lots 12-21) */}
+      <div role="tablist" aria-label={t.yards} className="grid grid-cols-2 gap-2">
+        {[t.frontYard, t.backYard].map((label, i) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={yard === i}
+            onClick={() => setYard(i as 0 | 1)}
+            className={cn("min-h-11 rounded-xl border text-sm", yard === i ? "border-gold/60 bg-gold/10 font-semibold" : "border-border bg-surface text-text-muted")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* The yard */}
       <section
         aria-label={t.title}
@@ -168,7 +193,7 @@ export default function SafehousePage() {
           </div>
         ))}
 
-        {LOTS.map(([x, y], slot) => {
+        {(yard === 0 ? LOTS.map(([x, y], i) => [x, y, i] as const) : BACK_LOTS.map(([x, y], i) => [x, y, i + LOTS.length] as const)).map(([x, y, slot]) => {
           const o = m.bySlot.get(slot);
           const underway = q?.slot === slot;
           let state: PlotState = "empty";
