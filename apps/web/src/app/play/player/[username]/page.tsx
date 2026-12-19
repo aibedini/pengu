@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { ApiError, follow, getPlayer, unfollow } from "@/lib/api";
 import type { PlayerResponse } from "@/lib/types";
-import { bountyText, districtName, friendsText as t, shareText, styleText } from "@/lib/fa";
+import { bountyText, districtName, friendsText as t, shareText, styleText, titleText } from "@/lib/fa";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/game/error-state";
 import { Art } from "@/components/play/art";
@@ -66,6 +66,9 @@ export default function PlayerPage() {
         </span>
         <div className="min-w-0 flex-1">
           <p className={cn("truncate text-lg font-bold", nameClass(data.style.nameColor))}><bdi>{p.username}</bdi></p>
+          {data.title && (
+            <p className="text-xs font-semibold text-gold">{titleText.long(data.title.kind, data.title.season)}</p>
+          )}
           <p className="text-xs text-text-muted">
             {t.level(p.level)} • {districtName(p.districtName)}
             {p.activeToday && <> • <span className="text-success">{t.activeToday}</span></>}

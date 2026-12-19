@@ -10,6 +10,7 @@ const frames: Record<string, string> = {
   frame_pass_gold: "ring-4 ring-legendary ring-offset-2 ring-offset-background",
   frame_chest: "ring-2 ring-success ring-offset-1 ring-offset-background",
   frame_explorer: "ring-4 ring-ice ring-offset-2 ring-offset-background",
+  frame_champion: "ring-4 ring-gold ring-offset-4 ring-offset-legendary",
 };
 
 const colors: Record<string, string> = {

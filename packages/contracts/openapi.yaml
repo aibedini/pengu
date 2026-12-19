@@ -2199,6 +2199,14 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/hall-of-fame:
+    get:
+      tags: [progress]
+      summary: 'Hall of fame: top 3 of the last 12 finished seasons, most season titles, best streaks, raid kings and boss slayers'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }

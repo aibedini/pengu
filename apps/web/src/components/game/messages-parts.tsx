@@ -19,7 +19,7 @@ import {
   markNotificationsRead,
   postDistrictChat,
 } from "@/lib/api";
-import type { ChatMessage, Conversation, GameNotification, NotificationKind } from "@/lib/types";
+import type { ChatMessage, Conversation, GameNotification, NotificationKind, ChatLook } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -126,12 +126,14 @@ export function InboxTab() {
 export function FamilyTab() {
   const router = useRouter();
   const [messages, setMessages] = React.useState<ChatMessage[] | null>(null);
+  const [looks, setLooks] = React.useState<Record<string, ChatLook>>({});
   const [error, setError] = React.useState<ApiError | null>(null);
   const lastId = React.useRef(0);
 
   const poll = React.useCallback(async () => {
     try {
       const res = await getDistrictChat(lastId.current);
+      if (res.looks) setLooks((prev) => ({ ...prev, ...res.looks }));
       if (res.messages.length > 0) {
         lastId.current = res.messages[res.messages.length - 1].id;
         setMessages((prev) => {
@@ -182,7 +184,7 @@ export function FamilyTab() {
         <EmptyState icon={Users} title="هنوز کسی چیزی نگفته" description="تو اولین نفر باش و یه سلام بده." />
       ) : (
         <Card className="p-3">
-          <ChatLog messages={messages} showSender />
+          <ChatLog messages={messages} showSender looks={looks} />
         </Card>
       )}
       <div className="sticky bottom-24 bg-background/80 py-2 backdrop-blur">

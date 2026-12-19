@@ -256,7 +256,11 @@ func (s *Server) handleFamilyChat(w http.ResponseWriter, r *http.Request) {
 		writeFamilyError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"messages": msgs})
+	names := make([]string, 0, len(msgs))
+	for _, m := range msgs {
+		names = append(names, m.From)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"messages": msgs, "looks": s.chatLooks(r.Context(), names)})
 }
 
 type familyPostRequest struct {

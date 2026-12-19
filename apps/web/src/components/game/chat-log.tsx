@@ -3,7 +3,9 @@
 import * as React from "react";
 import { SendHorizontal } from "lucide-react";
 
-import type { ChatMessage } from "@/lib/types";
+import type { ChatLook, ChatMessage } from "@/lib/types";
+import { titleText } from "@/lib/fa";
+import { nameClass } from "@/lib/style";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -11,7 +13,7 @@ import { cn } from "@/lib/utils";
 export const MAX_MESSAGE = 500;
 
 /** Chat lines, oldest first, with the sender shown when showSender is set. */
-export function ChatLog({ messages, showSender = false }: { messages: ChatMessage[]; showSender?: boolean }) {
+export function ChatLog({ messages, showSender = false, looks }: { messages: ChatMessage[]; showSender?: boolean; looks?: Record<string, ChatLook> }) {
   const end = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -21,7 +23,14 @@ export function ChatLog({ messages, showSender = false }: { messages: ChatMessag
     <div className="flex flex-col gap-2" aria-live="polite">
       {messages.map((m) => (
         <div key={m.id} className={cn("flex max-w-[85%] flex-col gap-0.5", m.mine ? "self-end items-end" : "self-start")}>
-          {showSender && !m.mine && <span className="px-1 text-[10px] font-medium text-ice">{m.from}</span>}
+          {showSender && !m.mine && (
+            <span className="flex items-center gap-1 px-1 text-[10px] font-medium">
+              <bdi className={cn("text-ice", nameClass(looks?.[m.from]?.nameColor))}>{m.from}</bdi>
+              {looks?.[m.from]?.title && (
+                <span className="rounded-full border border-gold/60 px-1.5 text-[9px] text-gold">{titleText.short[looks[m.from].title!.kind]}</span>
+              )}
+            </span>
+          )}
           <p
             className={cn(
               "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm",

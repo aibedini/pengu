@@ -85,6 +85,12 @@ func (s *Store) CloseSeason(ctx context.Context, season int) ([]string, error) {
 			season, r.user, p.League, p.Division, rank, r.points, rw.Fish, rw.XP, rw.Badge); err != nil {
 			return nil, fmt.Errorf("store: season reward: %w", err)
 		}
+		// The season's champion gets a frame no one can buy.
+		if rank == 1 {
+			if _, err := tx.Exec(ctx, `INSERT INTO player_cosmetics (user_id, key, source) VALUES ($1, 'frame_champion', 'season') ON CONFLICT DO NOTHING`, r.user); err != nil {
+				return nil, fmt.Errorf("store: champion frame: %w", err)
+			}
+		}
 		paid = append(paid, r.user)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE season_closings SET rewards = $2 WHERE season = $1`, season, len(paid)); err != nil {

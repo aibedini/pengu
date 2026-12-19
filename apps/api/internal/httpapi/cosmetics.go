@@ -33,6 +33,7 @@ var cosmeticCatalog = []cosmetic{
 	{"frame_pass_gold", "FRAME", "pass"},
 	{"frame_chest", "FRAME", "chest"},
 	{"frame_explorer", "FRAME", "expedition"},
+	{"frame_champion", "FRAME", "champion"},
 	{"color_ice", "COLOR", "invite"},
 	{"color_gold", "COLOR", "season"},
 	{"color_rose", "COLOR", "event"},

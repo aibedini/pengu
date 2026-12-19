@@ -1244,6 +1244,7 @@ export interface PlayerResponse {
   /** the viewer may put a bounty on this player */
   canBounty: boolean;
   style: PlayerStyle;
+  title?: PlayerTitle | null;
 }
 
 // --- Bounties («جایزه روی سر») ---
@@ -1629,4 +1630,31 @@ export interface ExpeditionsResponse {
   current: Expedition | null;
   history: Expedition[];
   level: number;
+}
+
+export interface PlayerTitle {
+  kind: "champion" | "podium";
+  season: number;
+}
+
+/** What chat shows next to a sender: frame, name colour and title. */
+export interface ChatLook {
+  frame: string | null;
+  nameColor: string | null;
+  title?: PlayerTitle;
+}
+
+export interface FameEntry {
+  rank: number;
+  username: string;
+  value: number;
+  league?: string;
+}
+
+export interface HallOfFame {
+  seasons: { season: number; closedAt: string; top: FameEntry[] }[];
+  titles: FameEntry[];
+  bestStreaks: FameEntry[];
+  raidKings: FameEntry[];
+  bossSlayers: FameEntry[];
 }

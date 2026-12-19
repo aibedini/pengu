@@ -329,7 +329,7 @@ export function kickFromFamily(username: string): Promise<MyFamily> {
   return request<MyFamily>(`/family/members/${encodeURIComponent(username)}/kick`, { method: "POST" });
 }
 
-export function getFamilyChat(after = 0): Promise<{ messages: FamilyChatMessage[] }> {
+export function getFamilyChat(after = 0): Promise<{ messages: FamilyChatMessage[]; looks?: Record<string, import("./types").ChatLook> }> {
   return request<{ messages: FamilyChatMessage[] }>(`/family/chat?after=${after}`);
 }
 
@@ -652,7 +652,7 @@ export function sendMessage(username: string, body: string): Promise<ChatMessage
   });
 }
 
-export function getDistrictChat(after = 0): Promise<{ districtId: number; messages: ChatMessage[] }> {
+export function getDistrictChat(after = 0): Promise<{ districtId: number; messages: ChatMessage[]; looks?: Record<string, import("./types").ChatLook> }> {
   return request(`/district-chat${after ? `?after=${after}` : ""}`);
 }
 
@@ -833,4 +833,8 @@ export function startExpedition(dest: string): Promise<import("./types").Expedit
 
 export function claimExpedition(): Promise<{ reward: import("./types").ExpeditionReward }> {
   return request("/expeditions/claim", { method: "POST" });
+}
+
+export function getHallOfFame(): Promise<import("./types").HallOfFame> {
+  return request("/hall-of-fame");
 }

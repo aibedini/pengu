@@ -925,6 +925,17 @@ it here and in `NotificationKind`.
 - The worker sends `expedition_back` when a trip ends. "What now?" shows `expedition_back` and
   `expedition_idle`. A short story line (`story`, 0–3) is picked for flavour. Never coins.
 
+### Season champion and hall of fame («تالار افتخار»)
+
+- When a season closes, its rank-1 player also gets `frame_champion` (cannot be bought).
+- `GET /hall-of-fame` (screen `/play/hall`): top 3 of the last 12 closed seasons (from
+  `season_rewards`), most season titles, best streaks, raid kings (raids won) and boss slayers (all
+  boss damage). Read-only, from settled results.
+- **Titles:** a player's latest top-3 season gives a title: `champion` (rank 1) or `podium` (2–3).
+  `GET /players/{username}` returns `title`; `GET /district-chat` and `GET /family/chat` return
+  `looks` (username → frame, nameColor, title) so chat shows a «قهرمان» / «سکو» badge and the name
+  colour.
+
 ### Endpoint index (player API)
 
 | Area | Method and path |
@@ -940,6 +951,7 @@ it here and in `NotificationKind`.
 | Crew | PUT /hideout/crew, POST /hideout/crew/hire, POST /hideout/crew/dismiss |
 | Hideouts | GET /hideouts, POST /hideouts, POST /hideouts/{id}/select, POST /hideouts/transfer |
 | Raids | GET /raids, POST /raids/{hideoutId}/scout, POST /raids/{hideoutId}/attack |
+| Hall of fame | GET /hall-of-fame |
 | Expeditions | GET /expeditions, POST /expeditions, POST /expeditions/claim |
 | Vacation | GET /vacation, POST /vacation, POST /vacation/end |
 | Boards and chest | GET /rankings?board=, GET /chest, POST /chest/open |

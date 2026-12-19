@@ -24,7 +24,7 @@ import {
   setFamilyRole,
   topFamilies,
 } from "@/lib/api";
-import type { BuildingKey, FamilyChatMessage, FamilySummary, MyFamily } from "@/lib/types";
+import type { BuildingKey, ChatLook, FamilyChatMessage, FamilySummary, MyFamily } from "@/lib/types";
 import { buildingName, districtName, duration, familyText as t, num } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -553,10 +553,12 @@ function Requests({ mine, setMine }: { mine: MyFamily; setMine: (m: MyFamily) =>
 
 function FamilyChat() {
   const [messages, setMessages] = React.useState<FamilyChatMessage[] | null>(null);
+  const [looks, setLooks] = React.useState<Record<string, ChatLook>>({});
   const lastId = React.useRef(0);
   const poll = React.useCallback(async () => {
     try {
       const r = await getFamilyChat(lastId.current);
+      if (r.looks) setLooks((prev) => ({ ...prev, ...r.looks }));
       if (r.messages.length) lastId.current = r.messages[r.messages.length - 1].id;
       setMessages((prev) => {
         const seen = new Set((prev ?? []).map((m) => m.id));
@@ -594,7 +596,7 @@ function FamilyChat() {
         <p className="rounded-xl border border-border bg-surface p-3 text-sm text-text-muted">{t.chatEmpty}</p>
       ) : (
         <div className="rounded-xl border border-border bg-surface p-3">
-          <ChatLog messages={messages.map((m) => ({ ...m, read: true }))} showSender />
+          <ChatLog messages={messages.map((m) => ({ ...m, read: true }))} showSender looks={looks} />
         </div>
       )}
       <div className="sticky bottom-24 bg-background/80 py-2 backdrop-blur">

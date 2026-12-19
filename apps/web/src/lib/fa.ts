@@ -946,6 +946,7 @@ export const playMore: { title: string; items: { key: string; href: string; name
       { key: "operations", href: "/play/raids", name: "عملیات", about: "دستبرد بزن، جنس بیار." },
       { key: "intelligence", href: "/play/raids?tab=intel", name: "خبرچین‌ها", about: "قبل از دستبرد، خبر بیار." },
       { key: "hideouts", href: "/play/hideouts", name: "مخفیگاه‌های دیگه", about: "پاتوق تو محله‌های دیگه؛ تا چهار تا." },
+      { key: "hall", href: "/play/hall", name: "تالار افتخار", about: "قهرمان‌های هر فصل و رکوردهای شهر." },
       { key: "expeditions", href: "/play/expeditions", name: "سفر پنگوئن", about: "پنگوئنت رو بفرست سفر و دست پر برگرده." },
       { key: "chest", href: "/play/chest", name: "صندوق روزانه", about: "هر روز یه صندوق مجانی. ببین شانست چی میاره." },
       { key: "gangs", href: "/play/gangs", name: "باندهای خیابونی", about: "۳۰ تا باند بی‌صاحب. بزنشون، جنس بیار، برو بعدی." },
@@ -1273,7 +1274,7 @@ export const styleText = {
   wear: "بپوش",
   wearing: "تنته",
   saved: "ظاهرت عوض شد",
-  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", pass: "با پاس طلایی باز می‌شه", event: "با رویدادها باز می‌شه", vip: "تا وقتی ویژه‌ای، مال توئه", chest: "شاید از صندوق روزانه دربیاد", expedition: "شاید تو سفر قطب شمال پیداش کنی" } as Record<string, string>,
+  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", pass: "با پاس طلایی باز می‌شه", event: "با رویدادها باز می‌شه", vip: "تا وقتی ویژه‌ای، مال توئه", chest: "شاید از صندوق روزانه دربیاد", expedition: "شاید تو سفر قطب شمال پیداش کنی", champion: "مال نفر اول هر فصله" } as Record<string, string>,
   names: {
     frame_ice: "قاب یخی",
     frame_gold: "قاب طلایی",
@@ -1285,6 +1286,7 @@ export const styleText = {
     frame_pass_gold: "قاب پاس طلایی",
     frame_chest: "قاب صندوق",
     frame_explorer: "قاب جهانگرد",
+    frame_champion: "قاب قهرمان",
     color_ice: "آبی یخی",
     color_gold: "طلایی",
     color_rose: "سرخ",
@@ -2311,6 +2313,32 @@ export const expeditionText = {
   pick: "کجا بفرستیمش؟",
   note: "سفر کوتاه برای وقتی که زود برمی‌گردی؛ سفر بلند برای شب‌ها. هر بار فقط یه سفر.",
   failed: "نشد. دوباره امتحان کن.",
+};
+
+/** Titles from the hall of fame, next to names in chat and on profiles. */
+export const titleText = {
+  short: { champion: "قهرمان", podium: "سکو" } as Record<string, string>,
+  long: (kind: string, season: number) => (kind === "champion" ? `🏆 قهرمان فصل ${num(season)}` : `🥉 سکوی فصل ${num(season)}`),
+};
+
+/** /play/hall: hall of fame. */
+export const hallText = {
+  title: "تالار افتخار",
+  sub: "اسم‌هایی که شهر یادش نمی‌ره.",
+  seasons: "قهرمان‌های فصل‌ها",
+  season: (n: number) => `فصل ${num(n)}`,
+  points: (n: number) => `${num(n)} امتیاز`,
+  noSeasons: "هنوز هیچ فصلی تموم نشده. شاید اولین قهرمان تو باشی!",
+  titles: "بیشترین قهرمانی",
+  titlesUnit: "بار",
+  bestStreaks: "طولانی‌ترین روزشمار",
+  streakUnit: "روز",
+  raidKings: "شاهان دستبرد",
+  raidUnit: "دستبرد",
+  bossSlayers: "غول‌کش‌ها",
+  bossUnit: "ضربه",
+  empty: "هنوز کسی نیست.",
+  champNote: "نفر اول هر فصل قاب قهرمان می‌گیره و کنار اسمش تو گپ «قهرمان» می‌خوره. نفر دوم و سوم «سکو» می‌گیرن.",
 };
 
 /** /play/chest: the free daily chest. */

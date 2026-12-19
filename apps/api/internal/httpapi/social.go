@@ -97,7 +97,11 @@ func (s *Server) handleDistrictRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, map[string]any{"districtId": district, "messages": msgs})
+	names := make([]string, 0, len(msgs))
+	for _, m := range msgs {
+		names = append(names, m.From)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"districtId": district, "messages": msgs, "looks": s.chatLooks(r.Context(), names)})
 }
 
 // handlePostDistrictRoom implements POST /api/v1/district-chat.
