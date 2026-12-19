@@ -49,6 +49,7 @@ const (
 	todoGang        = "gang"         // the next street gang can be fought
 	todoBoss        = "boss"         // district boss hits left today
 	todoChest       = "chest"        // today's free chest is waiting
+	todoBlocks      = "blocks"       // today's block money can be collected
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped

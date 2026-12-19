@@ -59,7 +59,11 @@ function Row({ e, period, tie }: { e: LeaderboardEntry; period: LeaderboardPerio
         )}
       </span>
       {e.isCurrentUser && e.lastFightId && (
-        <Link href={`/play/battle/result/${e.lastFightId}`} aria-label={t.watch} className="grid size-11 place-items-center rounded-lg hover:bg-surface-elevated">
+        <Link
+          href={`/play/battle/result/${e.lastFightId}`}
+          aria-label={t.watch}
+          className="grid size-11 place-items-center rounded-lg hover:bg-surface-elevated"
+        >
           <PlayCircle className="size-5 text-ice" aria-hidden />
         </Link>
       )}
@@ -80,7 +84,10 @@ export default function PlayLeaderboard() {
 
   React.useEffect(() => {
     let live = true;
-    Promise.all([getLeaderboard(period, limit), getLeaderboardMe(period).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e)))]).then(
+    Promise.all([
+      getLeaderboard(period, limit),
+      getLeaderboardMe(period).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+    ]).then(
       ([b, m]) => {
         if (!live) return;
         // isCurrentUser can be missing on a cached board; match the caller's own row by name too.
@@ -152,75 +159,80 @@ export default function PlayLeaderboard() {
       {board ? (
         <RankBoard board={board} />
       ) : (
-      <>
-      <p className="text-xs text-text-muted">{t.periodNote[period]}</p>
-
-      {failed ? (
-        <ErrorState onRetry={() => { setFailed(false); setReload((n) => n + 1); }} />
-      ) : !entries ? (
-        <LoadingState rows={6} />
-      ) : entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border p-8 text-center">
-          <Trophy className="size-8 text-text-muted" aria-hidden />
-          <p className="font-semibold">{t.empty}</p>
-          <p className="text-sm text-text-muted">{t.emptySub}</p>
-        </div>
-      ) : (
         <>
-          {/* Podium */}
-          {top.length === 3 && (
-            <ol className="grid grid-cols-3 items-end gap-2" aria-label="۳ نفر اول">
-              {[top[1], top[0], top[2]].map((e) => (
-                <li
-                  key={e.username}
-                  className={cn(
-                    "flex flex-col items-center gap-1 rounded-xl border bg-surface p-2 text-center",
-                    e.rank === 1 ? "border-gold/60 pb-5 pt-3" : "border-border",
-                    e.isCurrentUser && "ring-2 ring-ice/60"
-                  )}
-                >
-                  {e.rank === 1 && <Crown className="size-5 text-gold" aria-hidden />}
-                  <Art src={e.rank === 1 ? "portraits/stern" : e.rank === 2 ? "portraits/smile" : "portraits/curious"} size={e.rank === 1 ? 64 : 48} />
-                  <span className={cn("text-lg font-black", PODIUM[e.rank - 1])}>{num(e.rank)}</span>
-                  <bdi className="w-full truncate text-xs font-semibold">{e.username}</bdi>
-                  <span className="text-[11px] tabular-nums text-text-muted">{num(score(e, period))}</span>
-                </li>
-              ))}
-            </ol>
-          )}
+          <p className="text-xs text-text-muted">{t.periodNote[period]}</p>
 
-          <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-            {entries.map((e, i) => {
-              const s = score(e, period);
-              const tie = (i > 0 && score(entries[i - 1], period) === s) || (i + 1 < entries.length && score(entries[i + 1], period) === s);
-              return <Row key={`${e.rank}-${e.username}`} e={e} period={period} tie={tie} />;
-            })}
-          </ol>
-
-          {hasMore && (
-            <Button variant="secondary" className="h-11" onClick={() => setLimit(MAX)}>
-              {t.more}
-            </Button>
-          )}
-
-          {/* My place when outside the list */}
-          {!inList && (
-            <section aria-label={t.yourPlace} className="sticky bottom-24 rounded-xl border border-ice/50 bg-surface-elevated/95 backdrop-blur lg:bottom-4">
-              {me ? (
-                <>
-                  <p className="px-3 pt-2 text-[11px] text-text-muted">{t.outside}</p>
-                  <ol>
-                    <Row e={{ ...me, isCurrentUser: true }} period={period} tie={false} />
-                  </ol>
-                </>
-              ) : (
-                <p className="p-3 text-sm text-text-muted">{t.notRanked}</p>
+          {failed ? (
+            <ErrorState
+              onRetry={() => {
+                setFailed(false);
+                setReload((n) => n + 1);
+              }}
+            />
+          ) : !entries ? (
+            <LoadingState rows={6} />
+          ) : entries.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border p-8 text-center">
+              <Trophy className="size-8 text-text-muted" aria-hidden />
+              <p className="font-semibold">{t.empty}</p>
+              <p className="text-sm text-text-muted">{t.emptySub}</p>
+            </div>
+          ) : (
+            <>
+              {/* Podium */}
+              {top.length === 3 && (
+                <ol className="grid grid-cols-3 items-end gap-2" aria-label="۳ نفر اول">
+                  {[top[1], top[0], top[2]].map((e) => (
+                    <li
+                      key={e.username}
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-xl border bg-surface p-2 text-center",
+                        e.rank === 1 ? "border-gold/60 pb-5 pt-3" : "border-border",
+                        e.isCurrentUser && "ring-2 ring-ice/60"
+                      )}
+                    >
+                      {e.rank === 1 && <Crown className="size-5 text-gold" aria-hidden />}
+                      <Art src={e.rank === 1 ? "portraits/stern" : e.rank === 2 ? "portraits/smile" : "portraits/curious"} size={e.rank === 1 ? 64 : 48} />
+                      <span className={cn("text-lg font-black", PODIUM[e.rank - 1])}>{num(e.rank)}</span>
+                      <bdi className="w-full truncate text-xs font-semibold">{e.username}</bdi>
+                      <span className="text-[11px] tabular-nums text-text-muted">{num(score(e, period))}</span>
+                    </li>
+                  ))}
+                </ol>
               )}
-            </section>
+
+              <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                {entries.map((e, i) => {
+                  const s = score(e, period);
+                  const tie = (i > 0 && score(entries[i - 1], period) === s) || (i + 1 < entries.length && score(entries[i + 1], period) === s);
+                  return <Row key={`${e.rank}-${e.username}`} e={e} period={period} tie={tie} />;
+                })}
+              </ol>
+
+              {hasMore && (
+                <Button variant="secondary" className="h-11" onClick={() => setLimit(MAX)}>
+                  {t.more}
+                </Button>
+              )}
+
+              {/* My place when outside the list */}
+              {!inList && (
+                <section aria-label={t.yourPlace} className="sticky bottom-24 rounded-xl border border-ice/50 bg-surface-elevated/95 backdrop-blur lg:bottom-4">
+                  {me ? (
+                    <>
+                      <p className="px-3 pt-2 text-[11px] text-text-muted">{t.outside}</p>
+                      <ol>
+                        <Row e={{ ...me, isCurrentUser: true }} period={period} tie={false} />
+                      </ol>
+                    </>
+                  ) : (
+                    <p className="p-3 text-sm text-text-muted">{t.notRanked}</p>
+                  )}
+                </section>
+              )}
+            </>
           )}
         </>
-      )}
-      </>
       )}
     </div>
   );

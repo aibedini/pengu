@@ -338,6 +338,11 @@ func (s *Server) mountFamilyRoutes(r chi.Router) {
 		r.Post("/family/chat", s.handleFamilyPost)
 		r.Post("/family/help", s.handleAskFamilyHelp)
 		r.Post("/family/help/{id}", s.handleGiveFamilyHelp)
+		r.Post("/family/pacts/{id}/accept", s.handlePact(true))
+		r.Delete("/family/pacts/{id}", s.handlePact(false))
+		r.Get("/family/blocks", s.handleFamilyBlocks)
+		r.Post("/family/blocks/claim", s.handleClaimBlocks)
+		r.Post("/families/{id}/pact", s.handleProposePact)
 		r.Get("/families", s.handleListFamilies)
 		r.Get("/families/top", s.handleTopFamilies)
 		r.Post("/families", s.handleCreateFamily)
@@ -348,4 +353,110 @@ func (s *Server) mountFamilyRoutes(r chi.Router) {
 		r.Delete("/friends/{username}", s.handleUnfollow)
 		r.Get("/players/{username}", s.handlePlayer)
 	})
+}
+
+// Pacts and blocks.
+
+// CodePactExists, CodeTooManyPacts, CodeNoBlocks, CodeBlocksClaimed and
+// CodeAllied are the error codes of pacts, blocks and allied raids.
+const (
+	CodePactExists    = "PACT_EXISTS"
+	CodeTooManyPacts  = "TOO_MANY_PACTS"
+	CodeNoBlocks      = "NO_BLOCKS"
+	CodeBlocksClaimed = "ALREADY_CLAIMED"
+	CodeAllied        = "ALLIED_FAMILY"
+)
+
+func writePactError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, family.ErrPactSelf):
+		writeError(w, http.StatusBadRequest, CodeInvalidRequest, "that is your own family")
+	case errors.Is(err, family.ErrPactExists):
+		writeError(w, http.StatusConflict, CodePactExists, "a pact or request already exists")
+	case errors.Is(err, family.ErrTooManyPact):
+		writeError(w, http.StatusConflict, CodeTooManyPacts, "too many pacts")
+	case errors.Is(err, family.ErrNoBlocks):
+		writeError(w, http.StatusConflict, CodeNoBlocks, "your family holds no blocks this week")
+	case errors.Is(err, family.ErrBlocksClaimed):
+		writeError(w, http.StatusConflict, CodeBlocksClaimed, "already collected today")
+	default:
+		writeFamilyError(w, err)
+	}
+}
+
+// POST /families/{id}/pact
+func (s *Server) handleProposePact(w http.ResponseWriter, r *http.Request) {
+	user := UserFromContext(r.Context())
+	if s.familyLimited(w, user.ID) {
+		return
+	}
+	id := chi.URLParam(r, "id")
+	if !isUUID(id) {
+		writeError(w, http.StatusNotFound, CodeNotFound, "not found")
+		return
+	}
+	if err := s.family.ProposePact(r.Context(), user.ID, id); err != nil {
+		writePactError(w, err)
+		return
+	}
+	s.handleMyFamily(w, r)
+}
+
+// POST /family/pacts/{id}/accept and DELETE /family/pacts/{id}
+func (s *Server) handlePact(accept bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		user := UserFromContext(r.Context())
+		if s.familyLimited(w, user.ID) {
+			return
+		}
+		id := chi.URLParam(r, "id")
+		if !isUUID(id) {
+			writeError(w, http.StatusNotFound, CodeNotFound, "not found")
+			return
+		}
+		var err error
+		if accept {
+			err = s.family.AcceptPact(r.Context(), user.ID, id)
+		} else {
+			err = s.family.EndPact(r.Context(), user.ID, id)
+		}
+		if err != nil {
+			writePactError(w, err)
+			return
+		}
+		s.handleMyFamily(w, r)
+	}
+}
+
+// GET /family/blocks
+func (s *Server) handleFamilyBlocks(w http.ResponseWriter, r *http.Request) {
+	user := UserFromContext(r.Context())
+	b, err := s.family.DistrictBlocksOf(r.Context(), user.ID)
+	if err != nil {
+		writePactError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
+}
+
+// POST /family/blocks/claim
+func (s *Server) handleClaimBlocks(w http.ResponseWriter, r *http.Request) {
+	user := UserFromContext(r.Context())
+	if s.familyLimited(w, user.ID) {
+		return
+	}
+	fish, err := s.family.ClaimBlocks(r.Context(), user.ID)
+	if err != nil {
+		writePactError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"fish": fish})
+}
+
+func (s *Server) blockTodo(ctx context.Context, userID string) []todoItem {
+	b, err := s.family.DistrictBlocksOf(ctx, userID)
+	if err != nil || b.Held == 0 || b.ClaimedDay {
+		return nil
+	}
+	return []todoItem{{Key: todoBlocks, Href: "/play/family", Count: b.Held * b.FishPer, rank: 60}}
 }

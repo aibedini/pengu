@@ -39,6 +39,7 @@ var (
 	ErrRaidCooldown = errors.New("hideout: your crew is still recovering from the last raid")
 	ErrNoMuscle     = errors.New("hideout: assign muscle first")
 	ErrNoLookouts   = errors.New("hideout: assign lookouts first")
+	ErrRaidAllied   = errors.New("hideout: your families have a pact")
 )
 
 // RaidCooldownError carries when the next raid is allowed.
@@ -297,6 +298,9 @@ func (s *Service) Scout(ctx context.Context, userID, targetID, mission string) (
 	if err := targetRule(me, them); err != nil {
 		return Scout{}, err
 	}
+	if allied(ctx, tx, me.userID, them.userID) {
+		return Scout{}, ErrRaidAllied
+	}
 	if me.crew.Lookouts < m.Lookouts {
 		return Scout{}, ErrNoLookouts
 	}
@@ -384,6 +388,9 @@ func (s *Service) Raid(ctx context.Context, userID, targetID string) (RaidResult
 	}
 	if err := targetRule(me, them); err != nil {
 		return RaidResult{}, err
+	}
+	if allied(ctx, tx, me.userID, them.userID) {
+		return RaidResult{}, ErrRaidAllied
 	}
 	ml := me.levels()
 	if AttackPower(me.crew, ml) < 1 {
@@ -498,6 +505,10 @@ func (s *Service) RaidBoard(ctx context.Context, userID string) (RaidStatus, err
 			  JOIN hideout_buildings hb ON hb.hideout_id = h.id AND hb.building = 'headquarters'
 			 WHERE h.user_id <> $1 AND h.district_id <> $2 AND hb.level >= $3 AND hb.level >= $4
 			   AND (h.shield_until IS NULL OR h.shield_until <= now())
+			   AND NOT EXISTS (SELECT 1 FROM family_pacts p
+			         JOIN family_members fa ON fa.user_id = $1 JOIN family_members fb ON fb.user_id = h.user_id
+			        WHERE p.status = 'ACTIVE' AND ((p.from_family = fa.family_id AND p.to_family = fb.family_id)
+			           OR (p.from_family = fb.family_id AND p.to_family = fa.family_id)))
 			 ORDER BY abs(hb.level - $5), h.id
 			 LIMIT $6`, userID, v.DistrictID, RaidMinHQ, hq-RaidHQBelow, hq, targetListLimit)
 		if err != nil {
@@ -574,4 +585,17 @@ func (s *Service) RaidBoard(ctx context.Context, userID string) (RaidStatus, err
 		st.ScoutReports = append(st.ScoutReports, sc)
 	}
 	return st, rows.Err()
+}
+
+// allied reports whether two players' families have an active pact.
+func allied(ctx context.Context, tx pgx.Tx, a, b string) bool {
+	var ok bool
+	_ = tx.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM family_pacts p
+		  JOIN family_members fa ON fa.user_id = $1
+		  JOIN family_members fb ON fb.user_id = $2
+		 WHERE p.status = 'ACTIVE'
+		   AND ((p.from_family = fa.family_id AND p.to_family = fb.family_id)
+		     OR (p.from_family = fb.family_id AND p.to_family = fa.family_id)))`, a, b).Scan(&ok)
+	return ok
 }

@@ -722,6 +722,7 @@ export type NotificationKind =
   | "boss_defeated"
   | "pact_request"
   | "pact_accepted"
+  | "pact_ended"
   | "expedition_back"
   | "comeback_gift";
 
@@ -1098,7 +1099,8 @@ export interface TutorialFight {
 }
 
 /** Player-made families («باند» on screen). */
-export type FamilyRole = "BOSS" | "UNDERBOSS" | "MEMBER";
+export type FamilyRole = "BOSS" | "UNDERBOSS" | "RECRUITER" | "DIPLOMAT" | "MEMBER";
+export type FamilyPerm = "requests" | "kick" | "settings" | "roles" | "pacts";
 
 export interface FamilySummary {
   id: string;
@@ -1148,6 +1150,25 @@ export interface MyFamily {
   canFound: boolean;
   foundLevel: number;
   myRequests: string[];
+  perms?: FamilyPerm[];
+  pacts?: FamilyPact[];
+}
+
+export interface FamilyPact {
+  id: string;
+  family: { id: string; name: string; tag: string };
+  status: "PENDING" | "ACTIVE";
+  incoming: boolean;
+  since: string;
+}
+
+export interface FamilyBlocks {
+  week: string;
+  blocks: { block: number; family: { id: string; name: string; tag: string } | null; mine: boolean }[];
+  held: number;
+  fishPerBlock: number;
+  claimedToday: boolean;
+  changesAt: string;
 }
 
 export interface FamilyChatMessage {

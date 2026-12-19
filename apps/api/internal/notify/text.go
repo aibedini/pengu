@@ -96,6 +96,12 @@ func Render(kind string, p map[string]any) (Message, bool) {
 		return Message{"یه جاسوس گرفتیم 👀", fmt.Sprintf("دیده‌بان‌هات یه جاسوس از طرف %s گرفتن.", str(p, "from")), "/play/raids"}, true
 	case "sabotaged":
 		return Message{"تو مخفیگاهت خرابکاری شد 🔧", fmt.Sprintf("آدمای %s دفاعت رو یه ساعت ضعیف کردن. حواست باشه، شاید بخوان دستبرد بزنن.", str(p, "from")), "/play/raids"}, true
+	case "pact_request":
+		return Message{"پیشنهاد پیمان 🤝", fmt.Sprintf("باند %s می‌خواد با باندتون پیمان ببنده.", str(p, "family")), "/play/family?tab=turf"}, true
+	case "pact_accepted":
+		return Message{"پیمان بسته شد 🤝", fmt.Sprintf("باند %s پیمان رو قبول کرد. دیگه به هم دستبرد نمی‌زنید.", str(p, "family")), "/play/family?tab=turf"}, true
+	case "pact_ended":
+		return Message{"پیمان شکست 💔", fmt.Sprintf("باند %s پیمانش رو با شما شکست.", str(p, "family")), "/play/family?tab=turf"}, true
 	case "fight_result":
 		switch str(p, "result") {
 		case "WIN":
@@ -130,8 +136,6 @@ func Render(kind string, p map[string]any) (Message, bool) {
 		return Message{"رئیس محله اومده 👹", "رئیس این هفته‌ی محله پیداش شد. با هم‌محله‌ای‌ها بزنیدش.", "/play/boss"}, true
 	case "boss_defeated":
 		return Message{"رئیس محله زمین خورد! 🎉", "جایزه‌ت آماده‌ست. بیا بگیرش.", "/play/boss"}, true
-	case "pact_request":
-		return Message{"یه باند پیمان می‌خواد 🤝", fmt.Sprintf("باند %s می‌خواد با شما پیمان ببنده.", str(p, "family")), "/play/family"}, true
 	case "expedition_back":
 		return Message{"پنگوئنت برگشت 🧭", "از سفر برگشته و دست پر اومده. بیا سوغاتی‌ش رو بگیر.", "/play/expeditions"}, true
 	case "lock_soon":

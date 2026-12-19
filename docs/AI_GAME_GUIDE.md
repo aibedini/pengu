@@ -705,8 +705,10 @@ it here and in `NotificationKind`.
   always «باند», because «خانواده» already means one player's own family. Code, API and tables say
   `family`.
 - Found one from level 3 (`POST /families`), name 3-24 characters, tag 2-4 letters or digits,
-  open (anyone joins) or closed (join requests that the boss or an underboss accepts). Roles: one
-  BOSS, up to 2 UNDERBOSS, MEMBER. A boss must hand over before leaving; a boss alone closes it.
+  open (anyone joins) or closed (join requests that an officer accepts). Roles and what they may do
+  (`perms` in `GET /family`): BOSS (everything), up to 2 UNDERBOSS (requests, kick members,
+  settings, pacts), up to 3 RECRUITER («عضوگیر», requests), up to 2 DIPLOMAT («سفیر», pacts),
+  MEMBER. Only the boss changes roles. A boss must hand over before leaving; a boss alone closes it.
 - Members must have their **home** hideout in the family's district. `POST /hideout/district`
   answers 409 `LEAVE_FAMILY_FIRST` while the player is in a family.
 - **Chat:** `GET/POST /family/chat` (poll every 10 s while visible).
@@ -716,11 +718,21 @@ it here and in `NotificationKind`.
   touches coins. Open help requests show on the "what now?" list (`family_help`).
 - **Week score** (Monday to Sunday, per member): night win 3, night draw 1, street win 1, raid won 2,
   help given 1. `GET /families/top` ranks the city's families by the sum.
+- **Pacts** («پیمان»): `POST /families/{id}/pact` asks, `POST /family/pacts/{id}/accept` accepts,
+  `DELETE /family/pacts/{id}` declines, takes back or ends. At most 3 per family (409
+  `TOO_MANY_PACTS`, `PACT_EXISTS`). Members of pact families cannot raid or spy on each other (409
+  `ALLIED_FAMILY`) and do not show as raid targets. Alerts `pact_request`, `pact_accepted`,
+  `pact_ended` go to officers who may handle pacts.
+- **Blocks** («بلوک‌های محله»): every district has 6 blocks. On the first read of a week, the three
+  families of the district with the best week score **last week** take 3, 2 and 1 blocks; the rest
+  stay empty. Every member of a holding family may collect 60 fish per block once a game day
+  (`GET /family/blocks`, `POST /family/blocks/claim`; 409 `NO_BLOCKS` / `ALREADY_CLAIMED`). Shows on
+  the "what now?" list (`blocks`). Fish only.
 - Notifications: `family_request` (to officers), `family_joined` (to everyone in the family),
   `family_kicked`, `family_help` (`from`, `seconds`). All link to `/family`, help to `/hideout`.
 - Screen: `/play/family` (More → «باند»): not in a family → why, district list with join/ask, create
   form or the level-3 note, the week's best; in a family → header with tag, rank and role, tabs
-  members / chat / help / requests (officers) / best (`?tab=`).
+  members / chat / help / heist / turf (blocks and pacts) / requests (officers) / best (`?tab=`).
 
 ### Friends and blood rivals («رفیق‌ها و دشمن‌های خونی»)
 

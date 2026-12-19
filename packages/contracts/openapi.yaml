@@ -2107,6 +2107,52 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/families/{id}/pact:
+    post:
+      tags: [family]
+      summary: 'Ask another family for a pact (officers with the pacts permission). 409 PACT_EXISTS / TOO_MANY_PACTS'
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/pacts/{id}/accept:
+    post:
+      tags: [family]
+      summary: 'Accept a pact your family was asked for'
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/pacts/{id}:
+    delete:
+      tags: [family]
+      summary: 'Decline, take back or end a pact'
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/blocks:
+    get:
+      tags: [family]
+      summary: 'This week''s six blocks of the family''s district, how many you hold and if today''s fish is collected'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/family/blocks/claim:
+    post:
+      tags: [family]
+      summary: 'Collect today''s block fish (60 per block held). 409 NO_BLOCKS / ALREADY_CLAIMED'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }

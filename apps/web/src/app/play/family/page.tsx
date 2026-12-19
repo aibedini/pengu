@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Crown, Hammer, HandHelping, LogOut, MessageCircle, Search, Siren, Trophy, UserCheck, Users } from "lucide-react";
+import { Crown, Hammer, HandHelping, LogOut, MapPinned, MessageCircle, Search, Siren, Trophy, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -29,6 +29,7 @@ import { buildingName, districtName, duration, familyText as t, num } from "@/li
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FamilyHeist } from "@/components/play/family-heist";
+import { FamilyTurf } from "@/components/play/family-turf";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/game/error-state";
 import { ChatComposer, ChatLog } from "@/components/game/chat-log";
@@ -256,18 +257,19 @@ function TopFamilies({ highlight }: { highlight?: string }) {
 
 // ---------- In a family ----------
 
-type Tab = "members" | "chat" | "help" | "heist" | "requests" | "top";
+type Tab = "members" | "chat" | "help" | "heist" | "turf" | "requests" | "top";
 
 function InFamily({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFamily) => void; reload: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
   const f = mine.family!;
-  const officer = mine.role === "BOSS" || mine.role === "UNDERBOSS";
+  const officer = mine.perms ? mine.perms.includes("requests") : mine.role === "BOSS" || mine.role === "UNDERBOSS";
   const tabs: { key: Tab; label: string; icon: typeof Users; badge?: number }[] = [
     { key: "members", label: t.tabs.members, icon: Users },
     { key: "chat", label: t.tabs.chat, icon: MessageCircle },
     { key: "help", label: t.tabs.help, icon: HandHelping, badge: mine.help.filter((h) => !h.mine && !h.helped).length },
     { key: "heist", label: t.tabs.heist, icon: Siren },
+    { key: "turf", label: t.tabs.turf, icon: MapPinned, badge: (mine.pacts ?? []).filter((p) => p.incoming && p.status === "PENDING").length },
     ...(officer ? [{ key: "requests" as Tab, label: t.tabs.requests, icon: UserCheck, badge: mine.requests.length }] : []),
     { key: "top", label: t.tabs.top, icon: Trophy },
   ];
@@ -313,6 +315,7 @@ function InFamily({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFa
       {tab === "chat" && <FamilyChat />}
       {tab === "help" && <Help mine={mine} setMine={setMine} reload={reload} />}
       {tab === "heist" && <FamilyHeist />}
+      {tab === "turf" && <FamilyTurf mine={mine} setMine={setMine} />}
       {tab === "requests" && officer && <Requests mine={mine} setMine={setMine} />}
       {tab === "top" && <TopFamilies highlight={f.id} />}
     </>
@@ -325,7 +328,9 @@ function Members({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFam
   const [open, setOpen] = React.useState(mine.family!.open);
   const [confirm, setConfirm] = React.useState<string | null>(null);
   const boss = mine.role === "BOSS";
-  const officer = boss || mine.role === "UNDERBOSS";
+  const canKick = mine.perms ? mine.perms.includes("kick") : boss || mine.role === "UNDERBOSS";
+  const canSettings = mine.perms ? mine.perms.includes("settings") : boss || mine.role === "UNDERBOSS";
+  const officer = canKick || boss;
 
   const act = async (fn: () => Promise<MyFamily>, ok?: string) => {
     setBusy(true);
@@ -361,22 +366,29 @@ function Members({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFam
             </div>
             {!m.me && officer && m.role !== "BOSS" && (boss || m.role === "MEMBER") && (
               <div className="flex flex-wrap gap-2">
-                {boss && m.role !== "UNDERBOSS" && (
-                  <Button size="sm" variant="secondary" className="min-h-11" disabled={busy} onClick={() => act(() => setFamilyRole(m.username, "UNDERBOSS"))}>
-                    {t.makeUnder}
-                  </Button>
-                )}
-                {boss && m.role === "UNDERBOSS" && (
-                  <Button size="sm" variant="secondary" className="min-h-11" disabled={busy} onClick={() => act(() => setFamilyRole(m.username, "MEMBER"))}>
-                    {t.makeMember}
-                  </Button>
+                {boss && (
+                  <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-2 text-xs">
+                    <span className="text-text-muted">{t.setRole}</span>
+                    <select
+                      className="min-h-9 rounded-md bg-background px-1 text-xs"
+                      value={m.role}
+                      disabled={busy}
+                      onChange={(e) => act(() => setFamilyRole(m.username, e.target.value))}
+                    >
+                      {(["UNDERBOSS", "RECRUITER", "DIPLOMAT", "MEMBER"] as const).map((r) => (
+                        <option key={r} value={r}>
+                          {t.role[r]} · {t.roleAbout[r]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 )}
                 {boss && (
                   <Button size="sm" variant="secondary" className="min-h-11" disabled={busy} onClick={() => act(() => setFamilyRole(m.username, "BOSS"))}>
                     {t.makeBoss}
                   </Button>
                 )}
-                {confirm === m.username ? (
+                {!canKick ? null : confirm === m.username ? (
                   <Button size="sm" variant="danger" className="min-h-11" disabled={busy} onClick={() => act(() => kickFromFamily(m.username))}>
                     {t.kickConfirm(m.username)}
                   </Button>
@@ -391,7 +403,7 @@ function Members({ mine, setMine, reload }: { mine: MyFamily; setMine: (m: MyFam
         ))}
       </ul>
 
-      {officer && (
+      {canSettings && (
         <form
           className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3"
           onSubmit={(e) => {

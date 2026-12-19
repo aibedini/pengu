@@ -115,6 +115,8 @@ func writeRaidError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusConflict, CodeRaidTarget, err.Error())
 	case errors.Is(err, hideout.ErrRaidShielded):
 		writeError(w, http.StatusConflict, CodeRaidShielded, "that hideout is under protection")
+	case errors.Is(err, hideout.ErrRaidAllied):
+		writeError(w, http.StatusConflict, CodeAllied, "your families have a pact")
 	case errors.Is(err, hideout.ErrNoMuscle), errors.Is(err, hideout.ErrNoLookouts):
 		writeError(w, http.StatusConflict, CodeNoCrew, err.Error())
 	case errors.Is(err, hideout.ErrInsufficientStock):

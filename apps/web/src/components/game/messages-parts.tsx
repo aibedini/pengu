@@ -235,6 +235,7 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   boss_defeated: Medal,
   pact_request: Users,
   pact_accepted: Users,
+  pact_ended: Users,
   expedition_back: Medal,
   comeback_gift: Medal,
 };
@@ -355,6 +356,8 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `رئیس محله زمین خورد! ${num(Number(p.fish))} ماهی سهم تو شد`, href: "/play/boss" };
     case "pact_request":
       return { text: `باند ${p.family} می‌خواد با باندت پیمان ببنده`, href: "/family" };
+    case "pact_ended":
+      return { text: `باند ${p.family} پیمانش رو با شما شکست`, href: "/family" };
     case "pact_accepted":
       return { text: `باند ${p.family} پیمان رو قبول کرد. دیگه به هم دستبرد نمی‌زنید`, href: "/family" };
     case "expedition_back":

@@ -43,6 +43,9 @@ const (
 	RoleBoss      = "BOSS"
 	RoleUnderboss = "UNDERBOSS"
 	RoleMember    = "MEMBER"
+	// RoleRecruiter answers join requests; RoleDiplomat handles pacts.
+	RoleRecruiter = "RECRUITER"
+	RoleDiplomat  = "DIPLOMAT"
 )
 
 // Errors (the API maps them to codes).
@@ -132,6 +135,8 @@ type HelpRequest struct {
 type Mine struct {
 	Family      *Summary      `json:"family"`
 	Role        string        `json:"role,omitempty"`
+	Perms       []string      `json:"perms"`
+	Pacts       []Pact        `json:"pacts"`
 	Members     []Member      `json:"members"`
 	Requests    []Request     `json:"requests"`
 	Help        []HelpRequest `json:"help"`
@@ -317,7 +322,7 @@ func (s *Service) Join(ctx context.Context, userID, familyID string) (bool, erro
 			INSERT INTO notifications (user_id, kind, payload)
 			SELECT fm.user_id, 'family_request', jsonb_build_object('from', u.username)
 			  FROM family_members fm, users u
-			 WHERE fm.family_id = $1 AND fm.role IN ('BOSS', 'UNDERBOSS') AND u.id = $2`, familyID, userID); err != nil {
+			 WHERE fm.family_id = $1 AND fm.role IN ('BOSS', 'UNDERBOSS', 'RECRUITER') AND u.id = $2`, familyID, userID); err != nil {
 			return false, err
 		}
 		return false, tx.Commit(ctx)
@@ -362,12 +367,12 @@ func (s *Service) CancelRequest(ctx context.Context, userID, familyID string) er
 }
 
 // officer loads the caller's family with a row lock and checks the role.
-func officer(ctx context.Context, tx pgx.Tx, userID string, bossOnly bool) (string, string, error) {
+func officer(ctx context.Context, tx pgx.Tx, userID string, perm string) (string, string, error) {
 	fid, role, err := membership(ctx, tx, userID, true)
 	if err != nil {
 		return "", "", err
 	}
-	if role == RoleMember || (bossOnly && role != RoleBoss) {
+	if !Can(role, perm) {
 		return "", "", ErrNotAllowed
 	}
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM families WHERE id = $1 FOR UPDATE`, fid); err != nil {
@@ -392,7 +397,7 @@ func (s *Service) Answer(ctx context.Context, userID, username string, accept bo
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	fid, _, err := officer(ctx, tx, userID, false)
+	fid, _, err := officer(ctx, tx, userID, PermRequests)
 	if err != nil {
 		return err
 	}
@@ -456,7 +461,7 @@ func (s *Service) Leave(ctx context.Context, userID string) error {
 // SetRole changes a member's role (boss only). Making someone BOSS hands
 // the family over: the old boss becomes underboss.
 func (s *Service) SetRole(ctx context.Context, userID, username, role string) error {
-	if role != RoleBoss && role != RoleUnderboss && role != RoleMember {
+	if _, ok := roleCaps[role]; !ok && role != RoleBoss && role != RoleMember {
 		return ErrNotAllowed
 	}
 	tx, err := s.pool.Begin(ctx)
@@ -464,7 +469,7 @@ func (s *Service) SetRole(ctx context.Context, userID, username, role string) er
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	fid, _, err := officer(ctx, tx, userID, true)
+	fid, _, err := officer(ctx, tx, userID, PermRoles)
 	if err != nil {
 		return err
 	}
@@ -479,12 +484,12 @@ func (s *Service) SetRole(ctx context.Context, userID, username, role string) er
 	if err := tx.QueryRow(ctx, `SELECT family_id FROM family_members WHERE user_id = $1`, who).Scan(&theirFamily); err != nil || theirFamily != fid {
 		return ErrNotFound
 	}
-	if role == RoleUnderboss {
+	if limit, ok := roleCaps[role]; ok {
 		var n int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM family_members WHERE family_id = $1 AND role = 'UNDERBOSS' AND user_id <> $2`, fid, who).Scan(&n); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM family_members WHERE family_id = $1 AND role = $3 AND user_id <> $2`, fid, who, role).Scan(&n); err != nil {
 			return err
 		}
-		if n >= MaxUnderbosses {
+		if n >= limit {
 			return ErrTooManyUnderbosses
 		}
 	}
@@ -506,7 +511,7 @@ func (s *Service) Kick(ctx context.Context, userID, username string) error {
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	fid, myRole, err := officer(ctx, tx, userID, false)
+	fid, myRole, err := officer(ctx, tx, userID, PermKick)
 	if err != nil {
 		return err
 	}
@@ -541,7 +546,7 @@ func (s *Service) Settings(ctx context.Context, userID string, open bool, motto 
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	fid, _, err := officer(ctx, tx, userID, false)
+	fid, _, err := officer(ctx, tx, userID, PermSettings)
 	if err != nil {
 		return err
 	}
@@ -643,7 +648,7 @@ func (s *Service) Mine(ctx context.Context, userID string) (Mine, error) {
 		SELECT m.user_id, u.username, m.role, COALESCE(ps.level, 1), `+scoreOf("m.user_id", 2)+`, m.joined_at
 		  FROM family_members m JOIN users u ON u.id = m.user_id LEFT JOIN player_stats ps ON ps.user_id = m.user_id
 		 WHERE m.family_id = $1
-		 ORDER BY CASE m.role WHEN 'BOSS' THEN 0 WHEN 'UNDERBOSS' THEN 1 ELSE 2 END, 5 DESC, m.joined_at`, fid, week)
+		 ORDER BY CASE m.role WHEN 'BOSS' THEN 0 WHEN 'UNDERBOSS' THEN 1 WHEN 'MEMBER' THEN 3 ELSE 2 END, 5 DESC, m.joined_at`, fid, week)
 	if err != nil {
 		return m, err
 	}
@@ -661,7 +666,11 @@ func (s *Service) Mine(ctx context.Context, userID string) (Mine, error) {
 	f.Members = len(m.Members)
 	m.Family = &f
 
-	if role != RoleMember {
+	m.Perms = Perms(role)
+	if m.Pacts, err = s.pacts(ctx, fid); err != nil {
+		return m, err
+	}
+	if Can(role, PermRequests) {
 		rows, err := s.pool.Query(ctx, `
 			SELECT u.username, COALESCE(ps.level, 1), r.created_at FROM family_requests r
 			  JOIN users u ON u.id = r.user_id LEFT JOIN player_stats ps ON ps.user_id = r.user_id

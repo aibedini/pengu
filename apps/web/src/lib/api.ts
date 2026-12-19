@@ -790,3 +790,23 @@ export function getChest(): Promise<import("./types").ChestState> {
 export function openChest(): Promise<{ reward: import("./types").ChestReward; nextAt: string }> {
   return request("/chest/open", { method: "POST" });
 }
+
+export function proposePact(familyId: string): Promise<MyFamily> {
+  return request<MyFamily>(`/families/${familyId}/pact`, { method: "POST" });
+}
+
+export function acceptPact(pactId: string): Promise<MyFamily> {
+  return request<MyFamily>(`/family/pacts/${pactId}/accept`, { method: "POST" });
+}
+
+export function endPact(pactId: string): Promise<MyFamily> {
+  return request<MyFamily>(`/family/pacts/${pactId}`, { method: "DELETE" });
+}
+
+export function getFamilyBlocks(): Promise<import("./types").FamilyBlocks> {
+  return request("/family/blocks");
+}
+
+export function claimFamilyBlocks(): Promise<{ fish: number }> {
+  return request("/family/blocks/claim", { method: "POST" });
+}
