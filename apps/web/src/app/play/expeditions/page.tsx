@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { BackHeader } from "@/components/play/back-header";
 import { useShell } from "@/components/play/shell-data";
 import { useNow } from "@/components/play/safehouse-lib";
+import { feedback } from "@/lib/feedback";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : t.failed);
 const destName = (k: string) => t.dests[k]?.name ?? k;
@@ -33,6 +34,7 @@ export default function ExpeditionsPage() {
     setBusy(true);
     try {
       setData(await startExpedition(dest));
+      feedback("tap");
     } catch (e) {
       toast.error(msg(e));
     } finally {
@@ -44,7 +46,7 @@ export default function ExpeditionsPage() {
     setBusy(true);
     try {
       const r = await claimExpedition();
-      if (typeof navigator !== "undefined") navigator.vibrate?.(60);
+      feedback(r.reward.cosmetic ? "legend" : "coin");
       toast.success(t.got, { description: goodsList(r.reward.goods) });
       if (r.reward.cosmetic) toast.success(t.found(styleText.names[r.reward.cosmetic] ?? r.reward.cosmetic), { duration: 8000 });
       shell.refresh();

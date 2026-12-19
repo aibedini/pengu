@@ -16,6 +16,7 @@ import { Art } from "@/components/play/art";
 import { BackHeader } from "@/components/play/back-header";
 import { toPlay } from "@/components/play/classic-link-bridge";
 import { useShell } from "@/components/play/shell-data";
+import { feedback } from "@/lib/feedback";
 
 const play = (href: string) => toPlay(href) ?? href;
 
@@ -99,6 +100,7 @@ export default function PlayTasks() {
     setBusy(key);
     try {
       const r = await fn();
+      feedback("coin");
       toast.success(ok(r));
       shell.refresh();
       load();

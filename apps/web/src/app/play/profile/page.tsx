@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Flame, Globe, ListChecks, LogOut, Medal, Shirt, Sparkles, Trophy, Wallet, type LucideIcon } from "lucide-react";
+import { ChevronLeft, Flame, Globe, ListChecks, LogOut, Medal, Shirt, Sparkles, Trophy, Vibrate, Volume2, Wallet, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { logout } from "@/lib/api";
@@ -15,6 +15,7 @@ import { LoadingState } from "@/components/game/loading-state";
 import { Art } from "@/components/play/art";
 import { BackHeader } from "@/components/play/back-header";
 import { useReduceMotion } from "@/components/play/motion-pref";
+import { feedback, useHapticsPref, useSoundPref } from "@/lib/feedback";
 import { useShell } from "@/components/play/shell-data";
 import { VacationCard } from "@/components/play/vacation-card";
 
@@ -33,6 +34,8 @@ export default function PlayProfile() {
   const router = useRouter();
   const { me, progress, error, refresh, online } = useShell();
   const [reduce, setReduce] = useReduceMotion();
+  const [sound, setSound] = useSoundPref();
+  const [haptics, setHaptics] = useHapticsPref();
   const [leaving, setLeaving] = React.useState(false);
 
   async function signOut() {
@@ -160,6 +163,48 @@ export default function PlayProfile() {
             </div>
             <span className="text-sm text-text-muted">{t.languageValue}</span>
           </div>
+          <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2">
+            <Volume2 className="size-5 text-ice" aria-hidden />
+            <span className="flex-1">
+              <span className="block text-sm">{t.sound}</span>
+              <span className="block text-[11px] text-text-muted">{t.soundNote}</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={sound}
+              onChange={(e) => {
+                setSound(e.target.checked);
+                if (e.target.checked) feedback("tap");
+              }}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden
+              className="relative h-7 w-12 shrink-0 rounded-full border border-border bg-background transition-colors peer-checked:bg-ice peer-focus-visible:ring-2 peer-focus-visible:ring-ice/60 after:absolute after:top-0.5 after:start-0.5 after:size-5.5 after:rounded-full after:bg-text-primary after:transition-all peer-checked:after:start-[1.4rem]"
+            />
+          </label>
+          <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2">
+            <Vibrate className="size-5 text-ice" aria-hidden />
+            <span className="flex-1">
+              <span className="block text-sm">{t.haptics}</span>
+              <span className="block text-[11px] text-text-muted">{t.hapticsNote}</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={haptics}
+              onChange={(e) => {
+                setHaptics(e.target.checked);
+                if (e.target.checked) feedback("tap");
+              }}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden
+              className="relative h-7 w-12 shrink-0 rounded-full border border-border bg-background transition-colors peer-checked:bg-ice peer-focus-visible:ring-2 peer-focus-visible:ring-ice/60 after:absolute after:top-0.5 after:start-0.5 after:size-5.5 after:rounded-full after:bg-text-primary after:transition-all peer-checked:after:start-[1.4rem]"
+            />
+          </label>
           <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2">
             <Sparkles className="size-5 text-ice" aria-hidden />
             <span className="flex-1">

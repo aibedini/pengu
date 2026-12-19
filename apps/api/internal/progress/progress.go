@@ -379,6 +379,44 @@ func earned(c counters) map[string]bool {
 	}
 }
 
+// progressOf is how far a player is towards each achievement: {have, need}.
+// It mirrors earned.
+func progressOf(c counters) map[string][2]int {
+	b := func(ok bool) int {
+		if ok {
+			return 1
+		}
+		return 0
+	}
+	return map[string][2]int{
+		"first_words":     {min(c.messages, 1), 1},
+		"first_brick":     {min(c.builds, 1), 1},
+		"headquarters_5":  {c.hqLevel, 5},
+		"made_man":        {c.level, 3},
+		"capo":            {c.level, 6},
+		"first_blood":     {c.wins, 1},
+		"enforcer":        {c.wins, 10},
+		"turf_king":       {c.turfWins, 1},
+		"turf_dynasty":    {c.turfWins, 5},
+		"loyal_7":         {c.bestStreak, 7},
+		"new_turf":        {b(c.moved), 1},
+		"bright_idea":     {c.research, 1},
+		"mastermind":      {c.research, 8},
+		"patron":          {c.donated, 1000},
+		"first_deal":      {min(c.trades, 1), 1},
+		"full_house":      {c.crew, 20},
+		"first_heist":     {min(c.heists, 1), 1},
+		"eyes_everywhere": {min(c.scouts, 1), 1},
+		"street_regular":  {c.street, 50},
+		"veteran":         {c.nights, 50},
+		"front_liner":     {c.frontLines, 5},
+		"revenge_served":  {c.revenges, 1},
+		"city_league":     {c.bestPoints, 900},
+		"decorated":       {c.seasonRewards, 1},
+		"mission_10":      {c.missions, 10},
+	}
+}
+
 // Evaluate unlocks every newly earned achievement, pays its reward and
 // notifies the player. Returns the keys unlocked now. Safe to call often:
 // an unlock is exactly-once via the primary key.
@@ -432,6 +470,9 @@ func (s *Service) unlock(ctx context.Context, userID string, a Achievement) (boo
 type AchievementState struct {
 	Achievement
 	UnlockedAt *time.Time `json:"unlockedAt"`
+	// Have and Need drive the progress bar (Have is capped at Need).
+	Have int `json:"have"`
+	Need int `json:"need"`
 }
 
 // Profile is the player's progression summary.
@@ -480,8 +521,15 @@ func (s *Service) Profile(ctx context.Context, userID string) (Profile, error) {
 	if err := rows.Err(); err != nil {
 		return Profile{}, err
 	}
+	c, err := s.counters(ctx, userID)
+	if err != nil {
+		return Profile{}, err
+	}
+	prog := progressOf(c)
 	for _, a := range Catalog {
 		st := AchievementState{Achievement: a}
+		pr := prog[a.Key]
+		st.Have, st.Need = min(pr[0], pr[1]), pr[1]
 		if t, ok := at[a.Key]; ok {
 			t := t
 			st.UnlockedAt = &t

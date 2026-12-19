@@ -5,7 +5,8 @@ import { toast } from "sonner";
 
 import { ApiError, getHideout, upgradeBuilding } from "@/lib/api";
 import type { BuildingKey, Hideout } from "@/lib/types";
-import { buildingName, safehouseText } from "@/lib/fa";
+import { buildingName, clockFa, safehouseText } from "@/lib/fa";
+import { feedback } from "@/lib/feedback";
 import { useShell } from "./shell-data";
 
 /**
@@ -59,7 +60,10 @@ export function useHideout() {
         setHideout(h);
         setFetchedAt(Date.now());
         shell.refresh();
-        toast.success(safehouseText.started(buildingName[h.queue?.building ?? building ?? "headquarters"]));
+        toast.success(safehouseText.started(buildingName[h.queue?.building ?? building ?? "headquarters"]), {
+          description: h.queue?.finishesAt ? safehouseText.doneAt(clockFa(h.queue.finishesAt)) : undefined,
+        });
+        feedback("success");
         return true;
       } catch (e) {
         toast.error(e instanceof ApiError ? e.message : safehouseText.startFailed);

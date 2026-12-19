@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { BackHeader } from "@/components/play/back-header";
 import { useShell } from "@/components/play/shell-data";
 import { useNow } from "@/components/play/safehouse-lib";
+import { feedback } from "@/lib/feedback";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : t.failed);
 
@@ -59,11 +60,12 @@ export default function ChestPage() {
 
   const open = async () => {
     setBusy(true);
+    feedback("tap");
     try {
       // A short shake before the lid opens; skipped for reduced motion by CSS.
       await new Promise((r) => setTimeout(r, 700));
       const res = await openChest();
-      if (typeof navigator !== "undefined") navigator.vibrate?.(res.reward.rarity === "legend" ? [80, 60, 160] : 60);
+      feedback(res.reward.rarity === "legend" ? "legend" : res.reward.rarity === "common" ? "open" : "coin");
       setData({ ready: false, today: res.reward, nextAt: res.nextAt });
       shell.refresh();
     } catch (e) {

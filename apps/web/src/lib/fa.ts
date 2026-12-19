@@ -1530,6 +1530,7 @@ export const safehouseText = {
   close: "بستن",
   levelOf: (n: number, max?: number) => (max ? `سطح ${num(n)} از ${num(max)}` : `سطح ${num(n)}`),
   started: (name: string) => `بنّاها رفتن سراغ ${name}`,
+  doneAt: (clock: string) => `ساعت ${clock} تموم می‌شه، اون موقع یه سر بزن`,
   startFailed: "ساختن شروع نشد. دوباره امتحان کن.",
   loadFailed: "مخفیگاهت نیومد. یه بار دیگه امتحان کن.",
   research: "تحقیق",
@@ -2173,6 +2174,8 @@ export const medalsText = {
   got: "گرفته‌ها",
   todo: "مونده‌ها",
   empty: "این‌جا مدالی نیست.",
+  progress: (have: number, need: number) => `${num(have)} از ${num(need)}`,
+  close: "خیلی نزدیکی!",
 };
 
 /** /play/profile (handoff 27): rank, XP, quick links and device settings. */
@@ -2194,6 +2197,10 @@ export const profileText = {
   languageNote: "فعلاً بازی فقط فارسیه.",
   motion: "حرکت کمتر",
   motionNote: "انیمیشن‌ها و لرزش‌ها خاموش می‌شن. فقط روی همین دستگاه.",
+  sound: "صدا",
+  soundNote: "صدای کوتاه موقع جایزه، دعوا و باز کردن صندوق. فقط روی همین دستگاه.",
+  haptics: "لرزش گوشی",
+  hapticsNote: "گوشی موقع اتفاق‌های مهم یه لرزش کوچیک می‌کنه.",
   saved: "ذخیره شد",
   offline: "اینترنتت قطعه. تنظیمات این صفحه روی همین دستگاه ذخیره می‌شه.",
   logout: "خروج از حساب",

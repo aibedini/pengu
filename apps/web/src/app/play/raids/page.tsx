@@ -17,6 +17,7 @@ import { Art } from "@/components/play/art";
 import { goodArt } from "@/components/play/hud";
 import { useNow } from "@/components/play/safehouse-lib";
 import { useShell } from "@/components/play/shell-data";
+import { feedback } from "@/lib/feedback";
 
 const STALE_MS = 12 * 3_600_000;
 
@@ -73,6 +74,7 @@ function OpsInner() {
       if (kind === "raid") {
         const r = await raidHideout(target.hideoutId);
         const note = t.raidNote(lootLine(r.loot), num(r.muscleLost));
+        feedback(r.won ? "success" : "fail");
         if (r.won)
           toast.success(t.raidWon(hideoutName(target.name)), {
             description: note,
@@ -83,6 +85,7 @@ function OpsInner() {
           });
       } else {
         const r = await scoutHideout(target.hideoutId, mission);
+        feedback(r.success ? "success" : "fail");
         if (r.success && r.mission === "sabotage") toast.success(t.sabotageOk(hideoutName(target.name)));
         else if (r.success) toast.success(t.scoutOk(hideoutName(target.name)));
         else toast.error(t.scoutCaught(hideoutName(target.name)));

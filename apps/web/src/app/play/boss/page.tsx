@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/game/error-state";
 import { BackHeader } from "@/components/play/back-header";
 import { useShell } from "@/components/play/shell-data";
+import { feedback } from "@/lib/feedback";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : t.failed);
 
@@ -34,7 +35,7 @@ export default function BossPage() {
       const r = await hitBoss();
       setShake(true);
       setTimeout(() => setShake(false), 400);
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(60);
+      feedback(r.killed ? "legend" : "hit");
       toast.success(t.damage(r.damage));
       if (r.killed) toast.success(t.killed, { duration: 8000 });
       shell.refresh();

@@ -56,6 +56,23 @@ function MedalCard({ a }: { a: Ach }) {
           <span className="text-text-muted">{t.locked}</span>
         )}
       </div>
+      {!got && (a.need ?? 0) > 1 && (
+        <div className="flex items-center gap-2">
+          <div
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-background"
+            role="progressbar"
+            aria-valuenow={a.have ?? 0}
+            aria-valuemin={0}
+            aria-valuemax={a.need}
+            aria-label={txt.title}
+          >
+            <div className="h-full rounded-full bg-ice" style={{ width: `${((a.have ?? 0) / (a.need ?? 1)) * 100}%` }} />
+          </div>
+          <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+            {(a.have ?? 0) / (a.need ?? 1) >= 0.8 ? t.close : t.progress(a.have ?? 0, a.need ?? 0)}
+          </span>
+        </div>
+      )}
     </li>
   );
 }
@@ -79,7 +96,8 @@ export default function PlayAchievements() {
 
   const all = progress.achievements;
   const got = all.filter((a) => a.unlockedAt).sort((a, b) => (b.unlockedAt! > a.unlockedAt! ? 1 : -1));
-  const todo = all.filter((a) => !a.unlockedAt);
+  // Closest medal first, so the next one is always in sight.
+  const todo = all.filter((a) => !a.unlockedAt).sort((a, b) => (b.have ?? 0) / (b.need || 1) - (a.have ?? 0) / (a.need || 1));
   const list = filter === "got" ? got : filter === "todo" ? todo : [...got, ...todo];
   const fish = got.reduce((n, a) => n + a.rewardFish, 0);
   const xp = got.reduce((n, a) => n + a.rewardXp, 0);

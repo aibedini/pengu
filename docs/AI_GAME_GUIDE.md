@@ -936,6 +936,12 @@ it here and in `NotificationKind`.
   `looks` (username → frame, nameColor, title) so chat shows a «قهرمان» / «سکو» badge and the name
   colour.
 
+### Medal progress, sound and vibration, build finish time
+
+- `GET /me/profile` achievements now carry `have` and `need` for every medal. The medals page shows a progress bar on locked medals that need more than one step, says «خیلی نزدیکی!» from 80%, and lists unearned medals closest-first. Keep `have/need` in step with how the server awards the medal (`progressOf` mirrors `earned` in `progress.go`, and a test checks they agree).
+- Sound and vibration live in `apps/web/src/lib/feedback.ts`: call `feedback(kind)` with `tap`, `success`, `coin`, `hit`, `fail`, `open` or `legend`. Tones are made with WebAudio (no sound files), vibration uses `navigator.vibrate`. Both are on by default and players turn them off on the profile page (localStorage `pengu.sound`, `pengu.haptics`). Use them for real moments (chest opens, raids, boss hits), not on every click.
+- When a build starts, the toast says what time it finishes in the player's local clock, so they know when to come back.
+
 ### Endpoint index (player API)
 
 | Area | Method and path |

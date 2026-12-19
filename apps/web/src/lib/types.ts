@@ -822,6 +822,9 @@ export interface ProgressResponse {
     rewardXp: number;
     rewardFish: number;
     unlockedAt: string | null;
+    /** progress towards it; have is capped at need */
+    have?: number;
+    need?: number;
   }[];
 }
 

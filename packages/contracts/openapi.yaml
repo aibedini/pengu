@@ -740,6 +740,8 @@ paths:
                         rewardXp: { type: integer }
                         rewardFish: { type: integer }
                         unlockedAt: { type: string, format: date-time, nullable: true }
+                        have: { type: integer, description: Progress toward the medal, capped at need }
+                        need: { type: integer, description: Steps the medal needs }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/streak/claim:
     post:

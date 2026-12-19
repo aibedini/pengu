@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { BackHeader } from "@/components/play/back-header";
 import { useShell } from "@/components/play/shell-data";
 import { useNow } from "@/components/play/safehouse-lib";
+import { feedback } from "@/lib/feedback";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : t.failed);
 
@@ -33,6 +34,7 @@ export default function GangsPage() {
     setBusy(true);
     try {
       const r = await attackGang();
+      feedback(r.result.won ? "success" : "fail");
       if (r.result.won) toast.success(t.won(goodsList(r.result.loot as Record<string, number>)), { duration: 6000 });
       else toast(t.lost);
       if (r.result.crewLost > 0) toast(t.lostCrew(r.result.crewLost));

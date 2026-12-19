@@ -48,3 +48,25 @@ func TestCatalogKeysEvaluated(t *testing.T) {
 		}
 	}
 }
+
+// Every achievement has a progress bar, and a full bar means earned.
+func TestProgressMatchesEarned(t *testing.T) {
+	for _, c := range []counters{
+		{},
+		{messages: 3, builds: 1, hqLevel: 5, level: 6, wins: 10, turfWins: 5, bestStreak: 7, moved: true, research: 8,
+			donated: 1000, trades: 1, crew: 20, heists: 1, scouts: 1, street: 50, nights: 50, frontLines: 5, revenges: 1,
+			bestPoints: 900, seasonRewards: 1, missions: 10},
+		{hqLevel: 4, level: 5, wins: 9, research: 7, donated: 999, crew: 19},
+	} {
+		got, prog := earned(c), progressOf(c)
+		for _, a := range Catalog {
+			p, ok := prog[a.Key]
+			if !ok {
+				t.Fatalf("%s has no progress", a.Key)
+			}
+			if (p[0] >= p[1]) != got[a.Key] {
+				t.Fatalf("%s: progress %v but earned %v", a.Key, p, got[a.Key])
+			}
+		}
+	}
+}
