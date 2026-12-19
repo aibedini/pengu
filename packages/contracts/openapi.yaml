@@ -2176,6 +2176,29 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/expeditions:
+    get:
+      tags: [progress]
+      summary: 'Penguin trips: destinations with time, level and reward preview, the current trip (reward shown once back), last 5 trips'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [progress]
+      summary: 'Send the penguin on a trip {dest: harbor|ice_market|old_mine|north_pole}. 409 EXPEDITION_BUSY, 403 LEVEL_TOO_LOW'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/expeditions/claim:
+    post:
+      tags: [progress]
+      summary: 'Collect what the penguin brought back. 409 NOT_BACK_YET (with until) / NO_EXPEDITION'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }

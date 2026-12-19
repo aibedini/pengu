@@ -909,6 +909,22 @@ it here and in `NotificationKind`.
   `POST /vacation/end` ends it early and lifts only the vacation's shield. A new vacation can start 7
   days after the last one ended (409 `VACATION_COOLDOWN` with `until`).
 
+### Penguin expeditions («سفر پنگوئن»)
+
+- One trip at a time (`GET /expeditions`, `POST /expeditions {dest}`, `POST /expeditions/claim`,
+  screen `/play/expeditions`). The server rolls the reward at the start (±20%) and shows it only
+  when the penguin is back. Amounts grow with level L:
+
+| dest | Time | Level | Reward |
+|---|---|---|---|
+| harbor | 30 min | 1 | fish 60 + 15L, 3 XP |
+| ice_market | 2 h | 2 | fish 150 + 40L, district good 20 + 5L, 8 XP |
+| old_mine | 4 h | 5 | fish 100 + 20L, a rare good 15 + 4L, 12 XP |
+| north_pole | 8 h | 10 | fish 400 + 80L, a rare good 30 + 6L, 25 XP, 5% chance of `frame_explorer` |
+
+- The worker sends `expedition_back` when a trip ends. "What now?" shows `expedition_back` and
+  `expedition_idle`. A short story line (`story`, 0–3) is picked for flavour. Never coins.
+
 ### Endpoint index (player API)
 
 | Area | Method and path |
@@ -924,6 +940,7 @@ it here and in `NotificationKind`.
 | Crew | PUT /hideout/crew, POST /hideout/crew/hire, POST /hideout/crew/dismiss |
 | Hideouts | GET /hideouts, POST /hideouts, POST /hideouts/{id}/select, POST /hideouts/transfer |
 | Raids | GET /raids, POST /raids/{hideoutId}/scout, POST /raids/{hideoutId}/attack |
+| Expeditions | GET /expeditions, POST /expeditions, POST /expeditions/claim |
 | Vacation | GET /vacation, POST /vacation, POST /vacation/end |
 | Boards and chest | GET /rankings?board=, GET /chest, POST /chest/open |
 | PvE | GET /gangs, POST /gangs/attack, GET /boss, POST /boss/hit |

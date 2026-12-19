@@ -1594,3 +1594,39 @@ export interface ChestState {
   today: ChestReward | null;
   nextAt: string;
 }
+
+export interface ExpeditionDest {
+  key: string;
+  minutes: number;
+  minLevel: number;
+  xp: number;
+  locked: boolean;
+  fish: number;
+  racket: number;
+  rare: number;
+  rareFind: boolean;
+}
+
+export interface ExpeditionReward {
+  goods: Record<string, number>;
+  xp: number;
+  cosmetic: string | null;
+}
+
+export interface Expedition {
+  id: string;
+  dest: string;
+  startedAt: string;
+  endsAt: string;
+  back: boolean;
+  story: number;
+  reward: ExpeditionReward | null;
+  claimedAt: string | null;
+}
+
+export interface ExpeditionsResponse {
+  destinations: ExpeditionDest[];
+  current: Expedition | null;
+  history: Expedition[];
+  level: number;
+}

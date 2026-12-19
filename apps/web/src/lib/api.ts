@@ -822,3 +822,15 @@ export function startVacation(days: number): Promise<import("./types").VacationS
 export function endVacation(): Promise<import("./types").VacationState> {
   return request("/vacation/end", { method: "POST" });
 }
+
+export function getExpeditions(): Promise<import("./types").ExpeditionsResponse> {
+  return request("/expeditions");
+}
+
+export function startExpedition(dest: string): Promise<import("./types").ExpeditionsResponse> {
+  return request("/expeditions", { method: "POST", body: JSON.stringify({ dest }) });
+}
+
+export function claimExpedition(): Promise<{ reward: import("./types").ExpeditionReward }> {
+  return request("/expeditions/claim", { method: "POST" });
+}

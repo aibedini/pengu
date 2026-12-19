@@ -116,3 +116,19 @@ func (s *Service) Remind(ctx context.Context, now, lockAt time.Time, storage Sto
 	}
 	return sent
 }
+
+// ExpeditionsBack tells players whose penguin just came back. It runs every
+// few seconds; each trip is told once.
+func (s *Service) ExpeditionsBack(ctx context.Context) int {
+	tag, err := s.pool.Exec(ctx, `
+		WITH back AS (
+		  UPDATE expeditions SET notified = true
+		   WHERE NOT notified AND claimed_at IS NULL AND ends_at <= now()
+		  RETURNING user_id, dest)
+		INSERT INTO notifications (user_id, kind, payload)
+		SELECT user_id, 'expedition_back', jsonb_build_object('dest', dest) FROM back`)
+	if err != nil {
+		return 0
+	}
+	return int(tag.RowsAffected())
+}

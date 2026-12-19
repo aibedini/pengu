@@ -235,6 +235,7 @@ func runNotify(ctx context.Context, ns *notify.Service, hs *hideout.Service, loc
 		case <-ctx.Done():
 			return
 		case now := <-t.C:
+			ns.ExpeditionsBack(ctx)
 			for {
 				n, err := ns.Dispatch(ctx, 200)
 				if err != nil {

@@ -677,6 +677,9 @@ const errors: Record<string, string> = {
   PACT_EXISTS: "با این باند پیمان یا پیشنهاد پیمان دارید.",
   TOO_MANY_PACTS: "بیشتر از ۳ پیمان نمی‌شه داشت.",
   NO_BLOCKS: "باندت این هفته بلوکی نداره.",
+  EXPEDITION_BUSY: "پنگوئنت الان تو سفره.",
+  NOT_BACK_YET: "هنوز برنگشته. یه کم صبر کن.",
+  NO_EXPEDITION: "پنگوئنت خونه‌ست؛ سفری در کار نیست.",
   CHEST_OPENED: "صندوق امروز رو قبلاً باز کردی. فردا یکی دیگه منتظرته.",
   RAID_COOLDOWN: "نیروهات هنوز خسته‌ن. یه کم صبر کن بعد دوباره دستبرد بزن.",
   TARGET_SHIELDED: "این مخفیگاه فعلاً در امانه. بعداً سر بزن.",
@@ -943,6 +946,7 @@ export const playMore: { title: string; items: { key: string; href: string; name
       { key: "operations", href: "/play/raids", name: "عملیات", about: "دستبرد بزن، جنس بیار." },
       { key: "intelligence", href: "/play/raids?tab=intel", name: "خبرچین‌ها", about: "قبل از دستبرد، خبر بیار." },
       { key: "hideouts", href: "/play/hideouts", name: "مخفیگاه‌های دیگه", about: "پاتوق تو محله‌های دیگه؛ تا چهار تا." },
+      { key: "expeditions", href: "/play/expeditions", name: "سفر پنگوئن", about: "پنگوئنت رو بفرست سفر و دست پر برگرده." },
       { key: "chest", href: "/play/chest", name: "صندوق روزانه", about: "هر روز یه صندوق مجانی. ببین شانست چی میاره." },
       { key: "gangs", href: "/play/gangs", name: "باندهای خیابونی", about: "۳۰ تا باند بی‌صاحب. بزنشون، جنس بیار، برو بعدی." },
       { key: "boss", href: "/play/boss", name: "رئیس محله", about: "هر هفته یه غول میاد. با هم‌محله‌ای‌ها بزنیدش." },
@@ -1269,7 +1273,7 @@ export const styleText = {
   wear: "بپوش",
   wearing: "تنته",
   saved: "ظاهرت عوض شد",
-  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", pass: "با پاس طلایی باز می‌شه", event: "با رویدادها باز می‌شه", vip: "تا وقتی ویژه‌ای، مال توئه", chest: "شاید از صندوق روزانه دربیاد" } as Record<string, string>,
+  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", pass: "با پاس طلایی باز می‌شه", event: "با رویدادها باز می‌شه", vip: "تا وقتی ویژه‌ای، مال توئه", chest: "شاید از صندوق روزانه دربیاد", expedition: "شاید تو سفر قطب شمال پیداش کنی" } as Record<string, string>,
   names: {
     frame_ice: "قاب یخی",
     frame_gold: "قاب طلایی",
@@ -1280,6 +1284,7 @@ export const styleText = {
     frame_pass: "قاب پاس",
     frame_pass_gold: "قاب پاس طلایی",
     frame_chest: "قاب صندوق",
+    frame_explorer: "قاب جهانگرد",
     color_ice: "آبی یخی",
     color_gold: "طلایی",
     color_rose: "سرخ",
@@ -1494,6 +1499,8 @@ export const todoText: Record<string, (n: number) => string> = {
   boss: (n) => `${num(n)} ضربه‌ی امروز به رئیس محله مونده`,
   chest: () => "صندوق مجانی امروزت هنوز بسته‌ست",
   blocks: (n) => `${num(n)} ماهی سهم بلوک‌های امروزت رو بگیر`,
+  expedition_back: () => "پنگوئنت از سفر برگشته؛ سوغاتی‌ش رو بگیر",
+  expedition_idle: () => "پنگوئنت بیکاره؛ بفرستش سفر",
 };
 
 export const todoTitle = "الان چی کار کنم؟";
@@ -2267,6 +2274,42 @@ export const vacationText = {
   ended: "خوش برگشتی!",
   wait: (left: string) => `مرخصی بعدی ${left} دیگه آزاد می‌شه.`,
   note: (d: string) => `بعد از هر مرخصی باید ${d} روز صبر کنی تا دوباره بری.`,
+  failed: "نشد. دوباره امتحان کن.",
+};
+
+/** /play/expeditions: the penguin's timed trips. */
+export const expeditionText = {
+  title: "سفر پنگوئن",
+  sub: "پنگوئنت رو بفرست یه جای دور. وقتی برگرده، دستش پره.",
+  dests: {
+    harbor: { name: "بندر", about: "یه سر کوتاه به بندر، لای تورهای ماهیگیرها." },
+    ice_market: { name: "بازار یخ", about: "بازار شلوغ پایین شهر؛ هم ماهی میاره هم جنس محله." },
+    old_mine: { name: "معدن قدیمی", about: "تونل‌های تاریک زیر شهر. جنس کمیاب اونجا پیدا می‌شه." },
+    north_pole: { name: "قطب شمال", about: "سفر دور و دراز. دست خالی برنمی‌گرده؛ شاید یه قاب کمیاب هم پیدا کنه." },
+  } as Record<string, { name: string; about: string }>,
+  stories: [
+    "تو راه یه فک پیر رو از دست دزدها نجات داد و اونم یه کیسه بهش داد.",
+    "یه شب تو یه کافه‌ی دنج موند و با یه ملوان پیر دوست شد.",
+    "یه صندوق قدیمی زیر برف پیدا کرد. کسی هم دنبالش نبود!",
+    "با یه مرغ دریایی سر یه ماهی دعوا کرد و برد.",
+  ],
+  time: (min: number) => (min < 60 ? `${num(min)} دقیقه` : `${num(min / 60)} ساعت`),
+  gets: (fish: number) => `حدود ${num(fish)} ماهی`,
+  getsRacket: (n: number) => `+ حدود ${num(n)} جنس محله`,
+  getsRare: (n: number) => `+ حدود ${num(n)} جنس کمیاب`,
+  getsXp: (n: number) => `${num(n)} تجربه`,
+  rareFind: "شاید یه قاب کمیاب",
+  locked: (lvl: number) => `از سطح ${num(lvl)}`,
+  go: "بفرستش",
+  away: (dest: string) => `پنگوئنت رفته ${dest}`,
+  backIn: (left: string) => `${left} دیگه برمی‌گرده`,
+  back: (dest: string) => `پنگوئنت از ${dest} برگشت!`,
+  claim: "سوغاتی‌ش رو بگیر",
+  got: "سوغاتی رفت تو مخفیگاهت",
+  found: (name: string) => `یه چیز کمیاب هم پیدا کرد: ${name}`,
+  history: "سفرهای قبلی",
+  pick: "کجا بفرستیمش؟",
+  note: "سفر کوتاه برای وقتی که زود برمی‌گردی؛ سفر بلند برای شب‌ها. هر بار فقط یه سفر.",
   failed: "نشد. دوباره امتحان کن.",
 };
 

@@ -25,31 +25,33 @@ type todoItem struct {
 
 // todo keys, in rough order of how much they matter.
 const (
-	todoTutorial    = "tutorial"     // the first-time tutorial fight is waiting
-	todoPlanFight   = "plan_fight"   // tonight's opponent is known, plan not saved since
-	todoStreak      = "streak"       // today's daily reward is waiting
-	todoMentor      = "mentor"       // a mentor mission is done and can be claimed
-	todoMissions    = "missions"     // fight missions ready to claim
-	todoSeason      = "season"       // a season reward is waiting
-	todoGodfather   = "godfather"    // the godfather favour can be claimed
-	todoRevenge     = "revenge"      // someone asked you for revenge
-	todoBuild       = "build"        // the build queue is empty and something is affordable
-	todoResearch    = "research"     // a research is affordable
-	todoCrewIdle    = "crew_idle"    // crew without a job
-	todoStreet      = "street"       // street tickets left today
-	todoFamilyHelp  = "family_help"  // family members asked for help
-	todoBountyBoard = "bounty_board" // open bounties to hunt
-	todoInvite      = "invite"       // invite rewards waiting
-	todoJobs        = "jobs"         // energy is full
-	todoBail        = "bail"         // a family member is in jail
-	todoHeist       = "heist"        // the family plans a heist with a free seat
-	todoEvent       = "event"        // a timed event is running
-	todoEventClaim  = "event_claim"  // an event reward is waiting
-	todoPass        = "pass"         // season pass tiers to claim
-	todoGang        = "gang"         // the next street gang can be fought
-	todoBoss        = "boss"         // district boss hits left today
-	todoChest       = "chest"        // today's free chest is waiting
-	todoBlocks      = "blocks"       // today's block money can be collected
+	todoTutorial       = "tutorial"        // the first-time tutorial fight is waiting
+	todoPlanFight      = "plan_fight"      // tonight's opponent is known, plan not saved since
+	todoStreak         = "streak"          // today's daily reward is waiting
+	todoMentor         = "mentor"          // a mentor mission is done and can be claimed
+	todoMissions       = "missions"        // fight missions ready to claim
+	todoSeason         = "season"          // a season reward is waiting
+	todoGodfather      = "godfather"       // the godfather favour can be claimed
+	todoRevenge        = "revenge"         // someone asked you for revenge
+	todoBuild          = "build"           // the build queue is empty and something is affordable
+	todoResearch       = "research"        // a research is affordable
+	todoCrewIdle       = "crew_idle"       // crew without a job
+	todoStreet         = "street"          // street tickets left today
+	todoFamilyHelp     = "family_help"     // family members asked for help
+	todoBountyBoard    = "bounty_board"    // open bounties to hunt
+	todoInvite         = "invite"          // invite rewards waiting
+	todoJobs           = "jobs"            // energy is full
+	todoBail           = "bail"            // a family member is in jail
+	todoHeist          = "heist"           // the family plans a heist with a free seat
+	todoEvent          = "event"           // a timed event is running
+	todoEventClaim     = "event_claim"     // an event reward is waiting
+	todoPass           = "pass"            // season pass tiers to claim
+	todoGang           = "gang"            // the next street gang can be fought
+	todoBoss           = "boss"            // district boss hits left today
+	todoChest          = "chest"           // today's free chest is waiting
+	todoBlocks         = "blocks"          // today's block money can be collected
+	todoExpeditionBack = "expedition_back" // the penguin is back from a trip
+	todoExpeditionIdle = "expedition_idle" // the penguin is at home, free to travel
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped
