@@ -464,7 +464,18 @@ server; show them, do not recompute.
   - Loss: the attacker loses 30% and the defender loses 10%.
   - Lawyers shrink the loss percent first (3% each, max 60%), then the clinic brings back 5% per level
     (max 50%) of those lost. Losses are rounded down. Lawyers never die.
-  - Scouting uses spy power = lookouts + 2 × watchtower + radio room on the attacker's side.
+  - Spy power P = lookouts + 2 × watchtower + radio room (both sides).
+- **Spy missions** (`POST /raids/{hideoutId}/scout {mission}`; `missions[]` and `radioRoom` come in
+  `GET /raids`):
+
+| mission | Cost | Lookouts needed | Odds | Report | Caught |
+|---|---|---|---|---|---|
+| scout | 20 fish | 1 | (P+1) ÷ (P+1+T) | goods, protected, units, defence, shield | lose 1 lookout |
+| deep | 50 fish | 3 | P counts 80% | + every building level and the research list | lose 1 lookout |
+| sabotage | 80 fish | 5 + radio room | P counts 60% | target's defence −15% for 1 hour | lose 2 lookouts |
+
+  The target gets `scout_caught` when a team is caught, and `sabotaged` at once when a sabotage
+  works, so nobody is hit by surprise. Raids read the cut from `hideouts.sabotaged_until`.
   - Cooldown: one raid per hideout every **30 minutes** (409 `RAID_COOLDOWN` with `until`). The
     target gets a **3-hour shield** (409 `TARGET_SHIELDED`).
   - The defender gets a `raided` alert.

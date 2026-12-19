@@ -136,8 +136,21 @@ func (s *Server) handleScout(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, CodeRaidTarget, "no such rival hideout")
 		return
 	}
-	sc, err := s.hideout.Scout(r.Context(), user.ID, id)
-	if err != nil {
+	var body struct {
+		Mission string `json:"mission"`
+	}
+	if r.ContentLength > 0 && !decodeJSON(w, r, &body) {
+		return
+	}
+	sc, err := s.hideout.Scout(r.Context(), user.ID, id, body.Mission)
+	switch {
+	case errors.Is(err, hideout.ErrUnknownMission):
+		writeError(w, http.StatusBadRequest, CodeInvalidRequest, "unknown mission")
+		return
+	case errors.Is(err, hideout.ErrNeedsRadioRoom):
+		writeError(w, http.StatusConflict, CodeRequirementNotMet, "this mission needs a radio room")
+		return
+	case err != nil:
 		writeRaidError(w, err)
 		return
 	}

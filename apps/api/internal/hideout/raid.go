@@ -113,6 +113,8 @@ type RaidStatus struct {
 	CanRaid      bool           `json:"canRaid"`
 	MinHQ        int            `json:"minHeadquarters"`
 	ScoutFish    int64          `json:"scoutFish"`
+	Missions     []SpyMission   `json:"missions"`
+	RadioRoom    int            `json:"radioRoom"`
 	Targets      []Target       `json:"targets"`
 	Raids        []RaidLog      `json:"raids"`
 	ScoutReports []Scout        `json:"scoutReports"`
@@ -136,6 +138,7 @@ type RaidLog struct {
 type Scout struct {
 	ID        string       `json:"id"`
 	HideoutID string       `json:"hideoutId"`
+	Mission   string       `json:"mission"`
 	Success   bool         `json:"success"`
 	Report    *ScoutReport `json:"report"`
 	CreatedAt time.Time    `json:"createdAt"`
@@ -154,6 +157,11 @@ type ScoutReport struct {
 	Units        map[string]int   `json:"units"`
 	DefensePower int              `json:"defensePower"`
 	ShieldUntil  *time.Time       `json:"shieldUntil"`
+	// Deep missions only.
+	Buildings map[string]int `json:"buildings,omitempty"`
+	Research  []string       `json:"research,omitempty"`
+	// Sabotage only: until when their defence is cut.
+	SabotagedUntil *time.Time `json:"sabotagedUntil,omitempty"`
 }
 
 // RaidResult is the outcome of a raid, from the attacker's side.
@@ -271,7 +279,11 @@ func username(ctx context.Context, tx pgx.Tx, userID string) (string, error) {
 // Scout sends a lookout to a rival hideout. It costs ScoutFish fish. The
 // lookout succeeds with chance (L+1)/(L+1+T) where L and T are both sides'
 // lookouts; a caught lookout is lost and the target is told.
-func (s *Service) Scout(ctx context.Context, userID, targetID string) (Scout, error) {
+func (s *Service) Scout(ctx context.Context, userID, targetID, mission string) (Scout, error) {
+	m, ok := missionOf(mission)
+	if !ok {
+		return Scout{}, ErrUnknownMission
+	}
 	now := s.now()
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
@@ -285,27 +297,49 @@ func (s *Service) Scout(ctx context.Context, userID, targetID string) (Scout, er
 	if err := targetRule(me, them); err != nil {
 		return Scout{}, err
 	}
-	if me.crew.Lookouts < 1 {
+	if me.crew.Lookouts < m.Lookouts {
 		return Scout{}, ErrNoLookouts
 	}
-	cost := Cost{Fish: ScoutFish}
+	if me.levels()[RadioRoom] < m.RadioRoom {
+		return Scout{}, ErrNeedsRadioRoom
+	}
+	cost := Cost{Fish: m.Fish}
 	if !CanAfford(me.stock, cost) {
 		return Scout{}, ErrInsufficientStock
 	}
 	me.stock = Pay(me.stock, cost)
 	mine, theirs := SpyPower(me.crew, me.levels()), SpyPower(them.crew, them.levels())
-	chance := float64(mine+1) / float64(mine+1+theirs)
-	out := Scout{HideoutID: them.id, CreatedAt: now, Success: s.roll() < chance}
+	out := Scout{HideoutID: them.id, Mission: m.Key, CreatedAt: now, Success: s.roll() < SpyChance(m, mine, theirs)}
 	if out.Success {
 		owner, err := username(ctx, tx, them.userID)
 		if err != nil {
 			return Scout{}, err
 		}
 		r := scoutReport(them, owner)
+		switch m.Key {
+		case MissionDeep:
+			r.Buildings = map[string]int{}
+			for _, b := range them.buildings {
+				r.Buildings[b.Key] = b.Level
+			}
+			r.Research = append([]string{}, them.techs...)
+		case MissionSabotage:
+			until := now.Add(SabotageFor)
+			r.SabotagedUntil = &until
+			if _, err := tx.Exec(ctx, `UPDATE hideouts SET sabotaged_until = $2 WHERE id = $1`, them.id, until); err != nil {
+				return Scout{}, fmt.Errorf("hideout: sabotage: %w", err)
+			}
+			if _, err := tx.Exec(ctx,
+				`INSERT INTO notifications (user_id, kind, payload) SELECT $1, 'sabotaged', jsonb_build_object('from', u.username, 'until', $3::timestamptz, 'cut', $4::int)
+				   FROM users u WHERE u.id = $2`, them.userID, userID, until, SabotageDefenseCut); err != nil {
+				return Scout{}, fmt.Errorf("hideout: notify sabotage: %w", err)
+			}
+		}
 		out.Report = &r
 	} else {
-		me.crew.Lookouts--
-		me.crew.Total--
+		lost := min(m.Lost, me.crew.Lookouts)
+		me.crew.Lookouts -= lost
+		me.crew.Total -= lost
 		if err := persistCrew(ctx, tx, me); err != nil {
 			return Scout{}, err
 		}
@@ -326,8 +360,8 @@ func (s *Service) Scout(ctx context.Context, userID, targetID string) (Scout, er
 		report = []byte("{}")
 	}
 	if err := tx.QueryRow(ctx,
-		`INSERT INTO scout_reports (user_id, target_hideout, success, report, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		userID, them.id, out.Success, report, now).Scan(&out.ID); err != nil {
+		`INSERT INTO scout_reports (user_id, target_hideout, success, report, created_at, mission) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+		userID, them.id, out.Success, report, now, m.Key).Scan(&out.ID); err != nil {
 		return Scout{}, fmt.Errorf("hideout: save scout: %w", err)
 	}
 	return out, tx.Commit(ctx)
@@ -364,6 +398,13 @@ func (s *Service) Raid(ctx context.Context, userID, targetID string) (RaidResult
 	tl := them.levels()
 	res := RaidResult{AttackPower: AttackPower(me.crew, ml), DefensePower: DefensePower(them.crew, tl), Loot: map[string]int64{},
 		LawyerCutPct: LawyerCutPct(me.crew)}
+	var sabotaged *time.Time
+	if err := tx.QueryRow(ctx, `SELECT sabotaged_until FROM hideouts WHERE id = $1`, them.id).Scan(&sabotaged); err != nil {
+		return RaidResult{}, err
+	}
+	if sabotaged != nil && now.Before(*sabotaged) {
+		res.DefensePower = res.DefensePower * (100 - SabotageDefenseCut) / 100
+	}
 	res.Chance = WinChance(res.AttackPower, res.DefensePower)
 	res.Won = s.roll() < res.Chance
 	if res.Won {
@@ -438,6 +479,7 @@ func (s *Service) RaidBoard(ctx context.Context, userID string) (RaidStatus, err
 		Headquarters: hq, Muscle: v.Crew.Muscle, Lookouts: v.Crew.Lookouts, Units: unitCounts(v.Crew), Carry: Carry(v.Crew, levels),
 		AttackPower: AttackPower(v.Crew, levels), DefensePower: DefensePower(v.Crew, levels),
 		Protected: Protected(levels), ShieldUntil: v.ShieldUntil, MinHQ: RaidMinHQ, ScoutFish: ScoutFish,
+		Missions: SpyMissions, RadioRoom: levels[RadioRoom],
 		Targets: []Target{}, Raids: []RaidLog{}, ScoutReports: []Scout{},
 	}
 	if v.LastRaidAt != nil {
@@ -510,7 +552,7 @@ func (s *Service) RaidBoard(ctx context.Context, userID string) (RaidStatus, err
 	if err := rows.Err(); err != nil {
 		return RaidStatus{}, err
 	}
-	rows, err = s.pool.Query(ctx, `SELECT id, target_hideout, success, report, created_at FROM scout_reports
+	rows, err = s.pool.Query(ctx, `SELECT id, target_hideout, success, report, created_at, mission FROM scout_reports
 		WHERE user_id = $1 ORDER BY created_at DESC LIMIT 10`, userID)
 	if err != nil {
 		return RaidStatus{}, fmt.Errorf("hideout: scout log: %w", err)
@@ -519,7 +561,7 @@ func (s *Service) RaidBoard(ctx context.Context, userID string) (RaidStatus, err
 	for rows.Next() {
 		var sc Scout
 		var report []byte
-		if err := rows.Scan(&sc.ID, &sc.HideoutID, &sc.Success, &report, &sc.CreatedAt); err != nil {
+		if err := rows.Scan(&sc.ID, &sc.HideoutID, &sc.Success, &report, &sc.CreatedAt, &sc.Mission); err != nil {
 			return RaidStatus{}, err
 		}
 		if sc.Success {

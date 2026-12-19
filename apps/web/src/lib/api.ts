@@ -583,8 +583,8 @@ export function getRaidBoard(): Promise<RaidBoard> {
   return request<RaidBoard>("/raids");
 }
 
-export function scoutHideout(hideoutId: string): Promise<ScoutResult> {
-  return request<ScoutResult>(`/raids/${hideoutId}/scout`, { method: "POST" });
+export function scoutHideout(hideoutId: string, mission: import("./types").SpyMissionKey = "scout"): Promise<ScoutResult> {
+  return request<ScoutResult>(`/raids/${hideoutId}/scout`, { method: "POST", body: JSON.stringify({ mission }) });
 }
 
 export function raidHideout(hideoutId: string): Promise<RaidResult> {

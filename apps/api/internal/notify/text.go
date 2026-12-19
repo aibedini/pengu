@@ -94,6 +94,8 @@ func Render(kind string, p map[string]any) (Message, bool) {
 		return Message{"دزدها دست خالی رفتن 💪", fmt.Sprintf("%s اومد دستبرد بزنه ولی بزن‌بهادرهات بیرونش کردن.", str(p, "from")), "/play/raids"}, true
 	case "scout_caught":
 		return Message{"یه جاسوس گرفتیم 👀", fmt.Sprintf("دیده‌بان‌هات یه جاسوس از طرف %s گرفتن.", str(p, "from")), "/play/raids"}, true
+	case "sabotaged":
+		return Message{"تو مخفیگاهت خرابکاری شد 🔧", fmt.Sprintf("آدمای %s دفاعت رو یه ساعت ضعیف کردن. حواست باشه، شاید بخوان دستبرد بزنن.", str(p, "from")), "/play/raids"}, true
 	case "fight_result":
 		switch str(p, "result") {
 		case "WIN":

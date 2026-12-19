@@ -203,6 +203,7 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   mentor: GraduationCap,
   raided: ShieldAlert,
   scout_caught: Eye,
+  sabotaged: Eye,
   opponent_ready: Swords,
   rivalry_request: Flame,
   rivalry_accepted: Flame,
@@ -287,6 +288,8 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       };
     case "scout_caught":
       return { text: `دیده‌بان‌هات یه جاسوس از طرف ${p.from} گرفتن`, href: "/raids" };
+    case "sabotaged":
+      return { text: `آدمای ${p.from} تو مخفیگاهت خرابکاری کردن و دفاعت یه ساعت ضعیف‌تره`, href: "/raids" };
     case "opponent_ready":
       return { text: "حریف امشبت معلوم شد. برو ببینش و نقشه‌ات رو بچین", href: "/battle/plan" };
     case "rivalry_request":

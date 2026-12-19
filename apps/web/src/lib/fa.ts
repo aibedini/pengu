@@ -1744,6 +1744,22 @@ export const opsText = {
   unknown: "معلوم نیست",
   defensePower: "زور دفاع",
   shieldUntil: (d: string) => `تا ${d} در امانه`,
+  missionPick: "چه کاری ازش می‌خوای؟",
+  missions: { scout: "سرک ساده", deep: "سرک کامل", sabotage: "خرابکاری" } as Record<string, string>,
+  missionAbout: {
+    scout: "می‌بینه چی تو انبارشه و چند تا نیرو داره.",
+    deep: "همه‌ی ساختمون‌ها و تحقیق‌هاش رو هم می‌بینه. سخت‌تره.",
+    sabotage: "دفاعش رو یه ساعت ضعیف می‌کنه. طرف فوری خبردار می‌شه. از همه سخت‌تر.",
+  } as Record<string, string>,
+  missionNeeds: (fish: string, lookouts: string) => `${fish} ماهی · دست‌کم ${lookouts} دیده‌بان`,
+  needsRadio: "اتاق بی‌سیم می‌خواد",
+  missionGo: (name: string) => `بفرست: ${name}`,
+  sabotageOk: (name: string) => `خرابکاری تو ${name} جواب داد. یه ساعت دفاعش ضعیف‌تره`,
+  buildings: "ساختمون‌هاش",
+  research: "تحقیق‌هاش",
+  noResearch: "هنوز هیچ تحقیقی نکرده",
+  sabotagedUntil: (d: string) => `دفاعش تا ${d} دیگه ضعیف‌تره`,
+  units: "نیروهای جنگی",
 };
 
 /** Hideout names: the server's default English name reads as «مخفیگاه». */

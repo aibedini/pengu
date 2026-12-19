@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -82,13 +83,33 @@ func TestRaidAndScout(t *testing.T) {
 	}
 
 	svc := hideout.New(st.Pool())
-	sc, err := svc.WithRoll(func() float64 { return 0 }).Scout(ctx, attID, defHideout)
+	sc, err := svc.WithRoll(func() float64 { return 0 }).Scout(ctx, attID, defHideout, "")
 	if err != nil || !sc.Success || sc.Report == nil || sc.Report.Muscle != 5 || sc.Report.Goods["fish"] < 1999 {
 		t.Fatalf("scout = %+v, %v", sc, err)
 	}
-	sc, err = svc.WithRoll(func() float64 { return 0.999 }).Scout(ctx, attID, defHideout)
+	sc, err = svc.WithRoll(func() float64 { return 0.999 }).Scout(ctx, attID, defHideout, "")
 	if err != nil || sc.Success {
 		t.Fatalf("failed scout = %+v, %v", sc, err)
+	}
+
+	// Deep mission: buildings and research too.
+	sc, err = svc.WithRoll(func() float64 { return 0 }).Scout(ctx, attID, defHideout, "deep")
+	if err != nil || !sc.Success || sc.Mission != "deep" || sc.Report.Buildings["headquarters"] != 4 {
+		t.Fatalf("deep = %+v, %v", sc, err)
+	}
+	// Sabotage needs 5 lookouts and a radio room.
+	_, _ = st.Pool().Exec(ctx, `UPDATE hideouts SET crew_lookouts = 6 WHERE user_id = $1`, attID)
+	if _, err := svc.WithRoll(func() float64 { return 0 }).Scout(ctx, attID, defHideout, "sabotage"); !errors.Is(err, hideout.ErrNeedsRadioRoom) {
+		t.Fatalf("sabotage without radio room: %v", err)
+	}
+	_, _ = st.Pool().Exec(ctx, `INSERT INTO hideout_buildings (hideout_id, slot, building, level)
+		SELECT id, 20, 'radio_room', 1 FROM hideouts WHERE user_id = $1`, attID)
+	sc, err = svc.WithRoll(func() float64 { return 0 }).Scout(ctx, attID, defHideout, "sabotage")
+	if err != nil || !sc.Success || sc.Report.SabotagedUntil == nil {
+		t.Fatalf("sabotage = %+v, %v", sc, err)
+	}
+	if _, err := svc.Scout(ctx, attID, defHideout, "nope"); !errors.Is(err, hideout.ErrUnknownMission) {
+		t.Fatalf("unknown mission: %v", err)
 	}
 
 	res, err := svc.WithRoll(func() float64 { return 0 }).Raid(ctx, attID, defHideout)
@@ -96,6 +117,9 @@ func TestRaidAndScout(t *testing.T) {
 		t.Fatalf("raid = %+v, %v", res, err)
 	}
 	// Defender: 2000 fish, 600 protected (HQ... stash 0 → 300) → 1700 exposed; carry 30 × 25 = 750.
+	if res.DefensePower != 85 { // 4 × 10 + 5 × 12 = 100, cut 15% by the sabotage
+		t.Fatalf("sabotaged defence = %d", res.DefensePower)
+	}
 	if res.Loot["fish"] != 750 || res.MuscleLost != 3 || res.DefenderLost != 1 {
 		t.Fatalf("raid result = %+v", res)
 	}

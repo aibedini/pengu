@@ -472,11 +472,27 @@ export interface ScoutReport {
   lookouts: number;
   defensePower: number;
   shieldUntil: string | null;
+  units?: Record<string, number>;
+  buildings?: Record<string, number>;
+  research?: string[];
+  sabotagedUntil?: string;
+}
+
+export type SpyMissionKey = "scout" | "deep" | "sabotage";
+
+export interface SpyMission {
+  key: SpyMissionKey;
+  fish: number;
+  lookouts: number;
+  oddsPct: number;
+  radioRoom: number;
+  lost: number;
 }
 
 export interface ScoutResult {
   id: string;
   hideoutId: string;
+  mission: SpyMissionKey;
   success: boolean;
   report: ScoutReport | null;
   createdAt: string;
@@ -518,6 +534,8 @@ export interface RaidBoard {
   canRaid: boolean;
   minHeadquarters: number;
   scoutFish: number;
+  missions: SpyMission[];
+  radioRoom: number;
   targets: RaidTarget[];
   raids: RaidLogEntry[];
   scoutReports: ScoutResult[];
@@ -672,6 +690,7 @@ export type NotificationKind =
   | "mentor"
   | "raided"
   | "scout_caught"
+  | "sabotaged"
   | "opponent_ready"
   | "rivalry_request"
   | "rivalry_accepted"
