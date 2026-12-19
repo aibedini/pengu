@@ -895,6 +895,20 @@ it here and in `NotificationKind`.
   times the fish). Amounts grow with level. Never coins, never sold. The odds are shown on screen.
   A `chest_ready` reminder goes out from noon to players seen in the last 14 days.
 
+### Streak freeze, comeback gift and vacation
+
+- **Streak freeze** («یخ‌زن روزشمار»): every player holds 0–2 freezes (starts with 1, +1 at the end of
+  every 7-day block). When days were missed and the freezes cover them, the streak goes on and the
+  next claim uses them. `GET /progress` → `streak.freezes`, `maxFreezes`, `freezeNeeded`. Vacation
+  days never count as missed.
+- **Comeback gift** («هدیه‌ی برگشت»): the first visit after 3+ days away (vacation days not counted)
+  pays 200 + 100 × min(days away, 10) fish, at most once every 14 days, with a `comeback_gift` alert.
+- **Vacation** («مرخصی», card on `/play/profile`): `POST /vacation {days: 2..14}`. While it lasts:
+  every hideout is shielded until the end, the player is left out of the night-fight lock (no coin
+  stake), the streak is kept, and the player may not raid or spy (409 `ON_VACATION`).
+  `POST /vacation/end` ends it early and lifts only the vacation's shield. A new vacation can start 7
+  days after the last one ended (409 `VACATION_COOLDOWN` with `until`).
+
 ### Endpoint index (player API)
 
 | Area | Method and path |
@@ -910,6 +924,7 @@ it here and in `NotificationKind`.
 | Crew | PUT /hideout/crew, POST /hideout/crew/hire, POST /hideout/crew/dismiss |
 | Hideouts | GET /hideouts, POST /hideouts, POST /hideouts/{id}/select, POST /hideouts/transfer |
 | Raids | GET /raids, POST /raids/{hideoutId}/scout, POST /raids/{hideoutId}/attack |
+| Vacation | GET /vacation, POST /vacation, POST /vacation/end |
 | Boards and chest | GET /rankings?board=, GET /chest, POST /chest/open |
 | PvE | GET /gangs, POST /gangs/attack, GET /boss, POST /boss/hit |
 | Outside alerts | GET/PUT /notify, POST/DELETE /notify/link/{channel}, POST/DELETE /notify/push |

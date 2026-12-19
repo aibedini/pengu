@@ -792,6 +792,19 @@ export interface Streak {
   broken?: boolean;
   /** server reward schedule for this 7-day block */
   week?: { day: number; fish: number; xp: number }[];
+  /** streak freezes held, max, and how many the next claim uses for missed days */
+  freezes?: number;
+  maxFreezes?: number;
+  freezeNeeded?: number;
+}
+
+export interface VacationState {
+  active: boolean;
+  minDays: number;
+  maxDays: number;
+  startsAt?: string;
+  endsAt: string | null;
+  nextAllowedAt: string | null;
 }
 
 export interface ProgressResponse {

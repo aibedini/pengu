@@ -135,6 +135,7 @@ func (s *Server) Router() http.Handler {
 		s.mountPveRoutes(r)
 		s.mountRankingRoutes(r)
 		s.mountChestRoutes(r)
+		s.mountVacationRoutes(r)
 		r.Route("/auth", func(r chi.Router) {
 			r.With(limitByIP(s.authLimiter)).Post("/signup", s.handleSignup)
 			r.With(limitByIP(s.authLimiter)).Post("/login", s.handleLogin)

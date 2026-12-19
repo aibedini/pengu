@@ -144,6 +144,10 @@ func (s *Server) handleScout(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength > 0 && !decodeJSON(w, r, &body) {
 		return
 	}
+	if s.onVacation(r.Context(), user.ID) {
+		writeError(w, http.StatusConflict, CodeOnVacation, "you are on vacation")
+		return
+	}
 	sc, err := s.hideout.Scout(r.Context(), user.ID, id, body.Mission)
 	switch {
 	case errors.Is(err, hideout.ErrUnknownMission):
@@ -174,6 +178,10 @@ func (s *Server) handleRaid(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.jailedUntil(r.Context(), user.ID) != nil {
 		writeError(w, http.StatusConflict, CodeJailed, "you are in jail")
+		return
+	}
+	if s.onVacation(r.Context(), user.ID) {
+		writeError(w, http.StatusConflict, CodeOnVacation, "you are on vacation")
 		return
 	}
 	res, err := s.hideout.Raid(r.Context(), user.ID, id)

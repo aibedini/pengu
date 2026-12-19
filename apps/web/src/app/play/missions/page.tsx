@@ -153,6 +153,14 @@ export default function PlayTasks() {
             <RotateCcw className="size-4" aria-hidden /> {t.broken}
           </p>
         )}
+        {!streak.claimedToday && (streak.freezeNeeded ?? 0) > 0 && (
+          <p className="text-xs text-ice" role="status">
+            {t.freezeUsed(streak.freezeNeeded ?? 0)}
+          </p>
+        )}
+        {streak.maxFreezes !== undefined && (
+          <p className="text-[11px] text-text-muted">{t.freezes(streak.freezes ?? 0, streak.maxFreezes)}</p>
+        )}
         {week.length > 0 && (
           <ol className="grid grid-cols-7 gap-1.5">
             {week.map((d) => {

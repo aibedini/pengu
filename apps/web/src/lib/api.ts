@@ -810,3 +810,15 @@ export function getFamilyBlocks(): Promise<import("./types").FamilyBlocks> {
 export function claimFamilyBlocks(): Promise<{ fish: number }> {
   return request("/family/blocks/claim", { method: "POST" });
 }
+
+export function getVacation(): Promise<import("./types").VacationState> {
+  return request("/vacation");
+}
+
+export function startVacation(days: number): Promise<import("./types").VacationState> {
+  return request("/vacation", { method: "POST", body: JSON.stringify({ days }) });
+}
+
+export function endVacation(): Promise<import("./types").VacationState> {
+  return request("/vacation/end", { method: "POST" });
+}

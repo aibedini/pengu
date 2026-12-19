@@ -2153,6 +2153,29 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/vacation:
+    get:
+      tags: [progress]
+      summary: 'Vacation state: active, ends, when the next one is allowed, min and max days'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [progress]
+      summary: 'Start a vacation of 2-14 days {days}: hideouts shielded, out of night fights, streak kept, no raiding. 409 ON_VACATION / VACATION_COOLDOWN'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/vacation/end:
+    post:
+      tags: [progress]
+      summary: 'End the vacation early (the vacation shield is lifted). 409 NOT_ON_VACATION'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }

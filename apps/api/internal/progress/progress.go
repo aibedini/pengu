@@ -159,6 +159,12 @@ type Streak struct {
 	LastDay      *string `json:"lastDay"`
 	// Broken is true when the streak was missed and starts again at day 1.
 	Broken bool `json:"broken"`
+	// Freezes save the streak on a missed day (max MaxFreezes); one more
+	// is earned at the end of every 7-day block.
+	Freezes    int `json:"freezes"`
+	MaxFreezes int `json:"maxFreezes"`
+	// FreezeNeeded is how many freezes the next claim will use for missed days.
+	FreezeNeeded int `json:"freezeNeeded"`
 	// Week is the server's reward schedule for the 7-day block that holds
 	// today's day (days 1-7, 8-14, ...), so the UI never guesses rewards.
 	Week []StreakDay `json:"week"`
@@ -193,14 +199,25 @@ func (s *Service) today() time.Time {
 func (s *Service) streak(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, userID string) (Streak, error) {
-	var st Streak
+	st := Streak{Freezes: 1, MaxFreezes: MaxFreezes}
 	var last *time.Time
-	err := q.QueryRow(ctx, `SELECT current, best, last_day FROM player_streaks WHERE user_id = $1`, userID).
-		Scan(&st.Current, &st.Best, &last)
+	err := q.QueryRow(ctx, `SELECT current, best, last_day, freezes FROM player_streaks WHERE user_id = $1`, userID).
+		Scan(&st.Current, &st.Best, &last, &st.Freezes)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return st, err
 	}
 	today := s.today()
+	// Missed days: the days between the last claim and today, except days
+	// on vacation. Freezes cover them when there are enough.
+	if last != nil && last.Before(today.AddDate(0, 0, -1)) && st.Current > 0 {
+		missed := int(today.Sub(*last).Hours()/24) - 1
+		missed -= s.vacationDays(ctx, q, userID, last.AddDate(0, 0, 1), today.AddDate(0, 0, -1))
+		if missed <= st.Freezes {
+			st.FreezeNeeded = max(missed, 0)
+			y := today.AddDate(0, 0, -1)
+			last = &y // treated as claimed yesterday
+		}
+	}
 	switch {
 	case last == nil:
 		st.NextDay = 1
@@ -250,9 +267,13 @@ func (s *Service) ClaimStreak(ctx context.Context, userID string) (Streak, int64
 	}
 	day := st.NextDay
 	fish, xp := StreakReward(day)
+	freezes := st.Freezes - st.FreezeNeeded
+	if day%7 == 0 {
+		freezes = min(freezes+1, MaxFreezes)
+	}
 	if _, err := tx.Exec(ctx,
-		`UPDATE player_streaks SET current = $2, best = GREATEST(best, $2), last_day = $3 WHERE user_id = $1`,
-		userID, day, s.today()); err != nil {
+		`UPDATE player_streaks SET current = $2, best = GREATEST(best, $2), last_day = $3, freezes = $4 WHERE user_id = $1`,
+		userID, day, s.today(), freezes); err != nil {
 		return Streak{}, 0, 0, err
 	}
 	if err := s.reward(ctx, tx, userID, xp, fish); err != nil {
@@ -468,4 +489,19 @@ func (s *Service) Profile(ctx context.Context, userID string) (Profile, error) {
 		p.Achievements = append(p.Achievements, st)
 	}
 	return p, nil
+}
+
+// MaxFreezes is how many streak freezes a player can hold.
+const MaxFreezes = 2
+
+// vacationDays counts the days in [from, to] the player was on vacation.
+func (s *Service) vacationDays(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, userID string, from, to time.Time) int {
+	var n int
+	_ = q.QueryRow(ctx, `
+		SELECT COALESCE(greatest(0, (least($3::date, (COALESCE(ended_at, ends_at) AT TIME ZONE $4)::date)
+		                          - greatest($2::date, (starts_at AT TIME ZONE $4)::date)) + 1), 0)
+		  FROM player_vacations WHERE user_id = $1`, userID, from, to, s.loc.String()).Scan(&n)
+	return n
 }

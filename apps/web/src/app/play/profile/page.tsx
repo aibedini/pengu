@@ -16,6 +16,7 @@ import { Art } from "@/components/play/art";
 import { BackHeader } from "@/components/play/back-header";
 import { useReduceMotion } from "@/components/play/motion-pref";
 import { useShell } from "@/components/play/shell-data";
+import { VacationCard } from "@/components/play/vacation-card";
 
 const RANKS = ["associate", "soldier", "capo", "consigliere", "underboss", "boss", "godfather"] as const;
 
@@ -181,6 +182,7 @@ export default function PlayProfile() {
             />
           </label>
         </div>
+        <VacationCard />
         <Button variant="outline" className="mt-2 h-11 text-combat" disabled={leaving} onClick={signOut}>
           <LogOut /> {leaving ? t.loggingOut : t.logout}
         </Button>

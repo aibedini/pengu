@@ -84,6 +84,9 @@ func (s *Store) ListActivePlayerIDs(ctx context.Context) ([]string, error) {
 		 WHERE a.status = $1
 		   AND NOT EXISTS (SELECT 1 FROM player_sanctions ps WHERE ps.user_id = a.user_id AND ps.kind = 'BAN'
 		                   AND ps.lifted_at IS NULL AND (ps.until IS NULL OR ps.until > now()))
+		   -- Players on vacation sit the night out.
+		   AND NOT EXISTS (SELECT 1 FROM player_vacations v WHERE v.user_id = a.user_id
+		                   AND v.ended_at IS NULL AND v.starts_at <= now() AND v.ends_at > now())
 		 ORDER BY a.user_id`,
 		AdmissionActive,
 	)

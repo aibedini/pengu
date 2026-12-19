@@ -50,10 +50,15 @@ func (s *Server) markActive(userID string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if _, err := s.store.Pool().Exec(ctx,
-			`INSERT INTO player_days (user_id, day) VALUES ($1, $2) ON CONFLICT DO NOTHING`, userID, day); err != nil {
+		tag, err := s.store.Pool().Exec(ctx,
+			`INSERT INTO player_days (user_id, day) VALUES ($1, $2) ON CONFLICT DO NOTHING`, userID, day)
+		if err != nil {
 			s.activity.forget(userID)
 			log.Printf("analytics: mark active %s: %v", userID, err)
+			return
+		}
+		if tag.RowsAffected() == 1 {
+			s.comebackGift(ctx, userID, day)
 		}
 	}()
 }
