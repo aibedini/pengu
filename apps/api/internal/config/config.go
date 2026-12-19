@@ -88,6 +88,19 @@ type Config struct {
 	USDTContractTestnet     string
 	TreasuryAddress         string
 	DepositMinConfirmations int64
+
+	// Outside notifications. A channel with no token is simply off.
+	// PublicAppURL is the player app's address, used in bot messages.
+	PublicAppURL     string
+	TelegramBotToken string
+	TelegramBotName  string
+	TelegramAPIBase  string
+	BaleBotToken     string
+	BaleBotName      string
+	BaleAPIBase      string
+	VAPIDPublicKey   string
+	VAPIDPrivateKey  string
+	VAPIDSubject     string
 }
 
 // PlayerCap returns the active-player capacity. MAX_ACTIVE_PLAYERS=0 (the
@@ -157,6 +170,17 @@ func Load() (Config, error) {
 		USDTContractTestnet:     getEnv("USDT_CONTRACT_TESTNET", "0x337610d27c682E347C9cD60BD4b3b107C9d34dDd"),
 		TreasuryAddress:         getEnv("TREASURY_ADDRESS", "0x0000000000000000000000000000000000000000"),
 		DepositMinConfirmations: int64(getEnvInt("DEPOSIT_MIN_CONFIRMATIONS", 15)),
+
+		PublicAppURL:     strings.TrimRight(getEnv("PUBLIC_APP_URL", "http://localhost:3000"), "/"),
+		TelegramBotToken: getEnv("TELEGRAM_BOT_TOKEN", ""),
+		TelegramBotName:  strings.TrimPrefix(getEnv("TELEGRAM_BOT_NAME", ""), "@"),
+		TelegramAPIBase:  strings.TrimRight(getEnv("TELEGRAM_API_BASE", "https://api.telegram.org"), "/"),
+		BaleBotToken:     getEnv("BALE_BOT_TOKEN", ""),
+		BaleBotName:      strings.TrimPrefix(getEnv("BALE_BOT_NAME", ""), "@"),
+		BaleAPIBase:      strings.TrimRight(getEnv("BALE_API_BASE", "https://tapi.bale.ai"), "/"),
+		VAPIDPublicKey:   getEnv("VAPID_PUBLIC_KEY", ""),
+		VAPIDPrivateKey:  getEnv("VAPID_PRIVATE_KEY", ""),
+		VAPIDSubject:     getEnv("VAPID_SUBJECT", "mailto:admin@example.com"),
 	}
 
 	if cfg.IsProduction() {

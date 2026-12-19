@@ -1993,6 +1993,55 @@ paths:
         '409': { description: NOT_READY (not done yet, or all done) }
         '429': { description: RATE_LIMITED }
 
+  /api/v1/notify:
+    get:
+      tags: [notify]
+      summary: 'Outside-notification settings: channels (telegram, bale) with available/linked/botName, push {available, publicKey, devices}, muted, quiet (no buzz 23:30-08:00 game time except lock_soon and raided).'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [notify]
+      summary: 'Save {muted, quiet}; returns the settings.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/notify/link/{channel}:
+    post:
+      tags: [notify]
+      summary: 'A one-time 30-minute code and the bot deep link (t.me or ble.ir ?start=code). Sending /start <code> to the bot links the chat; /stop unlinks. 404 when the channel has no bot configured.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: channel, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [notify]
+      summary: 'Unlink that bot chat. 204.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: channel, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/notify/push:
+    post:
+      tags: [notify]
+      summary: 'Save this browser''s push subscription {endpoint (https), keys {p256dh, auth}}; at most 10 devices kept. 404 when push has no VAPID keys. 204.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [notify]
+      summary: 'Remove a push subscription {endpoint}. 204.'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }

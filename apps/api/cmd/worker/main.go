@@ -17,6 +17,7 @@ import (
 	"pengu/internal/hideout"
 	"pengu/internal/ledger"
 	"pengu/internal/night"
+	"pengu/internal/notify"
 	"pengu/internal/store"
 )
 
@@ -78,7 +79,12 @@ func main() {
 	log.Printf("pengu worker started (env=%s, tick=%s, pairing=%02d:%02d, lock=%02d:%02d, fight=%02d:%02d, tz=%s)",
 		cfg.AppEnv, tickInterval, pairH, pairM, lockH, lockM, fightH, fightM, cfg.GameTimezone)
 
-	go runHideoutEvents(ctx, hideout.New(st.Pool()))
+	hs := hideout.New(st.Pool())
+	go runHideoutEvents(ctx, hs)
+
+	ns := notify.New(st.Pool(), cfg)
+	ns.PollBots(ctx)
+	go runNotify(ctx, ns, hs, loc, lockH, lockM)
 
 	ticker := time.NewTicker(tickInterval)
 	defer ticker.Stop()
@@ -200,6 +206,51 @@ func runHideoutEvents(ctx context.Context, svc *hideout.Service) {
 				}
 				if n < hideoutEventBatch {
 					break
+				}
+			}
+		}
+	}
+}
+
+// runNotify sends new notifications out every few seconds and runs the
+// reminder checks once a minute.
+func runNotify(ctx context.Context, ns *notify.Service, hs *hideout.Service, loc *time.Location, lockH, lockM int) {
+	t := time.NewTicker(5 * time.Second)
+	defer t.Stop()
+	var lastRemind time.Time
+	storage := func(ctx context.Context, userID string) string {
+		v, err := hs.Get(ctx, userID)
+		if err != nil || v.Cap <= 0 {
+			return ""
+		}
+		for _, g := range []string{hideout.Fish, v.Racket} {
+			if v.Stock[g] >= v.Cap*1000 && v.PerHour[g] > 0 {
+				return g
+			}
+		}
+		return ""
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-t.C:
+			for {
+				n, err := ns.Dispatch(ctx, 200)
+				if err != nil {
+					log.Printf("worker: notify dispatch: %v", err)
+					break
+				}
+				if n < 200 {
+					break
+				}
+			}
+			if now.Sub(lastRemind) >= time.Minute {
+				lastRemind = now
+				local := now.In(loc)
+				lockAt := time.Date(local.Year(), local.Month(), local.Day(), lockH, lockM, 0, 0, loc)
+				if n := ns.Remind(ctx, now, lockAt, storage); n > 0 {
+					log.Printf("worker: %d reminders", n)
 				}
 			}
 		}

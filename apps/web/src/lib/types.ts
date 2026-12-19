@@ -667,7 +667,18 @@ export type NotificationKind =
   | "admin_gift"
   | "muted"
   | "renamed_by_admin"
-  | "family_kicked_admin";
+  | "family_kicked_admin"
+  | "lock_soon"
+  | "storage_full"
+  | "energy_full"
+  | "streak_risk"
+  | "chest_ready"
+  | "boss_spawned"
+  | "boss_defeated"
+  | "pact_request"
+  | "pact_accepted"
+  | "expedition_back"
+  | "comeback_gift";
 
 export type RivalryStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "USED" | "EXPIRED";
 
@@ -1420,4 +1431,15 @@ export interface VipResponse {
   days: number;
   speedupPercent: number;
   cosmetics: string[];
+}
+
+// --- Outside notifications (bot chats and browser push) ---
+
+export type NotifyChannel = "telegram" | "bale";
+
+export interface NotifySettings {
+  channels: Record<NotifyChannel, { available: boolean; linked: boolean; botName: string }>;
+  push: { available: boolean; publicKey: string; devices: number };
+  muted: boolean;
+  quiet: boolean;
 }

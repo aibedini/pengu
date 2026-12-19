@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { alertIcon, describe } from "@/components/game/messages-parts";
 import { BackHeader } from "@/components/play/back-header";
+import { NotifySettingsCard } from "@/components/play/notify-settings";
 import { toPlay } from "@/components/play/classic-link-bridge";
 import { useShell } from "@/components/play/shell-data";
 
@@ -84,6 +85,8 @@ export default function PlayNotifications() {
           <span className="text-xs text-ice">{t.toMessages}</span>
         </Link>
       )}
+
+      <NotifySettingsCard />
 
       {failed ? (
         <ErrorState onRetry={load} />

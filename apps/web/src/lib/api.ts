@@ -734,3 +734,29 @@ export function getVip(): Promise<VipResponse> {
 export function buyVip(currency: Currency, key: string = idempotencyKey()): Promise<{ active: boolean; until: string }> {
   return request("/vip", { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ currency }) });
 }
+
+// --- Outside notifications: bot chats and browser push ---
+
+export function getNotify(): Promise<import("./types").NotifySettings> {
+  return request("/notify");
+}
+
+export function putNotify(muted: boolean, quiet: boolean): Promise<import("./types").NotifySettings> {
+  return request("/notify", { method: "PUT", body: JSON.stringify({ muted, quiet }) });
+}
+
+export function linkNotify(channel: import("./types").NotifyChannel): Promise<{ code: string; url: string }> {
+  return request(`/notify/link/${channel}`, { method: "POST" });
+}
+
+export function unlinkNotify(channel: import("./types").NotifyChannel): Promise<void> {
+  return request(`/notify/link/${channel}`, { method: "DELETE" });
+}
+
+export function savePushSubscription(sub: PushSubscriptionJSON): Promise<void> {
+  return request("/notify/push", { method: "POST", body: JSON.stringify(sub) });
+}
+
+export function deletePushSubscription(endpoint: string): Promise<void> {
+  return request("/notify/push", { method: "DELETE", body: JSON.stringify({ endpoint }) });
+}

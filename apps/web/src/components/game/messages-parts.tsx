@@ -225,6 +225,17 @@ export const alertIcon: Record<NotificationKind, typeof Bell> = {
   muted: ShieldAlert,
   renamed_by_admin: ShieldAlert,
   family_kicked_admin: Users,
+  lock_soon: Swords,
+  storage_full: ShieldAlert,
+  energy_full: Flame,
+  streak_risk: Flame,
+  chest_ready: Medal,
+  boss_spawned: Swords,
+  boss_defeated: Medal,
+  pact_request: Users,
+  pact_accepted: Users,
+  expedition_back: Medal,
+  comeback_gift: Medal,
 };
 
 export function describe(n: GameNotification): { text: string; href?: string } {
@@ -325,6 +336,28 @@ export function describe(n: GameNotification): { text: string; href?: string } {
       return { text: `تیم بازی اسمت رو کرد «${p.username}». اسم قبلی با قانون‌های بازی جور نبود` };
     case "family_kicked_admin":
       return { text: "تیم بازی تو رو از باندت بیرون آورد", href: "/family" };
+    case "lock_soon":
+      return { text: "۱۰ دقیقه تا قفل نبرد مونده. اگه می‌خوای نقشه‌ت رو عوض کنی الان وقتشه", href: "/battle/plan" };
+    case "storage_full":
+      return { text: `انبارت پر شده و دیگه ${goodName[p.good as GoodKey] ?? "جنس"} جا نمی‌گیره. خرجش کن یا انبار رو بزرگ کن`, href: "/hideout" };
+    case "energy_full":
+      return { text: "انرژیت پره. برو سراغ کار خلاف تا هدر نره", href: "/jobs" };
+    case "streak_risk":
+      return { text: "امروز هنوز جایزه‌ی روزانه‌ت رو نگرفتی. بگیرش تا روزشمارت نپره", href: "/home" };
+    case "chest_ready":
+      return { text: "صندوق رایگان امروزت آماده‌ست", href: "/home" };
+    case "boss_spawned":
+      return { text: "رئیس این هفته‌ی محله پیداش شد. با هم‌محله‌ای‌ها بزنیدش", href: "/play/boss" };
+    case "boss_defeated":
+      return { text: `رئیس محله زمین خورد! ${num(Number(p.fish))} ماهی سهم تو شد`, href: "/play/boss" };
+    case "pact_request":
+      return { text: `باند ${p.family} می‌خواد با باندت پیمان ببنده`, href: "/family" };
+    case "pact_accepted":
+      return { text: `باند ${p.family} پیمان رو قبول کرد. دیگه به هم دستبرد نمی‌زنید`, href: "/family" };
+    case "expedition_back":
+      return { text: "پنگوئنت از سفر برگشت. بیا سوغاتی‌ش رو بگیر", href: "/play/expeditions" };
+    case "comeback_gift":
+      return { text: `خوش برگشتی! ${num(Number(p.fish))} ماهی هدیه‌ی برگشتت رو گرفتی`, href: "/home" };
     default:
       return { text: "یه خبر تازه داری" };
   }

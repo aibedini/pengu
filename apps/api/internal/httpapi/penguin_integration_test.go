@@ -22,6 +22,12 @@ type penguinClient struct {
 
 func newPenguinClient(t *testing.T, st *store.Store) *penguinClient {
 	t.Helper()
+	return newPenguinClientWith(t, st, nil)
+}
+
+// newPenguinClientWith lets a test change the config before the server starts.
+func newPenguinClientWith(t *testing.T, st *store.Store, tweak func(*config.Config)) *penguinClient {
+	t.Helper()
 	cfg := config.Config{
 		AppEnv:           "development",
 		SessionTTL:       168 * time.Hour,
@@ -33,6 +39,9 @@ func newPenguinClient(t *testing.T, st *store.Store) *penguinClient {
 		TurfStakeCoins:   20,
 		// A long cooldown so the turf test can see it refuse a second move.
 		DistrictMoveCooldown: 168 * time.Hour,
+	}
+	if tweak != nil {
+		tweak(&cfg)
 	}
 	srv := httptest.NewServer(httpapi.NewServer(cfg, st).Router())
 	t.Cleanup(srv.Close)

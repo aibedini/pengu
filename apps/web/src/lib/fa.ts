@@ -2124,3 +2124,32 @@ export const welcomeText = {
   noServer: "به سرور نرسیدیم. اینترنتت رو چک کن.",
   classic: "نسخه‌ی قبلی",
 };
+
+/** Outside notifications: Telegram, Bale and browser push (on /play/notifications). */
+export const notifyText = {
+  title: "خبرم کن",
+  sub: "وقتی تو بازی نیستی، خبرهای مهم رو روی گوشیت بگیر: ساختت تموم شد، بهت دستبرد زدن، حریف امشبت معلوم شد.",
+  channels: { telegram: "تلگرام", bale: "بله" } as Record<string, string>,
+  connect: "وصل کن",
+  disconnect: "قطع کن",
+  connected: "وصله",
+  openBot: (name: string) => `برو به ربات ${name} و دکمه‌ی «شروع» رو بزن.`,
+  waiting: "منتظرم تو ربات «شروع» رو بزنی…",
+  check: "زدم، ببین وصل شد؟",
+  notYet: "هنوز وصل نشده. تو ربات دکمه‌ی «شروع» رو زدی؟",
+  linkedToast: (ch: string) => `${ch} وصل شد`,
+  unlinkedToast: (ch: string) => `${ch} قطع شد`,
+  push: "اعلان همین مرورگر",
+  pushOn: "روشن کن",
+  pushOff: "خاموش کن",
+  pushOnNow: "روی این دستگاه روشنه",
+  pushDenied: "مرورگرت اجازه‌ی اعلان نداده. از تنظیمات مرورگر اجازه بده.",
+  pushUnsupported: "این مرورگر اعلان نمی‌گیره. تلگرام یا بله رو امتحان کن.",
+  pushOnToast: "اعلان روشن شد",
+  pushOffToast: "اعلان خاموش شد",
+  quiet: "شب‌ها ساکت باش",
+  quietNote: "از ۲۳:۳۰ تا ۸ صبح پیامی نمی‌فرستیم، جز یادآوری قفل نبرد و دستبرد.",
+  muted: "فعلاً هیچی نفرست",
+  none: "فعلاً هیچ راهی برای خبر دادن روشن نیست.",
+  failed: "نشد. دوباره امتحان کن.",
+};
