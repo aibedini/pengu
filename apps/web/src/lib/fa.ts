@@ -670,6 +670,7 @@ const errors: Record<string, string> = {
   ALL_GANGS_BEATEN: "همه‌ی باندهای خیابونی رو زدی!",
   BOSS_DEFEATED: "رئیس این هفته زمین خورده.",
   NO_HITS_LEFT: "ضربه‌های امروزت تموم شد. فردا دوباره بیا.",
+  CHEST_OPENED: "صندوق امروز رو قبلاً باز کردی. فردا یکی دیگه منتظرته.",
   RAID_COOLDOWN: "نیروهات هنوز خسته‌ن. یه کم صبر کن بعد دوباره دستبرد بزن.",
   TARGET_SHIELDED: "این مخفیگاه فعلاً در امانه. بعداً سر بزن.",
   INVALID_TARGET: "به این مخفیگاه نمی‌شه دستبرد زد.",
@@ -935,6 +936,7 @@ export const playMore: { title: string; items: { key: string; href: string; name
       { key: "operations", href: "/play/raids", name: "عملیات", about: "دستبرد بزن، جنس بیار." },
       { key: "intelligence", href: "/play/raids?tab=intel", name: "خبرچین‌ها", about: "قبل از دستبرد، خبر بیار." },
       { key: "hideouts", href: "/play/hideouts", name: "مخفیگاه‌های دیگه", about: "پاتوق تو محله‌های دیگه؛ تا چهار تا." },
+      { key: "chest", href: "/play/chest", name: "صندوق روزانه", about: "هر روز یه صندوق مجانی. ببین شانست چی میاره." },
       { key: "gangs", href: "/play/gangs", name: "باندهای خیابونی", about: "۳۰ تا باند بی‌صاحب. بزنشون، جنس بیار، برو بعدی." },
       { key: "boss", href: "/play/boss", name: "رئیس محله", about: "هر هفته یه غول میاد. با هم‌محله‌ای‌ها بزنیدش." },
     ],
@@ -1260,7 +1262,7 @@ export const styleText = {
   wear: "بپوش",
   wearing: "تنته",
   saved: "ظاهرت عوض شد",
-  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", pass: "با پاس طلایی باز می‌شه", event: "با رویدادها باز می‌شه", vip: "تا وقتی ویژه‌ای، مال توئه" } as Record<string, string>,
+  locked: { invite: "با دعوت رفیق باز می‌شه", season: "با پاس فصل باز می‌شه", pass: "با پاس طلایی باز می‌شه", event: "با رویدادها باز می‌شه", vip: "تا وقتی ویژه‌ای، مال توئه", chest: "شاید از صندوق روزانه دربیاد" } as Record<string, string>,
   names: {
     frame_ice: "قاب یخی",
     frame_gold: "قاب طلایی",
@@ -1270,12 +1272,14 @@ export const styleText = {
     frame_vip: "قاب ویژه",
     frame_pass: "قاب پاس",
     frame_pass_gold: "قاب پاس طلایی",
+    frame_chest: "قاب صندوق",
     color_ice: "آبی یخی",
     color_gold: "طلایی",
     color_rose: "سرخ",
     color_vip: "سکه‌ای",
     color_pass: "بنفش پاس",
     color_pass_gold: "طلای پاس",
+    color_mint: "سبز نعنایی",
   } as Record<string, string>,
   failed: "نشد. دوباره امتحان کن.",
 };
@@ -1447,6 +1451,7 @@ export const todoText: Record<string, (n: number) => string> = {
   bail: (n) => (n > 1 ? `${num(n)} نفر از باندت افتادن زندان` : "یکی از باندت افتاده زندان؛ وثیقه‌ش رو بده"),
   gang: (n) => `باند خیابونی شماره‌ی ${num(n)} منتظرته`,
   boss: (n) => `${num(n)} ضربه‌ی امروز به رئیس محله مونده`,
+  chest: () => "صندوق مجانی امروزت هنوز بسته‌ست",
 };
 
 export const todoTitle = "الان چی کار کنم؟";
@@ -2152,6 +2157,51 @@ export const boardText = {
   empty: "هنوز کسی تو این جدول نیست.",
   emptySub: "اولین دعواهای شبانه که تموم بشه، جدول پر می‌شه.",
   watch: "فیلم آخرین دعوات",
+  moreBoards: "جدول‌های دیگه",
+  boards: {
+    raiders: "دزدهای هفته",
+    builders: "سازنده‌ها",
+    gangs: "باندشکن‌ها",
+    boss: "زننده‌های رئیس",
+    donors: "دست‌ودل‌بازها",
+    families: "باندهای هفته",
+  } as Record<string, string>,
+  boardNote: {
+    raiders: "کی این هفته بیشتر از همه با موفقیت دستبرد زده",
+    builders: "جمع سطح همه‌ی ساختمون‌ها، تو همه‌ی مخفیگاه‌ها",
+    gangs: "چند تا از باندهای خیابونی رو شکست داده",
+    boss: "چقدر به رئیس محله‌ی این هفته ضربه زده",
+    donors: "چقدر ماهی برای کار محله داده",
+    families: "جمع بردهای شبانه‌ی اعضای باند تو این هفته",
+  } as Record<string, string>,
+  unit: {
+    raiders: "دستبرد",
+    builders: "سطح",
+    gangs: "باند",
+    boss: "ضربه",
+    donors: "ماهی",
+    families: "برد",
+  } as Record<string, string>,
+  resets: (s: string) => `از نو شروع می‌شه: ${s}`,
+  notOnBoard: "هنوز تو این جدول نیستی.",
+  noFamily: "هنوز تو هیچ باندی نیستی.",
+};
+
+/** /play/chest: the free daily chest. */
+export const chestText = {
+  title: "صندوق روزانه",
+  sub: "هر روز یه صندوق مجانی. سکه توش نیست، ولی خیلی چیزای خوب هست.",
+  open: "بازش کن",
+  opening: "داره باز می‌شه…",
+  opened: "صندوق امروز رو باز کردی",
+  next: (s: string) => `صندوق بعدی ${s} دیگه`,
+  inside: "تو صندوق امروز:",
+  xp: (n: number) => `${num(n)} تجربه`,
+  rarity: { common: "معمولی", good: "خوب", rare: "کمیاب", legend: "افسانه‌ای" } as Record<string, string>,
+  cosmetic: (name: string) => `یه ظاهر تازه: ${name}`,
+  wear: "برو بپوشش",
+  odds: "شانس‌ها: معمولی ۵۵٪، خوب ۳۰٪، کمیاب ۱۲٪، افسانه‌ای ۳٪. هر چی سطحت بالاتر، صندوق پرتر.",
+  failed: "نشد. دوباره امتحان کن.",
 };
 
 /** /play/wallet (handoff 28): read-only balances and activity. */

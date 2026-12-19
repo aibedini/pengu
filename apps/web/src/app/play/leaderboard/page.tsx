@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Crown, Flame, PlayCircle, TrendingUp, Trophy } from "lucide-react";
 
 import { ApiError, getLeaderboard, getLeaderboardMe } from "@/lib/api";
-import type { LeaderboardEntry, LeaderboardPeriod } from "@/lib/types";
+import type { LeaderboardEntry, LeaderboardPeriod, RankBoardKey } from "@/lib/types";
 import { boardText as t, num } from "@/lib/fa";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,9 @@ import { ErrorState } from "@/components/game/error-state";
 import { LoadingState } from "@/components/game/loading-state";
 import { Art } from "@/components/play/art";
 import { BackHeader } from "@/components/play/back-header";
+import { RankBoard } from "@/components/play/rank-board";
+
+const BOARDS: RankBoardKey[] = ["raiders", "builders", "gangs", "boss", "families", "donors"];
 
 const PERIODS: { key: LeaderboardPeriod; icon: typeof Crown }[] = [
   { key: "global", icon: Crown },
@@ -73,6 +76,7 @@ export default function PlayLeaderboard() {
   const [hasMore, setHasMore] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [reload, setReload] = React.useState(0);
+  const [board, setBoard] = React.useState<RankBoardKey | null>(null);
 
   React.useEffect(() => {
     let live = true;
@@ -94,6 +98,7 @@ export default function PlayLeaderboard() {
   }, [period, limit, reload]);
 
   const pick = (p: LeaderboardPeriod) => {
+    setBoard(null);
     if (p === period) return;
     setEntries(null);
     setLimit(PAGE);
@@ -113,17 +118,41 @@ export default function PlayLeaderboard() {
             key={key}
             role="tab"
             type="button"
-            aria-selected={period === key}
+            aria-selected={!board && period === key}
             onClick={() => pick(key)}
             className={cn(
               "flex min-h-11 items-center justify-center gap-1 rounded-lg px-1 text-xs font-semibold",
-              period === key ? "bg-gold text-on-gold" : "text-text-muted hover:text-text-primary"
+              !board && period === key ? "bg-gold text-on-gold" : "text-text-muted hover:text-text-primary"
             )}
           >
             <Icon className="size-4" aria-hidden /> {t.periods[key]}
           </button>
         ))}
       </div>
+      <div className="flex flex-col gap-1">
+        <p className="text-[11px] font-semibold text-text-muted">{t.moreBoards}</p>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {BOARDS.map((b) => (
+            <button
+              key={b}
+              type="button"
+              aria-pressed={board === b}
+              onClick={() => setBoard(b)}
+              className={cn(
+                "min-h-11 shrink-0 rounded-full border px-3 text-xs font-semibold",
+                board === b ? "border-gold bg-gold/15 text-gold" : "border-border text-text-muted hover:text-text-primary"
+              )}
+            >
+              {t.boards[b]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {board ? (
+        <RankBoard board={board} />
+      ) : (
+      <>
       <p className="text-xs text-text-muted">{t.periodNote[period]}</p>
 
       {failed ? (
@@ -190,6 +219,8 @@ export default function PlayLeaderboard() {
             </section>
           )}
         </>
+      )}
+      </>
       )}
     </div>
   );

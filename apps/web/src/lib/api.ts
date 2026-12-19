@@ -778,3 +778,15 @@ export function getBoss(): Promise<import("./types").BossResponse> {
 export function hitBoss(): Promise<{ damage: number; hp: number; killed: boolean; fish: number }> {
   return request("/boss/hit", { method: "POST" });
 }
+
+export function getRankings(board: import("./types").RankBoardKey): Promise<import("./types").RankingsResponse> {
+  return request(`/rankings?board=${board}`);
+}
+
+export function getChest(): Promise<import("./types").ChestState> {
+  return request("/chest");
+}
+
+export function openChest(): Promise<{ reward: import("./types").ChestReward; nextAt: string }> {
+  return request("/chest/open", { method: "POST" });
+}

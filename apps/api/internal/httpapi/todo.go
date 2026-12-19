@@ -48,6 +48,7 @@ const (
 	todoPass        = "pass"         // season pass tiers to claim
 	todoGang        = "gang"         // the next street gang can be fought
 	todoBoss        = "boss"         // district boss hits left today
+	todoChest       = "chest"        // today's free chest is waiting
 )
 
 // collectTodo gathers every suggestion; failures of one source are skipped

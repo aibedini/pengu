@@ -93,6 +93,18 @@ func (s *Service) Remind(ctx context.Context, now, lockAt time.Time, storage Sto
 		}
 	}
 
+	// From noon, a player seen in the last two weeks who has not opened
+	// today's free chest gets one nudge.
+	if local.Hour() >= 12 {
+		ids, _ := s.reachable(ctx, `AND NOT EXISTS (SELECT 1 FROM player_chests c WHERE c.user_id = u.id AND c.day = $1::date)
+			AND EXISTS (SELECT 1 FROM player_days d WHERE d.user_id = u.id AND d.day >= $1::date - 14)`, day.Format("2006-01-02"))
+		for _, id := range ids {
+			if s.remind(ctx, id, "chest_ready", day, nil) {
+				sent++
+			}
+		}
+	}
+
 	if storage != nil && local.Minute()%15 == 0 {
 		ids, _ := s.reachable(ctx, `AND NOT EXISTS (SELECT 1 FROM notify_reminders r WHERE r.user_id = u.id AND r.kind = 'storage_full' AND r.day = $1::date)`,
 			day.Format("2006-01-02"))

@@ -345,7 +345,7 @@ export function describe(n: GameNotification): { text: string; href?: string } {
     case "streak_risk":
       return { text: "امروز هنوز جایزه‌ی روزانه‌ت رو نگرفتی. بگیرش تا روزشمارت نپره", href: "/home" };
     case "chest_ready":
-      return { text: "صندوق رایگان امروزت آماده‌ست", href: "/home" };
+      return { text: "صندوق رایگان امروزت آماده‌ست", href: "/play/chest" };
     case "boss_spawned":
       return { text: "رئیس این هفته‌ی محله پیداش شد. با هم‌محله‌ای‌ها بزنیدش", href: "/play/boss" };
     case "boss_defeated":

@@ -31,12 +31,14 @@ var cosmeticCatalog = []cosmetic{
 	{"frame_vip", "FRAME", "vip"},
 	{"frame_pass", "FRAME", "pass"},
 	{"frame_pass_gold", "FRAME", "pass"},
+	{"frame_chest", "FRAME", "chest"},
 	{"color_ice", "COLOR", "invite"},
 	{"color_gold", "COLOR", "season"},
 	{"color_rose", "COLOR", "event"},
 	{"color_vip", "COLOR", "vip"},
 	{"color_pass", "COLOR", "pass"},
 	{"color_pass_gold", "COLOR", "pass"},
+	{"color_mint", "COLOR", "chest"},
 }
 
 func cosmeticKind(key string) string {

@@ -123,7 +123,7 @@ func TestNotifyTelegramLinkAndDispatch(t *testing.T) {
 	// Energy-full reminder goes once a day to linked players.
 	c.do("PUT", "/api/v1/notify", `{"muted":false,"quiet":false}`, tok, "")
 	_, _ = st.Pool().Exec(ctx, `INSERT INTO player_crime (user_id, energy, energy_at) SELECT id, 10, now() - interval '2 hours' FROM users WHERE username = 'ntf-a'`)
-	noon := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	noon := time.Date(2026, 1, 1, 11, 0, 0, 0, time.UTC) // before the noon chest nudge
 	if got := ns.Remind(ctx, noon, noon.Add(12*time.Hour), nil); got != 1 {
 		t.Fatalf("reminders: %d", got)
 	}

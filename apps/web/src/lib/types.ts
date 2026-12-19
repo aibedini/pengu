@@ -1510,3 +1510,34 @@ export interface BossResponse {
   bossPct: number;
   pot: number;
 }
+
+export type RankBoardKey = "raiders" | "builders" | "gangs" | "boss" | "donors" | "families";
+
+export interface RankEntry {
+  rank: number;
+  name: string;
+  tag?: string;
+  value: number;
+  isMine?: boolean;
+}
+
+export interface RankingsResponse {
+  board: RankBoardKey;
+  entries: RankEntry[];
+  me: RankEntry | null;
+  resetsAt: string | null;
+  total: number;
+}
+
+export interface ChestReward {
+  rarity: "common" | "good" | "rare" | "legend";
+  goods: Record<string, number>;
+  xp: number;
+  cosmetic: string | null;
+}
+
+export interface ChestState {
+  ready: boolean;
+  today: ChestReward | null;
+  nextAt: string;
+}

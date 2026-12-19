@@ -2074,6 +2074,30 @@ paths:
       responses:
         '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/rankings:
+    get:
+      tags: [progress]
+      summary: 'One of the extra boards (board=raiders|builders|gangs|boss|donors|families): top 50, my place, when it resets'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/chest:
+    get:
+      tags: [progress]
+      summary: 'Today''s free chest: ready or not, what it gave, when the next one is ready'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/chest/open:
+    post:
+      tags: [progress]
+      summary: 'Open today''s free chest (fish, goods, XP and rarely a look; never coins). 409 CHEST_OPENED'
+      security: [{ session: [] }]
+      responses:
+        '200': { description: 'See summary', content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pengu_session }

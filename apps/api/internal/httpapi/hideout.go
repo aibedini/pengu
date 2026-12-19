@@ -69,11 +69,11 @@ type crewDTO struct {
 	BaseYield map[string]int `json:"baseYield"`
 	// UnitCaps: how many a building lets you give each fighting job
 	// (absent = no limit). Units: attack, defence and carry per penguin.
-	UnitCaps    map[string]int `json:"unitCaps"`
-	Units       []hideout.Unit `json:"units"`
-	AttackPower int            `json:"attackPower"`
-	DefensePower int           `json:"defensePower"`
-	Carry       int64          `json:"carry"`
+	UnitCaps     map[string]int `json:"unitCaps"`
+	Units        []hideout.Unit `json:"units"`
+	AttackPower  int            `json:"attackPower"`
+	DefensePower int            `json:"defensePower"`
+	Carry        int64          `json:"carry"`
 }
 
 type knowhowDTO struct {

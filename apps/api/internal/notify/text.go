@@ -143,7 +143,7 @@ func Render(kind string, p map[string]any) (Message, bool) {
 	case "energy_full":
 		return Message{"انرژیت پره ⚡", "می‌تونی بری سراغ کار خلاف. انرژی پر هدر می‌ره.", "/play/jobs"}, true
 	case "chest_ready":
-		return Message{"صندوق امروزت آماده‌ست 🎁", "یه صندوق رایگان منتظرته. بیا بازش کن.", "/play"}, true
+		return Message{"صندوق امروزت آماده‌ست 🎁", "یه صندوق رایگان منتظرته. بیا بازش کن.", "/play/chest"}, true
 	case "streak_risk":
 		return Message{"روزشمارت داره می‌سوزه 🔥", "امروز هنوز سر نزدی. یه سر بزن تا روزشمارت نپره.", "/play"}, true
 	}

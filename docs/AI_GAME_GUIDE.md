@@ -848,7 +848,7 @@ it here and in `NotificationKind`.
   INSUFFICIENT_RESOURCES, REQUIREMENT_NOT_MET, BUILD_QUEUE_BUSY, ALREADY_CLAIMED, CREW_HOUSING_FULL,
   INVALID_TARGET, TARGET_SHIELDED, RAID_COOLDOWN, CREW_REQUIRED, MAX_HIDEOUTS, DISTRICT_TAKEN,
   NOT_GODFATHER, NOT_READY, TOO_MANY_OFFERS, OFFER_GONE, WORKS_MAXED, CREW_RESTING, ALL_GANGS_BEATEN,
-  BOSS_DEFEATED and NO_HITS_LEFT.
+  BOSS_DEFEATED, NO_HITS_LEFT and CHEST_OPENED.
 - **Rate limits:** hideout-type actions allow 2/s per user with a burst of 5, messages 1/s with a
   burst of 5, and auth 10/min per IP. A 429 should show a calm toast ("Slow down") with no retry
   loop.
@@ -858,6 +858,19 @@ it here and in `NotificationKind`.
 - **Dates** are ISO-8601 UTC strings. Display them in the player's local time.
 - **Typed client:** add every call to `apps/web/src/lib/api.ts` and every shape to
   `apps/web/src/lib/types.ts`, mirroring the contract. Never `fetch` directly from a page.
+
+### More boards and the daily chest
+
+- `GET /rankings?board=` adds six boards next to the fight boards on `/play/leaderboard`:
+  `raiders` (raids won since Monday), `builders` (sum of all building levels), `gangs` (street
+  gangs beaten), `boss` (damage to this week's district bosses), `families` (night-fight wins of the
+  family's members since Monday) and `donors` (fish given to district works). Top 50 plus `me`
+  (null when not on the board) and `resetsAt` for weekly boards. Ties share a place. Cached 30 s.
+- Daily chest (`GET /chest`, `POST /chest/open`, screen `/play/chest`): one per game day. Odds:
+  common 55% (fish), good 30% (fish + district good), rare 12% (fish + a rare good, more XP),
+  legend 3% (a look only a chest gives: `frame_chest` or `color_mint`; when both are owned, three
+  times the fish). Amounts grow with level. Never coins, never sold. The odds are shown on screen.
+  A `chest_ready` reminder goes out from noon to players seen in the last 14 days.
 
 ### Endpoint index (player API)
 
@@ -874,6 +887,7 @@ it here and in `NotificationKind`.
 | Crew | PUT /hideout/crew, POST /hideout/crew/hire, POST /hideout/crew/dismiss |
 | Hideouts | GET /hideouts, POST /hideouts, POST /hideouts/{id}/select, POST /hideouts/transfer |
 | Raids | GET /raids, POST /raids/{hideoutId}/scout, POST /raids/{hideoutId}/attack |
+| Boards and chest | GET /rankings?board=, GET /chest, POST /chest/open |
 | PvE | GET /gangs, POST /gangs/attack, GET /boss, POST /boss/hit |
 | Outside alerts | GET/PUT /notify, POST/DELETE /notify/link/{channel}, POST/DELETE /notify/push |
 | War | GET /turf/live, GET /rivalries, POST /rivalries, POST /rivalries/{id}/accept, POST /rivalries/{id}/decline |
